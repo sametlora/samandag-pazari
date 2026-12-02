@@ -957,6 +957,7 @@
 
         // Kullanıcı Durumu (Auth State)
         let currentUser = null; // { id, email, fullName }
+        let inboxMessagesCache = []; // Açık mesaj kutusundaki mesajlar; yanıt hedefini güvenli biçimde tutar.
 
         // Ana marka havuzu: kullanıcının gönderdiği tüm markalar; ilan adetleri özellikle tutulmaz.
         const VEHICLE_BRANDS = ['Abarth', 'Acura', 'Aion', 'Alfa Romeo', 'Alpine', 'Anadol', 'Arora', 'Aston Martin', 'Audi', 'Bajaj', 'Bentley', 'BMW', 'Buick', 'BYD', 'Cadillac', 'Chery', 'Chevrolet', 'Chrysler', 'Citroen', 'Cupra', 'Dacia', 'Daewoo', 'Daihatsu', 'Dodge', 'DS Automobiles', 'Ferrari', 'Fiat', 'Ford', 'Geely', 'Honda', 'Hyundai', 'I-GO', 'Ikco', 'Infiniti', 'Jaguar', 'Joyce', 'Kia', 'Kuba', 'Lada', 'Lamborghini', 'Lancia', 'Leapmotor', 'Lexus', 'Lincoln', 'Lotus', 'Luqi', 'Marcos', 'Maserati', 'Mazda', 'McLaren', 'Mercedes-Benz', 'MG', 'Micro', 'Mini', 'Mitsubishi', 'Morgan', 'Motolux', 'Nieve', 'Nissan', 'Opel', 'Ortimobil', 'Peugeot', 'Plymouth', 'Polestar', 'Pontiac', 'Porsche', 'Proton', 'Rainwoll', 'Rebat Motor', 'Reeder', 'Regal Raptor', 'Relive', 'Renault', 'RKS', 'Rolls-Royce', 'Rover', 'Saab', 'Saipa', 'Seat', 'Skoda', 'Smart', 'Subaru', 'Suzuki', 'Tata', 'Tesla', 'The London Taxi', 'Tofaş', 'TOGG', 'Toyota', 'Vanderhall', 'Volkswagen', 'Volta', 'Volvo', 'XEV', 'Xpeng'];
@@ -2487,7 +2488,7 @@
                 if (error) throw error;
                 document.getElementById('msgContent').value = '';
                 closeSendMessageModal();
-                alert('Mesaj veritabanına kaydedildi. Alıcının Mesajlar düğmesinde okunmamış mesaj rozeti görünecektir.');
+                alert('Mesajınız gönderildi.');
                 updateUnreadMessageBadge();
             } catch (error) {
                 console.error('Mesaj gönderme hatası:', error);
@@ -2543,8 +2544,9 @@
                 const { data, error } = await supabaseClient.from('messages').select('id, listing_id, sender_id, recipient_id, content, is_read, created_at').order('created_at', { ascending: false }).limit(100);
                 if (error) throw error;
                 const messages = (data || []).filter(m => m.sender_id === currentUser.id || m.recipient_id === currentUser.id);
+                inboxMessagesCache = messages;
                 if (!messages.length) { container.innerHTML = '<p class="text-sm text-slate-500 text-center py-8">Henüz mesajınız yok.</p>'; return; }
-                container.innerHTML = messages.map(m => {
+                container.innerHTML = messages.map((m, index) => {
                     const received = m.recipient_id === currentUser.id;
                     const label = received ? 'Gönderen' : 'Alıcı';
                     const otherId = received ? m.sender_id : m.recipient_id;
@@ -2555,12 +2557,61 @@
                       <p class="text-[10px] text-slate-500 mb-2">${label}: ${String(otherId).slice(0,8)}… · İlan no: ${m.listing_id || '-'}</p>
                       <p class="text-sm text-slate-800 whitespace-pre-wrap break-words"></p>
                       <div class="text-sm text-slate-800 whitespace-pre-wrap break-words">${escapeMessageHtml(m.content)}</div>
-                      ${unread ? `<button onclick="markMessageRead(${m.id})" class="mt-3 text-xs font-bold text-amber-800 underline">Okundu olarak işaretle</button>` : ''}
+                      <div class="mt-3 flex flex-wrap items-center gap-3">
+                        ${unread ? `<button onclick="markMessageRead(${m.id})" class="text-xs font-bold text-amber-800 underline">Okundu olarak işaretle</button>` : ''}
+                        <button type="button" onclick="openReplyForm(${index})" class="text-xs font-bold text-blue-700 underline">Yanıtla</button>
+                      </div>
+                      <form id="replyForm-${index}" onsubmit="handleReplySubmit(event, ${index})" class="hidden mt-3 space-y-2">
+                        <textarea id="replyContent-${index}" required rows="3" maxlength="3000" placeholder="Yanıtınızı yazın..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+                        <div class="flex justify-end gap-2">
+                          <button type="button" onclick="closeReplyForm(${index})" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold">Vazgeç</button>
+                          <button type="submit" class="shb-yellow-btn px-4 py-2 rounded-lg text-xs font-bold">Yanıtı Gönder</button>
+                        </div>
+                      </form>
                     </article>`;
                 }).join('');
             } catch (error) {
                 console.error('Mesajlar yüklenemedi:', error);
                 container.innerHTML = `<p class="text-sm text-red-600">Mesajlar yüklenemedi: ${escapeMessageHtml(error.message || 'Bilinmeyen hata')}</p>`;
+            }
+        }
+        function openReplyForm(index) {
+            const form = document.getElementById(`replyForm-${index}`);
+            if (!form) return;
+            form.classList.remove('hidden');
+            document.getElementById(`replyContent-${index}`)?.focus();
+        }
+        function closeReplyForm(index) {
+            document.getElementById(`replyForm-${index}`)?.classList.add('hidden');
+        }
+        async function handleReplySubmit(e, index) {
+            e.preventDefault();
+            if (!supabaseClient || !currentUser) { alert('Yanıt göndermek için giriş yapın.'); return; }
+            const original = inboxMessagesCache[index];
+            const contentField = document.getElementById(`replyContent-${index}`);
+            const content = contentField?.value.trim() || '';
+            if (!original || !content) { alert('Yanıtınızı yazın.'); return; }
+            const recipientId = original.sender_id === currentUser.id ? original.recipient_id : original.sender_id;
+            if (!recipientId || recipientId === currentUser.id) { alert('Yanıt gönderilecek üye bulunamadı.'); return; }
+            const submit = e.submitter || e.target.querySelector('button[type="submit"]');
+            const oldText = submit?.textContent || 'Yanıtı Gönder';
+            if (submit) { submit.disabled = true; submit.textContent = 'Gönderiliyor...'; }
+            try {
+                const { error } = await supabaseClient.from('messages').insert({
+                    listing_id: original.listing_id,
+                    sender_id: currentUser.id,
+                    recipient_id: recipientId,
+                    content
+                });
+                if (error) throw error;
+                alert('Yanıtınız gönderildi.');
+                await loadInboxMessages();
+                await updateUnreadMessageBadge();
+            } catch (error) {
+                console.error('Mesaj yanıtı gönderilemedi:', error);
+                alert('Yanıt gönderilemedi: ' + (error.message || 'Bir hata oluştu.'));
+            } finally {
+                if (submit) { submit.disabled = false; submit.textContent = oldText; }
             }
         }
         function escapeMessageHtml(value) {
