@@ -137,17 +137,6 @@
                     </div>
                 </div>
 
-                <!-- Arama Barı (Desktop) -->
-                <div class="flex-1 max-w-xl mx-2 hidden md:block">
-                    <div class="relative">
-                        <input type="text" id="headerSearchInput" onkeyup="handleHeaderSearch(event)" placeholder="Ürün ara… (harf farkları ve yazım hataları tolere edilir)" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg pl-10 pr-20 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-sm"></i>
-                        <button onclick="executeSearch()" class="absolute right-1 top-1 bottom-1 bg-amber-400 text-slate-950 text-xs font-bold px-3 rounded hover:bg-amber-300 transition">
-                            Ara
-                        </button>
-                    </div>
-                </div>
-
                 <!-- Sağ Butonlar (Auth, İlan Ver, Favoriler) -->
                 <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
                     <button onclick="requireAuthAction(() => openPostFormModal())" class="shb-yellow-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm flex items-center space-x-1.5 shadow">
@@ -174,6 +163,17 @@
                             <span>Giriş Yap</span>
                         </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- Geniş Masaüstü Arama Barı: üst menüden ayrı satırda tam genişlik -->
+            <div class="hidden md:block w-full pb-3">
+                <div class="relative w-full">
+                    <input type="text" id="headerSearchInput" onkeyup="handleHeaderSearch(event)" placeholder="Ürün ara… (harf farkları ve yazım hataları tolere edilir)" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg pl-10 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-4 text-slate-400 text-sm"></i>
+                    <button onclick="executeSearch()" class="absolute right-1 top-1 bottom-1 bg-amber-400 text-slate-950 text-xs font-bold px-4 rounded hover:bg-amber-300 transition">
+                        Ara
+                    </button>
                 </div>
             </div>
 
