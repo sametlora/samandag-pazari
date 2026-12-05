@@ -1337,9 +1337,9 @@
                     renderAuthUI();
                     closeAuthModal();
                     applyFilters();
-                    alert('Üyelik oluşturuldu.');
+                    alert('Hesabınız oluşturuldu ve giriş yapıldı.');
                 } else {
-                    alert('Üyelik oluşturuldu. E-postanızı doğrulayın.');
+                    alert('Kayıt oluşturuldu. E-posta onayı açık olduğu için hesabınızı etkinleştirmek üzere gelen kutunuzu ve Gereksiz/Spam klasörünü kontrol edin. E-posta hiç gelmezse sorun Supabase e-posta/SMTP ayarındadır; HTML tek başına e-posta teslimatını sağlayamaz.');
                 }
             } catch (error) {
                 alert('Kayıt oluşturulamadı: ' + (error.message || 'Bilinmeyen hata'));
@@ -1350,7 +1350,6 @@
         }
 
         async function handleLogout() {
-            if (!confirm('Çıkış yapmak istediğinize emin misiniz?')) return;
             try {
                 if (supabaseClient) {
                     const { error } = await supabaseClient.auth.signOut();
@@ -2541,10 +2540,10 @@
                     if (error) { alert('İlan güncellenemedi: ' + error.message); return; }
                     if (idx !== -1) listingsState[idx] = { ...listingsState[idx], ...listingData, _supabase: true };
                     await loadListingNotifications();
-                    alert('İlanınız güncellendi.');
+                    alert('İlanınız güncellendi. Favorileyen üyelere bildirim oluşturuldu.');
                 } else {
                     if (idx !== -1) { const previousListing = { ...listingsState[idx] }; listingsState[idx] = { ...listingsState[idx], ...listingData }; await createFavoriteChangeNotifications(listingsState[idx], previousListing); }
-                    alert('İlanınız güncellendi.');
+                    alert('İlanınız ve fotoğrafları güncellendi.');
                 }
             } else {
                 if (supabaseClient) {
@@ -2555,11 +2554,11 @@
                     if (error) { alert('İlan yayınlanamadı: ' + error.message); return; }
                     const newId = data;
                     listingsState.unshift({ id: newId, user_id: currentUser.id, _supabase: true, ...listingData, date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), is_vip: false });
-                    alert('İlanınız yayınlandı.');
+                    alert('İlanınız Supabase veritabanına kaydedildi ve yayınlandı.');
                 } else {
                     const newListing = { id: Date.now(), user_id: currentUser.id, ...listingData, date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), is_vip: false };
                     listingsState.unshift(newListing);
-                    alert('İlanınız eklendi.');
+                    alert('İlanınız fotoğraflarıyla birlikte eklendi.');
                 }
             }
             saveUserListings();
@@ -2611,7 +2610,7 @@
             textarea.select();
             document.execCommand('copy');
             document.body.removeChild(textarea);
-            alert('IBAN kopyalandı.');
+            alert('IBAN kopyalandı!');
         }
 
         function handlePaymentNotificationSubmit(e) {
