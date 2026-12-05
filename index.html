@@ -227,30 +227,14 @@
                 <!-- Otomobil marka filtresi: yalnızca yayında otomobil ilanı bulunan markalar gösterilir -->
                 <div id="vehicleBrandFilterBox" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-2">
                     <label for="filterVehicleBrand" class="block text-[11px] font-bold text-slate-700">Otomobil Markası</label>
-                    <select id="filterVehicleBrand" onchange="onVehicleFilterChange('brand')" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs outline-none focus:ring-1 focus:ring-amber-400">
+                    <select id="filterVehicleBrand" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs outline-none focus:ring-1 focus:ring-amber-400">
                         <option value="">Tüm Markalar</option>
                     </select>
                 </div>
                 <div id="vehicleModelFilterBox" class="hidden bg-white rounded-xl border border-slate-200 p-3 space-y-2">
                     <label for="filterVehicleModel" class="block text-[11px] font-bold text-slate-700">Otomobil Modeli</label>
-                    <select id="filterVehicleModel" onchange="onVehicleFilterChange('model')" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs outline-none focus:ring-1 focus:ring-amber-400"><option value="">Hepsi</option></select>
-                </div>
-                <div id="vehicleYearFilterBox" class="hidden bg-white rounded-xl border border-slate-200 p-3 space-y-2">
-                    <label for="filterVehicleYear" class="block text-[11px] font-bold text-slate-700">Model Yılı</label>
-                    <select id="filterVehicleYear" onchange="onVehicleFilterChange('year')" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs"><option value="">Hepsi</option></select>
-                </div>
-                <div id="vehicleFuelFilterBox" class="hidden bg-white rounded-xl border border-slate-200 p-3 space-y-2">
-                    <label for="filterVehicleFuel" class="block text-[11px] font-bold text-slate-700">Yakıt Tipi</label>
-                    <select id="filterVehicleFuel" onchange="onVehicleFilterChange('fuel')" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs"><option value="">Hepsi</option></select>
-                </div>
-                <div id="vehicleTransmissionFilterBox" class="hidden bg-white rounded-xl border border-slate-200 p-3 space-y-2">
-                    <label for="filterVehicleTransmission" class="block text-[11px] font-bold text-slate-700">Vites</label>
-                    <select id="filterVehicleTransmission" onchange="onVehicleFilterChange('transmission')" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs"><option value="">Hepsi</option></select>
-                </div>
-                <div id="vehicleKmFilterBox" class="hidden bg-white rounded-xl border border-slate-200 p-3 space-y-2">
-                    <label for="filterVehicleKm" class="block text-[11px] font-bold text-slate-700">Kilometre</label>
-                    <select id="filterVehicleKm" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs">
-                        <option value="">Hepsi</option><option value="0-50000">0 - 50.000 km</option><option value="50000-100000">50.000 - 100.000 km</option><option value="100000-150000">100.000 - 150.000 km</option><option value="150000-200000">150.000 - 200.000 km</option><option value="200000-300000">200.000 - 300.000 km</option><option value="300000-99999999">300.000 km ve üzeri</option>
+                    <select id="filterVehicleModel" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs outline-none focus:ring-1 focus:ring-amber-400">
+                        <option value="">Tüm Modeller</option>
                     </select>
                 </div>
 
@@ -1431,9 +1415,6 @@
         }
         function selectCategory(catId) {
             selectedCategory = catId;
-            if (catId !== 'Otomobil') {
-                ['filterVehicleBrand','filterVehicleModel','filterVehicleYear','filterVehicleFuel','filterVehicleTransmission','filterVehicleKm'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-            }
             const catObj = categoriesData.find(c => c.id === catId);
             const parentId = categoryParentByChild[catId];
             document.getElementById('currentCategoryTitle').innerText = catObj ? catObj.name : (parentId || catId);
@@ -1533,13 +1514,9 @@
             const sortBy = document.getElementById('sortBy').value;
             const selectedVehicleBrand = selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleBrand')?.value || '') : '';
             const selectedVehicleModel = selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleModel')?.value || '') : '';
-            const selectedVehicleYear = selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleYear')?.value || '') : '';
-            const selectedVehicleFuel = selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleFuel')?.value || '') : '';
-            const selectedVehicleTransmission = selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleTransmission')?.value || '') : '';
-            const selectedVehicleKm = selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleKm')?.value || '') : '';
+            const selectedCity = document.getElementById('filterCity')?.value || '';
             updateVehicleBrandFilter();
             updateVehicleModelFilter();
-            updateVehicleDetailFilters();
             updateCityFilter();
 
             let filtered = listingsState.filter(item => {
@@ -1560,14 +1537,8 @@
                 const vehicleInfo = getVehicleInfo(item?.description);
                 const matchVehicleBrand = !selectedVehicleBrand || getVehicleBrandForListing(item) === selectedVehicleBrand;
                 const matchVehicleModel = !selectedVehicleModel || normalizeSearchText(vehicleInfo.model) === normalizeSearchText(selectedVehicleModel);
-                const vehicleSearchInfo = getVehicleSearchInfo(item);
-                const matchVehicleYear = !selectedVehicleYear || vehicleSearchInfo.year === selectedVehicleYear;
-                const matchVehicleFuel = !selectedVehicleFuel || normalizeSearchText(vehicleSearchInfo.fuel) === normalizeSearchText(selectedVehicleFuel);
-                const matchVehicleTransmission = !selectedVehicleTransmission || normalizeSearchText(vehicleSearchInfo.transmission) === normalizeSearchText(selectedVehicleTransmission);
-                const kmBounds = selectedVehicleKm ? selectedVehicleKm.split('-').map(Number) : null;
-                const matchVehicleKm = !kmBounds || (vehicleSearchInfo.km !== null && vehicleSearchInfo.km >= kmBounds[0] && vehicleSearchInfo.km < kmBounds[1]);
 
-                return matchCategory && matchSearch && matchLocation && matchCity && matchPrice && matchCondition && matchMy && matchParam && matchAcil && matchVehicleBrand && matchVehicleModel && matchVehicleYear && matchVehicleFuel && matchVehicleTransmission && matchVehicleKm;
+                return matchCategory && matchSearch && matchLocation && matchCity && matchPrice && matchCondition && matchMy && matchParam && matchAcil && matchVehicleBrand && matchVehicleModel;
             });
 
             if (searchQuery && sortBy !== 'priceAsc' && sortBy !== 'priceDesc') {
@@ -2257,65 +2228,6 @@
             const hint = document.getElementById('vehicleModelHint');
             if (hint) hint.textContent = brand ? `${brand} için model adını yazın. Model/paket seçeneklerini sonraki aşamada marka bazında genişletebiliriz.` : 'Önce marka seçin, ardından modelini yazın.';
         }
-        function getVehicleSearchInfo(item) {
-            const info = getVehicleInfo(item?.description);
-            const raw = String(item?.description || '') + ' ' + String(item?.title || '');
-            const read = (labels) => {
-                for (const label of labels) {
-                    const match = raw.match(new RegExp('(?:^|\\n|[;,])\\s*' + label + '\\s*[:=-]\\s*([^\\n;,]+)', 'i'));
-                    if (match) return match[1].trim();
-                }
-                return '';
-            };
-            let fuel = read(['Yakıt(?: Tipi)?', 'Yakit(?: Tipi)?', 'Fuel']);
-            if (!fuel) fuel = ['Benzin','Dizel','LPG','Hibrit','Hybrid','Elektrik'].find(v => new RegExp('\\b' + v + '\\b','i').test(raw)) || '';
-            let transmission = read(['Vites', 'Şanzıman', 'Sanziman', 'Transmission']);
-            if (!transmission) transmission = /\\bmanuel\\b/i.test(raw) ? 'Manuel' : (/\\b(otomatik|automatic)\\b/i.test(raw) ? 'Otomatik' : '');
-            let kmText = read(['Kilometre', 'Kilometresi', 'KM']);
-            let km = null;
-            let kmMatch = raw.match(/([0-9][0-9.\s,]*)\s*(?:km|kilometre)/i);
-            if (!kmMatch) kmMatch = raw.match(/(?:km|kilometre)\s*[:=-]?\s*([0-9][0-9.\s,]*)/i);
-            if (kmMatch) { const n = Number(kmMatch[1].replace(/[.\s,]/g, '')); if (Number.isFinite(n)) km = n; }
-            else if (kmText) { const n = Number(kmText.replace(/[^0-9]/g, '')); if (Number.isFinite(n)) km = n; }
-            const year = info.year || read(['Yıl', 'Model Yılı']) || ((raw.match(/\\b(19[7-9]\\d|20[0-2]\\d)\\b/) || [])[1] || '');
-            return { year: String(year || '').trim(), fuel: fuel.trim(), transmission: transmission.trim(), km };
-        }
-        function setVehicleFilterOptions(id, values, selected, label) {
-            const select = document.getElementById(id);
-            if (!select) return;
-            const clean = [...new Set(values.filter(Boolean).map(v => String(v).trim()))].sort((a,b) => a.localeCompare(b, 'tr', {numeric:true}));
-            select.innerHTML = `<option value="">Hepsi</option>` + clean.map(v => `<option value="${escapeVehicleHtml(v)}">${escapeVehicleHtml(v)}</option>`).join('');
-            if (clean.includes(selected)) select.value = selected;
-        }
-        function onVehicleFilterChange(level) {
-            const downstream = {
-                brand: ['filterVehicleModel','filterVehicleYear','filterVehicleFuel','filterVehicleTransmission','filterVehicleKm'],
-                model: ['filterVehicleYear','filterVehicleFuel','filterVehicleTransmission','filterVehicleKm'],
-                year: ['filterVehicleFuel','filterVehicleTransmission','filterVehicleKm'],
-                fuel: ['filterVehicleTransmission','filterVehicleKm'],
-                transmission: ['filterVehicleKm']
-            }[level] || [];
-            downstream.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-            applyFilters();
-        }
-        function updateVehicleDetailFilters() {
-            const ids = ['vehicleYearFilterBox','vehicleFuelFilterBox','vehicleTransmissionFilterBox','vehicleKmFilterBox'];
-            ids.forEach(id => document.getElementById(id)?.classList.toggle('hidden', selectedCategory !== 'Otomobil'));
-            if (selectedCategory !== 'Otomobil') return;
-            const brand = document.getElementById('filterVehicleBrand')?.value || '';
-            const model = document.getElementById('filterVehicleModel')?.value || '';
-            const year = document.getElementById('filterVehicleYear')?.value || '';
-            const fuel = document.getElementById('filterVehicleFuel')?.value || '';
-            const base = listingsState.filter(item => item.category === 'Otomobil')
-                .filter(item => !brand || getVehicleBrandForListing(item) === brand)
-                .filter(item => !model || normalizeSearchText(getVehicleInfo(item?.description).model) === normalizeSearchText(model));
-            setVehicleFilterOptions('filterVehicleYear', base.map(item => getVehicleSearchInfo(item).year), year);
-            const byYear = base.filter(item => !year || getVehicleSearchInfo(item).year === year);
-            setVehicleFilterOptions('filterVehicleFuel', byYear.map(item => getVehicleSearchInfo(item).fuel), fuel);
-            const byFuel = byYear.filter(item => !fuel || normalizeSearchText(getVehicleSearchInfo(item).fuel) === normalizeSearchText(fuel));
-            setVehicleFilterOptions('filterVehicleTransmission', byFuel.map(item => getVehicleSearchInfo(item).transmission), document.getElementById('filterVehicleTransmission')?.value || '');
-        }
-
         function updateVehicleBrandFilter() {
             const box = document.getElementById('vehicleBrandFilterBox');
             const select = document.getElementById('filterVehicleBrand');
@@ -2324,8 +2236,11 @@
             box.classList.toggle('hidden', !isAuto);
             if (!isAuto) { select.value = ''; return; }
             const current = select.value;
-            const activeBrands = VEHICLE_BRANDS.slice().sort((a,b) => a.localeCompare(b, 'tr'));
-            select.innerHTML = '<option value="">Hepsi</option>' + activeBrands.map(brand => `<option value="${escapeVehicleHtml(brand)}">${escapeVehicleHtml(brand)}</option>`).join('');
+            const activeBrands = [...new Set(listingsState
+                .filter(item => item.category === 'Otomobil')
+                .map(item => getVehicleBrandForListing(item))
+                .filter(Boolean))].sort((a,b) => a.localeCompare(b, 'tr'));
+            select.innerHTML = '<option value="">Tüm Markalar</option>' + activeBrands.map(brand => `<option value="${escapeVehicleHtml(brand)}">${escapeVehicleHtml(brand)}</option>`).join('');
             if (activeBrands.includes(current)) select.value = current;
         }
         function updateVehicleModelFilter() {
@@ -2342,7 +2257,7 @@
                 .filter(item => !selectedBrand || getVehicleBrandForListing(item) === selectedBrand)
                 .map(item => getVehicleInfo(item?.description).model.trim())
                 .filter(Boolean))].sort((a,b) => a.localeCompare(b, 'tr'));
-            select.innerHTML = '<option value="">Hepsi</option>' + activeModels.map(model => `<option value="${escapeVehicleHtml(model)}">${escapeVehicleHtml(model)}</option>`).join('');
+            select.innerHTML = '<option value="">Tüm Modeller</option>' + activeModels.map(model => `<option value="${escapeVehicleHtml(model)}">${escapeVehicleHtml(model)}</option>`).join('');
             if (activeModels.includes(current)) select.value = current;
         }
         function getListingCity(item) {
