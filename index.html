@@ -888,6 +888,33 @@
         </div>
     </div>
 
+    <!-- ÜYE İLANLARIM SAYFASI -->
+    <div id="myListingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[65] hidden items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeMyListingsPage()">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] shadow-2xl border border-amber-400 overflow-hidden flex flex-col">
+            <div class="bg-slate-950 text-white px-4 sm:px-5 py-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Üye paneli</div>
+                    <h3 id="myListingsMemberName" class="font-extrabold text-lg truncate">İlanlarım</h3>
+                    <p class="text-[11px] text-slate-400">Yayındaki ve yayında olmayan tüm ilanlarınız</p>
+                </div>
+                <button onclick="closeMyListingsPage()" class="text-slate-300 hover:text-white p-2" aria-label="Kapat"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-3 sm:p-5 overflow-y-auto flex-1">
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="text-[11px] text-emerald-700 font-bold">YAYINDA</div><div id="myListingsActiveCount" class="text-2xl font-black text-emerald-800">0</div></div>
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><div class="text-[11px] text-amber-700 font-bold">YAYINDA OLMAYAN</div><div id="myListingsInactiveCount" class="text-2xl font-black text-amber-800">0</div></div>
+                </div>
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button id="myListingsTabAll" onclick="setMyListingsTab('all')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-950 text-white">Tüm İlanlar</button>
+                    <button id="myListingsTabActive" onclick="setMyListingsTab('active')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Yayındaki İlanlar</button>
+                    <button id="myListingsTabInactive" onclick="setMyListingsTab('inactive')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Yayında Olmayanlar</button>
+                    <button onclick="openMyListingsPage()" class="ml-auto px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-rotate mr-1"></i> Yenile</button>
+                </div>
+                <div id="myListingsContent" class="space-y-3"><p class="text-sm text-slate-500 text-center py-8">İlanlar yükleniyor...</p></div>
+            </div>
+        </div>
+    </div>
+
     <!-- 10. SUPABASE AUTH MODALI (Giriş Yap / Kayıt Ol) -->
     <div id="authModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 relative">
@@ -954,6 +981,10 @@
 
     <!-- JAVASCRIPT & SUPABASE INTEGRATION -->
     <script>
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+        }
+
         // --- 1. SUPABASE AYARLARI & FALLBACK STATE ---
         const SUPABASE_URL = 'https://isobifwigjoimhudjaxk.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_lJwh4DF0xFqaS0pdZv9LoQ_IOQ6jFng';
@@ -1165,10 +1196,11 @@
             if (currentUser) {
                 container.innerHTML = `
                     <div class="flex items-center space-x-2">
-                        <div class="bg-slate-900 border border-slate-700 text-amber-400 text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5">
+                        <button type="button" onclick="openMyListingsPage()" class="bg-slate-900 border border-slate-700 text-amber-400 text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 hover:border-amber-400 hover:bg-slate-800 transition" title="İlanlarımı görüntüle">
                             <i class="fa-solid fa-user-circle text-sm"></i>
-                            <span class="max-w-[100px] truncate">${currentUser.fullName || currentUser.email}</span>
-                        </div>
+                            <span class="max-w-[100px] truncate">${escapeHtml(currentUser.fullName || currentUser.email)}</span>
+                            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+                        </button>
                         <button onclick="openInboxModal()" class="relative bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold px-2.5 py-2 rounded-lg transition" title="Mesaj Kutum">
                             <i class="fa-regular fa-envelope mr-1"></i>Mesajlar
                             <span id="unreadMessageBadge" class="hidden absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 border-2 border-white text-white text-[10px] font-black items-center justify-center shadow-lg" aria-label="Okunmamış mesaj sayısı">0</span>
@@ -2817,6 +2849,157 @@
                 localStorage.setItem(notificationsStorageKey(), JSON.stringify(listingNotificationsState));
             }
             await loadListingNotifications(); await openListingNotifications();
+        }
+
+        // Üyenin ilanlarını, herkese açık listeden bağımsız olarak kendi user_id bilgisiyle getirir.
+        let myListingsTab = 'all';
+        let myListingsRows = [];
+
+        function getMyListingStatus(item) {
+            const durum = String(item?.durum || '').toLocaleLowerCase('tr-TR').trim();
+            const approval = String(item?.onay_durumu || '').toLocaleLowerCase('tr-TR').trim();
+            const expiryValue = item?.expires_at || item?.bitis_tarihi || item?.son_tarih || item?.ilan_bitis_tarihi || item?.valid_until;
+            const expiryDate = expiryValue ? new Date(expiryValue) : null;
+            if (expiryDate && !Number.isNaN(expiryDate.getTime()) && expiryDate.getTime() < Date.now()) {
+                return { key: 'expired', label: 'Süresi dolmuş', className: 'bg-red-100 text-red-700 border-red-200' };
+            }
+            const expiredWords = ['süresi doldu', 'suresi doldu', 'süresi bit', 'suresi bit', 'expired', 'expired', 'pasif'];
+            if (expiredWords.some(word => durum.includes(word) || approval.includes(word))) {
+                return { key: 'expired', label: 'Süresi dolmuş / Pasif', className: 'bg-red-100 text-red-700 border-red-200' };
+            }
+            const pendingWords = ['bekle', 'incele', 'onay bek', 'pending', 'review'];
+            if (pendingWords.some(word => durum.includes(word) || approval.includes(word))) {
+                return { key: 'pending', label: 'Onay bekliyor', className: 'bg-amber-100 text-amber-800 border-amber-200' };
+            }
+            const rejectedWords = ['red', 'redded', 'iptal', 'rejected'];
+            if (rejectedWords.some(word => durum.includes(word) || approval.includes(word))) {
+                return { key: 'rejected', label: 'Reddedilmiş / İptal', className: 'bg-slate-100 text-slate-700 border-slate-200' };
+            }
+            const activeWords = ['aktif', 'yayında', 'yayinda', 'published', 'active', 'onaylandı', 'onaylandi', 'approved'];
+            if (activeWords.some(word => durum.includes(word) || approval.includes(word))) {
+                return { key: 'active', label: 'Yayında', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+            }
+            // Eski kayıtların durum alanı boşsa, mevcut genel ilan listesinde görünüyorsa yayında kabul edilir.
+            const isInPublicList = listingsState.some(x => String(x.id) === String(item.id));
+            return isInPublicList
+                ? { key: 'active', label: 'Yayında', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' }
+                : { key: 'unknown', label: 'Durum kontrol edilmeli', className: 'bg-slate-100 text-slate-700 border-slate-200' };
+        }
+
+        function setMyListingsTab(tab) {
+            myListingsTab = tab;
+            ['all', 'active', 'inactive'].forEach(key => {
+                const button = document.getElementById('myListingsTab' + key.charAt(0).toUpperCase() + key.slice(1));
+                if (!button) return;
+                button.className = key === tab
+                    ? 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-950 text-white'
+                    : 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+            });
+            renderMyListings();
+        }
+
+        function renderMyListings() {
+            const container = document.getElementById('myListingsContent');
+            if (!container) return;
+            const active = myListingsRows.filter(item => getMyListingStatus(item).key === 'active');
+            const inactive = myListingsRows.filter(item => getMyListingStatus(item).key !== 'active');
+            document.getElementById('myListingsActiveCount').textContent = active.length;
+            document.getElementById('myListingsInactiveCount').textContent = inactive.length;
+            const shown = myListingsTab === 'active' ? active : myListingsTab === 'inactive' ? inactive : myListingsRows;
+            if (!shown.length) {
+                container.innerHTML = `<div class="text-center py-10 text-slate-500"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p class="text-sm font-semibold">${myListingsTab === 'active' ? 'Yayında ilanınız bulunmuyor.' : myListingsTab === 'inactive' ? 'Yayında olmayan ilanınız bulunmuyor.' : 'Henüz ilanınız bulunmuyor.'}</p></div>`;
+                return;
+            }
+            container.innerHTML = shown.map(item => {
+                const status = getMyListingStatus(item);
+                const imageUrl = item.images?.[0] || DEFAULT_POST_IMAGE;
+                const safeTitle = escapeHtml(item.title || 'İsimsiz ilan');
+                const safeLocation = escapeHtml(item.location || 'Samandağ');
+                const safePrice = Number(item.price || 0).toLocaleString('tr-TR') + ' TL';
+                const safeDate = escapeHtml(item.date || '');
+                const idArg = JSON.stringify(String(item.id));
+                return `<article class="border border-slate-200 rounded-xl p-3 flex gap-3 items-center bg-white hover:border-amber-300 transition">
+                    <img src="${escapeHtml(imageUrl)}" alt="${safeTitle}" class="w-20 h-16 sm:w-28 sm:h-20 object-cover rounded-lg bg-slate-100 shrink-0" onerror="this.src='${DEFAULT_POST_IMAGE}'">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 mb-1"><span class="text-[10px] border rounded-full px-2 py-0.5 font-bold ${status.className}">${status.label}</span><span class="text-[10px] text-slate-400">${safeDate}</span></div>
+                        <h4 class="font-bold text-sm text-slate-900 truncate">${safeTitle}</h4>
+                        <p class="text-xs text-amber-700 font-extrabold mt-1">${safePrice}</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">${safeLocation}</p>
+                    </div>
+                    <div class="flex flex-col gap-1 shrink-0">
+                        <button onclick='openMyListingDetail(${idArg})' class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Detay</button>
+                        <button onclick='editMyListing(${idArg})' class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-bold">Düzenle</button>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        async function openMyListingsPage() {
+            if (!currentUser) { openAuthModal(); return; }
+            const modal = document.getElementById('myListingsModal');
+            document.getElementById('myListingsMemberName').textContent = currentUser.fullName || currentUser.email || 'İlanlarım';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('myListingsContent').innerHTML = '<p class="text-sm text-slate-500 text-center py-8"><i class="fa-solid fa-spinner fa-spin mr-2"></i>İlanlarınız yükleniyor...</p>';
+            myListingsTab = 'all';
+            setMyListingsTab('all');
+            try {
+                if (supabaseClient) {
+                    const { data, error } = await supabaseClient.from('ilantable')
+                        .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu')
+                        .eq('user_id', currentUser.id)
+                        .order('created_at', { ascending: false });
+                    if (error) throw error;
+                    myListingsRows = (data || []).map(row => {
+                        let images = [];
+                        if (Array.isArray(row.resimurl)) images = row.resimurl;
+                        else if (typeof row.resimurl === 'string' && row.resimurl.trim()) {
+                            try { const parsed = JSON.parse(row.resimurl); images = Array.isArray(parsed) ? parsed : [row.resimurl]; }
+                            catch (_) { images = [row.resimurl]; }
+                        }
+                        const existing = listingsState.find(x => String(x.id) === String(row.id));
+                        const item = existing ? { ...existing } : {
+                            id: row.id, user_id: row.user_id, title: row.baslik || 'İlan',
+                            category: row.kategori || 'Diğer', price: Number(row.fiyat || 0),
+                            location: row.mahalle || 'Samandağ', phone: row.telefon || '',
+                            date: row.created_at ? new Date(row.created_at).toLocaleDateString('tr-TR') : '',
+                            images: images.filter(Boolean).slice(0, 8).length ? images.filter(Boolean).slice(0, 8) : [DEFAULT_POST_IMAGE],
+                            description: row.aciklama || '', _supabase: true
+                        };
+                        item.user_id = row.user_id; item.durum = row.durum; item.onay_durumu = row.onay_durumu;
+                        return item;
+                    });
+                } else {
+                    myListingsRows = listingsState.filter(item => String(item.user_id) === String(currentUser.id));
+                }
+                renderMyListings();
+            } catch (error) {
+                console.error('Üye ilanları yüklenemedi:', error);
+                // RLS veya geçici bağlantı hatasında sadece bellekteki üyenin kendi ilanlarını göster.
+                myListingsRows = listingsState.filter(item => String(item.user_id) === String(currentUser.id));
+                renderMyListings();
+                if (!myListingsRows.length) document.getElementById('myListingsContent').innerHTML = `<p class="text-sm text-red-600 text-center py-6">İlanlar Supabase'den alınamadı: ${escapeHtml(error.message || 'Bağlantı hatası')}</p>`;
+            }
+        }
+
+        function closeMyListingsPage() {
+            const modal = document.getElementById('myListingsModal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+
+        function openMyListingDetail(id) {
+            const item = myListingsRows.find(x => String(x.id) === String(id));
+            if (!item) return;
+            if (!listingsState.some(x => String(x.id) === String(id))) listingsState.unshift(item);
+            closeMyListingsPage();
+            openDetailModal(item.id);
+        }
+
+        function editMyListing(id) {
+            const item = myListingsRows.find(x => String(x.id) === String(id));
+            if (!item) return;
+            closeMyListingsPage();
+            openPostFormModal(item);
         }
 
         async function openFavoritesModal() {
