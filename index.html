@@ -1228,6 +1228,7 @@
                 `;
             }
             updateUnreadMessageBadge();
+            if (typeof refreshAdminButton === 'function') refreshAdminButton();
         }
 
         function requireAuthAction(actionCallback) {
@@ -3280,5 +3281,177 @@
             toggleVehicleDamageFields();
         });
     </script>
+
+
+<!-- YÖNETİM PANELİ: DOPİNG ÖDEME TALEPLERİ -->
+<div id="adminDopingModal" class="hidden fixed inset-0 z-[100] bg-black/70 p-3 overflow-y-auto">
+  <div class="max-w-5xl mx-auto my-8 bg-white rounded-2xl shadow-2xl overflow-hidden">
+    <div class="bg-slate-950 text-white p-5 flex justify-between items-center">
+      <div>
+        <h2 class="text-xl font-black text-amber-400">Yönetici Paneli</h2>
+        <p class="text-xs text-slate-300 mt-1">Doping ödeme talepleri ve onay işlemleri</p>
+      </div>
+      <button type="button" onclick="closeAdminDopingPanel()" class="text-3xl text-white" aria-label="Paneli kapat">×</button>
+    </div>
+    <div class="p-4 sm:p-6">
+      <div class="flex flex-wrap gap-2 justify-between items-center mb-4">
+        <div class="font-bold text-slate-800">Ödeme Bildirimleri</div>
+        <button type="button" onclick="loadAdminDopingOrders()" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-bold">
+          <i class="fa-solid fa-rotate mr-1"></i> Yenile
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-5">
+        <div class="bg-amber-50 p-3 rounded-xl text-center">
+          <div class="text-xs text-slate-500">Bekleyen</div>
+          <div id="adminPendingCount" class="text-2xl font-black text-amber-600">0</div>
+        </div>
+        <div class="bg-green-50 p-3 rounded-xl text-center">
+          <div class="text-xs text-slate-500">Onaylanan</div>
+          <div id="adminApprovedCount" class="text-2xl font-black text-green-600">0</div>
+        </div>
+        <div class="bg-red-50 p-3 rounded-xl text-center">
+          <div class="text-xs text-slate-500">Reddedilen</div>
+          <div id="adminRejectedCount" class="text-2xl font-black text-red-600">0</div>
+        </div>
+      </div>
+      <div id="adminDopingOrdersList" class="space-y-3">
+        <div class="text-center text-slate-500 py-8">Ödeme talepleri yükleniyor...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function refreshAdminButton() {
+    const container = document.getElementById('authNavContainer');
+    if (!container) return;
+    const existing = document.getElementById('adminPanelButton');
+    if (existing) existing.remove();
+    if (!currentUser || !supabaseClient) return;
+
+    try {
+        const { data, error } = await supabaseClient.rpc('admin_is_authorized');
+        if (error || data !== true) return;
+        const button = document.createElement('button');
+        button.id = 'adminPanelButton';
+        button.type = 'button';
+        button.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3 py-2 rounded-lg';
+        button.innerHTML = '<i class="fa-solid fa-shield-halved mr-1"></i> Yönetim';
+        button.addEventListener('click', openAdminDopingPanel);
+        container.appendChild(button);
+    } catch (error) {
+        console.error('Yönetici kontrolü yapılamadı:', error);
+    }
+}
+
+async function openAdminDopingPanel() {
+    if (!currentUser || !supabaseClient) {
+        alert('Yönetim paneli için yönetici hesabınızla giriş yapmalısınız.');
+        return;
+    }
+    try {
+        const { data, error } = await supabaseClient.rpc('admin_is_authorized');
+        if (error) throw error;
+        if (data !== true) {
+            alert('Bu paneli açma yetkiniz bulunmuyor.');
+            return;
+        }
+        document.getElementById('adminDopingModal').classList.remove('hidden');
+        await loadAdminDopingOrders();
+    } catch (error) {
+        alert('Yönetici kontrolü yapılamadı: ' + (error.message || 'Bilinmeyen hata'));
+    }
+}
+
+function closeAdminDopingPanel() {
+    const modal = document.getElementById('adminDopingModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function loadAdminDopingOrders() {
+    const list = document.getElementById('adminDopingOrdersList');
+    if (!list || !supabaseClient) return;
+    list.innerHTML = '<div class="text-center py-8 text-slate-500">Talepler yükleniyor...</div>';
+    try {
+        const { data, error } = await supabaseClient.rpc('admin_list_doping_orders');
+        if (error) throw error;
+        const orders = Array.isArray(data) ? data : [];
+        document.getElementById('adminPendingCount').textContent = orders.filter(x => x.status === 'pending').length;
+        document.getElementById('adminApprovedCount').textContent = orders.filter(x => x.status === 'approved').length;
+        document.getElementById('adminRejectedCount').textContent = orders.filter(x => x.status === 'rejected').length;
+
+        if (!orders.length) {
+            list.innerHTML = '<div class="text-center py-10 text-slate-500">Henüz ödeme bildirimi bulunmuyor.</div>';
+            return;
+        }
+
+        list.innerHTML = orders.map(order => {
+            const status = order.status === 'approved'
+                ? '<span class="text-green-700 bg-green-100 px-2 py-1 rounded-lg text-xs font-bold">Onaylandı</span>'
+                : order.status === 'rejected'
+                ? '<span class="text-red-700 bg-red-100 px-2 py-1 rounded-lg text-xs font-bold">Reddedildi</span>'
+                : '<span class="text-amber-700 bg-amber-100 px-2 py-1 rounded-lg text-xs font-bold">Ödeme Bekliyor</span>';
+            const date = order.created_at ? new Date(order.created_at).toLocaleString('tr-TR') : '-';
+            const endDate = order.ends_at ? new Date(order.ends_at).toLocaleString('tr-TR') : '-';
+            const price = Number(order.price || 0).toLocaleString('tr-TR');
+            const actionButtons = order.status === 'pending' ? `
+              <div class="flex flex-wrap gap-2 pt-2 border-t">
+                <button type="button" onclick="adminDopingAction(${Number(order.id)}, 'approve')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-bold">
+                  <i class="fa-solid fa-check mr-1"></i> Ödemeyi Onayla
+                </button>
+                <button type="button" onclick="adminDopingAction(${Number(order.id)}, 'reject')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-bold">
+                  <i class="fa-solid fa-xmark mr-1"></i> Reddet
+                </button>
+              </div>` : '';
+            return `
+              <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap justify-between gap-2">
+                  <div class="font-black text-slate-900">${escapeHtml(order.listing_title || 'İlan')}</div>
+                  ${status}
+                </div>
+                <div class="grid sm:grid-cols-2 gap-2 text-sm text-slate-700">
+                  <div><b>Talep No:</b> #${escapeHtml(order.id)}</div>
+                  <div><b>İlan No:</b> #${escapeHtml(order.listing_id)}</div>
+                  <div><b>Gönderen:</b> ${escapeHtml(order.sender_name || '-')}</div>
+                  <div><b>Telefon:</b> ${escapeHtml(order.sender_phone || '-')}</div>
+                  <div><b>Paket:</b> ${escapeHtml(order.package_label || '-')}</div>
+                  <div><b>Tutar:</b> ${price} TL</div>
+                  <div><b>Süre:</b> ${escapeHtml(order.duration_days || '-')} gün</div>
+                  <div><b>Bildirim tarihi:</b> ${escapeHtml(date)}</div>
+                  ${order.status === 'approved' ? `<div class="sm:col-span-2"><b>Doping bitişi:</b> ${escapeHtml(endDate)}</div>` : ''}
+                </div>
+                ${actionButtons}
+              </div>`;
+        }).join('');
+    } catch (error) {
+        console.error('Doping talepleri yüklenemedi:', error);
+        list.innerHTML = `<div class="text-red-600 p-4">Talepler yüklenemedi: ${escapeHtml(error.message || 'Bilinmeyen hata')}</div>`;
+    }
+}
+
+async function adminDopingAction(orderId, action) {
+    const message = action === 'approve'
+        ? 'Banka hesabınıza ödemenin gerçekten geldiğini kontrol ettiniz mi? Onaylandığında doping süresi başlatılır.'
+        : 'Bu ödeme talebini reddetmek istediğinizden emin misiniz?';
+    if (!confirm(message)) return;
+    try {
+        const { error } = await supabaseClient.rpc('admin_doping_action', {
+            p_order_id: orderId,
+            p_action: action
+        });
+        if (error) throw error;
+        alert(action === 'approve' ? 'Ödeme onaylandı. Doping süresi başlatıldı.' : 'Ödeme talebi reddedildi.');
+        await loadAdminDopingOrders();
+    } catch (error) {
+        console.error('Doping yönetim işlemi başarısız:', error);
+        alert('İşlem gerçekleştirilemedi: ' + (error.message || 'Bilinmeyen hata'));
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    refreshAdminButton();
+});
+</script>
+
 </body>
 </html>
