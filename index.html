@@ -1701,6 +1701,11 @@
             
             activeModalListing = item;
             currentModalImageIndex = 0;
+            // Her ilan detay açılışı bir görüntülenme/tıklama olarak kaydedilir.
+            if (supabaseClient && item._supabase && item.id) {
+                supabaseClient.from('listing_views').insert({ listing_id: item.id, viewer_id: currentUser?.id || null })
+                    .then(({ error }) => { if (error) console.warn('İlan görüntülenmesi kaydedilemedi:', error.message); });
+            }
 
             document.getElementById('modalTitle').innerText = item.title;
             document.getElementById('modalPrice').innerText = item.price.toLocaleString('tr-TR') + ' TL';
@@ -2869,6 +2874,8 @@
         // Üyenin ilanlarını, herkese açık listeden bağımsız olarak kendi user_id bilgisiyle getirir.
         let myListingsTab = 'all';
         let myListingsRows = [];
+        let myListingStats = {};
+        let myListingStatsExpanded = {};
 
         function getMyListingStatus(item) {
             const durum = String(item?.durum || '').toLocaleLowerCase('tr-TR').trim();
@@ -2940,6 +2947,17 @@
                 const safeDate = escapeHtml(item.date || '');
                 const idArg = JSON.stringify(String(item.id));
                 const isActive = status.key === 'active';
+                const stats = myListingStats[String(item.id)] || { favorites: 0, messages: 0, views: 0, messageRows: [], loaded: false };
+                const statsOpen = !!myListingStatsExpanded[String(item.id)];
+                const statsDetails = statsOpen ? `<div class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-[10px] space-y-2">
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div><b class="block text-sm text-red-600">${stats.favorites}</b><span class="text-slate-600">Favori</span></div>
+                        <div><b class="block text-sm text-blue-700">${stats.messages}</b><span class="text-slate-600">Mesaj</span></div>
+                        <div><b class="block text-sm text-slate-800">${stats.views}</b><span class="text-slate-600">Tıklama</span></div>
+                    </div>
+                    <div class="border-t border-amber-200 pt-2"><b class="text-slate-800">Gelen mesajlar</b>${stats.messageRows?.length ? stats.messageRows.map(m => `<div class="mt-1 rounded bg-white p-2"><div class="text-slate-500 mb-1">${escapeHtml(m.created_at ? new Date(m.created_at).toLocaleString('tr-TR') : 'Tarih yok')}</div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.content || '')}</div></div>`).join('') : '<p class="mt-1 text-slate-500">Bu ilana henüz mesaj gelmemiş.</p>'}</div>
+                    ${!stats.loaded ? `<p class="text-red-700 font-semibold">İstatistikler alınamadı. Supabase tablo izinlerini ve SQL kurulumunu kontrol edin.</p>` : '<p class="text-emerald-700 font-semibold">İstatistikler güncel.</p>'}
+                </div>` : '';
                 const actionButton = status.key === 'deleted'
                     ? `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>`
                     : `${isActive ? `<button onclick='setMyListingPublication(${idArg}, "remove")' class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold">Yayından Kaldır</button>` : `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>`}<button onclick='setMyListingPublication(${idArg}, "delete")' class="px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-[10px] font-bold">Silinenlere Taşı</button>`;
@@ -2950,6 +2968,13 @@
                         <h4 class="font-bold text-sm text-slate-900 truncate">${safeTitle}</h4>
                         <p class="text-xs text-amber-700 font-extrabold mt-1">${safePrice}</p>
                         <p class="text-[10px] text-slate-500 mt-0.5">${safeLocation}</p>
+                        <button type="button" onclick='toggleMyListingStats(${idArg})' class="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-bold" aria-expanded="${statsOpen}">
+                            <span class="rounded-md bg-red-50 text-red-700 px-2 py-1"><i class="fa-solid fa-heart mr-1"></i>${stats.loaded ? stats.favorites : '…'} Favori</span>
+                            <span class="rounded-md bg-blue-50 text-blue-700 px-2 py-1"><i class="fa-regular fa-envelope mr-1"></i>${stats.loaded ? stats.messages : '…'} Mesaj</span>
+                            <span class="rounded-md bg-slate-100 text-slate-700 px-2 py-1"><i class="fa-regular fa-eye mr-1"></i>${stats.loaded ? stats.views : '…'} Tıklama</span>
+                            <span class="text-amber-700 underline">${statsOpen ? 'Ayrıntıları gizle' : 'Ayrıntıları aç'}</span>
+                        </button>
+                        ${statsDetails}
                     </div>
                     <div class="flex flex-col gap-1 shrink-0">
                         <button onclick='openMyListingDetail(${idArg})' class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Detay</button>
@@ -2958,6 +2983,55 @@
                     </div>
                 </article>`;
             }).join('');
+        }
+
+        function toggleMyListingStats(id) {
+            const key = String(id);
+            myListingStatsExpanded[key] = !myListingStatsExpanded[key];
+            renderMyListings();
+        }
+
+        async function loadMyListingStats() {
+            if (!supabaseClient || !currentUser || !myListingsRows.length) return;
+            const ids = myListingsRows.filter(x => x._supabase).map(x => x.id);
+            if (!ids.length) return;
+
+            const fresh = {};
+            ids.forEach(id => { fresh[String(id)] = { favorites: 0, messages: 0, views: 0, messageRows: [], loaded: false }; });
+            myListingStats = { ...myListingStats, ...fresh };
+            renderMyListings();
+
+            const errors = [];
+            const jobs = await Promise.allSettled([
+                supabaseClient.from('favorites').select('ilan_id').in('ilan_id', ids),
+                supabaseClient.from('messages').select('id,listing_id,sender_id,content,is_read,created_at').eq('recipient_id', currentUser.id).in('listing_id', ids).order('created_at', { ascending: false }),
+                supabaseClient.from('listing_views').select('listing_id').in('listing_id', ids)
+            ]);
+
+            jobs.forEach((job, index) => {
+                const labels = ['Favori', 'Mesaj', 'Tıklama'];
+                if (job.status === 'rejected') {
+                    errors.push(labels[index] + ': ' + (job.reason?.message || 'Sorgu hatası'));
+                    return;
+                }
+                const result = job.value;
+                if (result.error) {
+                    errors.push(labels[index] + ': ' + result.error.message);
+                    return;
+                }
+                (result.data || []).forEach(row => {
+                    const key = String(index === 0 ? row.ilan_id : row.listing_id);
+                    if (!fresh[key]) return;
+                    if (index === 0) fresh[key].favorites++;
+                    if (index === 1) { fresh[key].messages++; fresh[key].messageRows.push(row); }
+                    if (index === 2) fresh[key].views++;
+                });
+            });
+
+            Object.values(fresh).forEach(stats => { stats.loaded = errors.length === 0; });
+            myListingStats = { ...myListingStats, ...fresh };
+            if (errors.length) console.error('İlan istatistiklerinde eksik sorgular:', errors);
+            renderMyListings();
         }
 
         async function setMyListingPublication(id, action) {
@@ -3023,12 +3097,14 @@
                             description: row.aciklama || '', _supabase: true
                         };
                         item.user_id = row.user_id; item.durum = row.durum; item.onay_durumu = row.onay_durumu;
+                        item._supabase = true;
                         return item;
                     });
                 } else {
                     myListingsRows = listingsState.filter(item => String(item.user_id) === String(currentUser.id));
                 }
                 renderMyListings();
+                await loadMyListingStats();
             } catch (error) {
                 console.error('Üye ilanları yüklenemedi:', error);
                 // RLS veya geçici bağlantı hatasında sadece bellekteki üyenin kendi ilanlarını göster.
