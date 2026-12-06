@@ -419,7 +419,7 @@
                                 <i class="fa-solid fa-pen-to-square"></i> İlanı Düzenle
                             </button>
                             <button onclick="triggerDeleteListing()" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-2 rounded-lg transition flex items-center justify-center gap-1">
-                                <i class="fa-solid fa-trash-can"></i> İlanı Sil
+                                <i class="fa-solid fa-box-archive"></i> Yayından Kaldır
                             </button>
                         </div>
 
@@ -895,19 +895,19 @@
                 <div class="min-w-0">
                     <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Üye paneli</div>
                     <h3 id="myListingsMemberName" class="font-extrabold text-lg truncate">İlanlarım</h3>
-                    <p class="text-[11px] text-slate-400">Yayındaki ve yayında olmayan tüm ilanlarınız</p>
+                    <p class="text-[11px] text-slate-400">Yayındaki ilanlarınız ve arşive kaldırdıklarınız</p>
                 </div>
                 <button onclick="closeMyListingsPage()" class="text-slate-300 hover:text-white p-2" aria-label="Kapat"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
             <div class="p-3 sm:p-5 overflow-y-auto flex-1">
                 <div class="grid grid-cols-2 gap-3 mb-4">
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="text-[11px] text-emerald-700 font-bold">YAYINDA</div><div id="myListingsActiveCount" class="text-2xl font-black text-emerald-800">0</div></div>
-                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><div class="text-[11px] text-amber-700 font-bold">YAYINDA OLMAYAN</div><div id="myListingsInactiveCount" class="text-2xl font-black text-amber-800">0</div></div>
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><div class="text-[11px] text-amber-700 font-bold">KALDIRILAN / SİLİNEN</div><div id="myListingsInactiveCount" class="text-2xl font-black text-amber-800">0</div></div>
                 </div>
                 <div class="flex flex-wrap gap-2 mb-4">
                     <button id="myListingsTabAll" onclick="setMyListingsTab('all')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-950 text-white">Tüm İlanlar</button>
                     <button id="myListingsTabActive" onclick="setMyListingsTab('active')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Yayındaki İlanlar</button>
-                    <button id="myListingsTabInactive" onclick="setMyListingsTab('inactive')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Yayında Olmayanlar</button>
+                    <button id="myListingsTabInactive" onclick="setMyListingsTab('inactive')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Kaldırılan / Silinen</button>
                     <button onclick="openMyListingsPage()" class="ml-auto px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-rotate mr-1"></i> Yenile</button>
                 </div>
                 <div id="myListingsContent" class="space-y-3"><p class="text-sm text-slate-500 text-center py-8">İlanlar yükleniyor...</p></div>
@@ -1520,6 +1520,10 @@
             updateCityFilter();
 
             let filtered = listingsState.filter(item => {
+                // Arşivlenen veya silinen ilanlar genel vitrine hiçbir koşulda çıkmaz.
+                const publicationStatus = String(item?.durum || '').toLocaleLowerCase('tr-TR').trim();
+                const hiddenStatuses = ['pasif', 'silindi', 'silinmiş', 'yayından kaldırıldı', 'yayindan kaldirildi', 'arsiv', 'arşiv'];
+                if (hiddenStatuses.some(value => publicationStatus === value || publicationStatus.includes(value))) return false;
                 const selectedParent = categoryParentByChild[selectedCategory];
                 const selectedCatObj = categoriesData.find(c => c.id === selectedCategory);
                 const matchCategory = selectedCategory === 'all' ||
@@ -1823,17 +1827,28 @@
             openPostFormModal(activeModalListing);
         }
 
-        function triggerDeleteListing() {
-            if (!activeModalListing) return;
-            if (confirm('Bu ilanı silmek istediğinize emin misiniz?')) {
-                (async () => {
-                    if (supabaseClient && currentUser && activeModalListing._supabase) {
-                        const { error } = await supabaseClient.from('ilantable').delete().eq('id', activeModalListing.id).eq('user_id', currentUser.id);
-                        if (error) { alert('İlan silinemedi: ' + error.message); return; }
-                    }
-                    listingsState = listingsState.filter(x => String(x.id) !== String(activeModalListing.id));
-                    saveUserListings(); closeDetailModal(); applyFilters(); alert('İlan silindi.');
-                })();
+        async function triggerDeleteListing() {
+            if (!activeModalListing || !currentUser) return;
+            const item = activeModalListing;
+            if (!confirm('Bu ilan yayından kaldırılacak ve İlanlarım > Kaldırılan / Silinen bölümünde saklanacak. Devam edilsin mi?')) return;
+            try {
+                if (supabaseClient && item._supabase) {
+                    const { error } = await supabaseClient.from('ilantable')
+                        .update({ durum: 'pasif' })
+                        .eq('id', item.id).eq('user_id', currentUser.id);
+                    if (error) throw error;
+                }
+                item.durum = 'pasif';
+                listingsState = listingsState.map(x => String(x.id) === String(item.id) ? { ...x, durum: 'pasif' } : x);
+                myListingsRows = myListingsRows.map(x => String(x.id) === String(item.id) ? { ...x, durum: 'pasif' } : x);
+                saveUserListings();
+                closeDetailModal();
+                applyFilters();
+                if (!document.getElementById('myListingsModal').classList.contains('hidden')) renderMyListings();
+                alert('İlan yayından kaldırıldı. Silinmeden İlanlarım bölümünde saklanıyor.');
+            } catch (error) {
+                console.error('İlan yayından kaldırılamadı:', error);
+                alert('İlan yayından kaldırılamadı: ' + (error.message || 'Bir hata oluştu.'));
             }
         }
 
@@ -2858,12 +2873,19 @@
         function getMyListingStatus(item) {
             const durum = String(item?.durum || '').toLocaleLowerCase('tr-TR').trim();
             const approval = String(item?.onay_durumu || '').toLocaleLowerCase('tr-TR').trim();
+            // Üyenin kendi işlemleri, onay_durumu alanındaki eski "approved" değerinden önceliklidir.
+            if (['silindi', 'silinmiş', 'deleted'].some(word => durum.includes(word))) {
+                return { key: 'deleted', label: 'Silinen (arşivde)', className: 'bg-red-100 text-red-700 border-red-200' };
+            }
+            if (['pasif', 'yayından kaldırıldı', 'yayindan kaldirildi', 'arşiv', 'arsiv', 'inactive', 'unpublished'].some(word => durum.includes(word))) {
+                return { key: 'removed', label: 'Yayından kaldırıldı', className: 'bg-amber-100 text-amber-800 border-amber-200' };
+            }
             const expiryValue = item?.expires_at || item?.bitis_tarihi || item?.son_tarih || item?.ilan_bitis_tarihi || item?.valid_until;
             const expiryDate = expiryValue ? new Date(expiryValue) : null;
             if (expiryDate && !Number.isNaN(expiryDate.getTime()) && expiryDate.getTime() < Date.now()) {
                 return { key: 'expired', label: 'Süresi dolmuş', className: 'bg-red-100 text-red-700 border-red-200' };
             }
-            const expiredWords = ['süresi doldu', 'suresi doldu', 'süresi bit', 'suresi bit', 'expired', 'expired', 'pasif'];
+            const expiredWords = ['süresi doldu', 'suresi doldu', 'süresi bit', 'suresi bit', 'expired'];
             if (expiredWords.some(word => durum.includes(word) || approval.includes(word))) {
                 return { key: 'expired', label: 'Süresi dolmuş / Pasif', className: 'bg-red-100 text-red-700 border-red-200' };
             }
@@ -2879,8 +2901,7 @@
             if (activeWords.some(word => durum.includes(word) || approval.includes(word))) {
                 return { key: 'active', label: 'Yayında', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
             }
-            // Eski kayıtların durum alanı boşsa, mevcut genel ilan listesinde görünüyorsa yayında kabul edilir.
-            const isInPublicList = listingsState.some(x => String(x.id) === String(item.id));
+            const isInPublicList = listingsState.some(x => String(x.id) === String(item.id) && !['pasif','silindi'].includes(String(x.durum || '').toLocaleLowerCase('tr-TR')));
             return isInPublicList
                 ? { key: 'active', label: 'Yayında', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' }
                 : { key: 'unknown', label: 'Durum kontrol edilmeli', className: 'bg-slate-100 text-slate-700 border-slate-200' };
@@ -2918,6 +2939,10 @@
                 const safePrice = Number(item.price || 0).toLocaleString('tr-TR') + ' TL';
                 const safeDate = escapeHtml(item.date || '');
                 const idArg = JSON.stringify(String(item.id));
+                const isActive = status.key === 'active';
+                const actionButton = status.key === 'deleted'
+                    ? `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>`
+                    : `${isActive ? `<button onclick='setMyListingPublication(${idArg}, "remove")' class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold">Yayından Kaldır</button>` : `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>`}<button onclick='setMyListingPublication(${idArg}, "delete")' class="px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-[10px] font-bold">Silinenlere Taşı</button>`;
                 return `<article class="border border-slate-200 rounded-xl p-3 flex gap-3 items-center bg-white hover:border-amber-300 transition">
                     <img src="${escapeHtml(imageUrl)}" alt="${safeTitle}" class="w-20 h-16 sm:w-28 sm:h-20 object-cover rounded-lg bg-slate-100 shrink-0" onerror="this.src='${DEFAULT_POST_IMAGE}'">
                     <div class="min-w-0 flex-1">
@@ -2929,9 +2954,40 @@
                     <div class="flex flex-col gap-1 shrink-0">
                         <button onclick='openMyListingDetail(${idArg})' class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Detay</button>
                         <button onclick='editMyListing(${idArg})' class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-bold">Düzenle</button>
+                        ${actionButton}
                     </div>
                 </article>`;
             }).join('');
+        }
+
+        async function setMyListingPublication(id, action) {
+            if (!currentUser) { openAuthModal(); return; }
+            const item = myListingsRows.find(x => String(x.id) === String(id));
+            if (!item) return;
+            const nextStatus = action === 'restore' ? 'aktif' : action === 'delete' ? 'silindi' : 'pasif';
+            const question = action === 'restore'
+                ? 'Bu ilanı tekrar yayına almak istiyor musunuz?'
+                : action === 'delete'
+                    ? 'Bu ilanı Silinenler bölümüne taşımak istiyor musunuz? İlan kalıcı olarak silinmeyecek.'
+                    : 'Bu ilanı yayından kaldırmak istiyor musunuz? İlan arşivde saklanacak.';
+            if (!confirm(question)) return;
+            try {
+                if (supabaseClient && item._supabase) {
+                    const { error } = await supabaseClient.from('ilantable').update({ durum: nextStatus })
+                        .eq('id', item.id).eq('user_id', currentUser.id);
+                    if (error) throw error;
+                }
+                item.durum = nextStatus;
+                myListingsRows = myListingsRows.map(x => String(x.id) === String(id) ? { ...x, durum: nextStatus } : x);
+                listingsState = listingsState.map(x => String(x.id) === String(id) ? { ...x, durum: nextStatus } : x);
+                saveUserListings();
+                applyFilters();
+                renderMyListings();
+                alert(action === 'restore' ? 'İlan tekrar yayına alındı.' : action === 'delete' ? 'İlan Silinenler bölümüne taşındı. Kalıcı olarak silinmedi.' : 'İlan yayından kaldırıldı ve arşive taşındı.');
+            } catch (error) {
+                console.error('İlan yayın durumu değiştirilemedi:', error);
+                alert('İlan durumu değiştirilemedi: ' + (error.message || 'Bir hata oluştu.'));
+            }
         }
 
         async function openMyListingsPage() {
