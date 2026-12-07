@@ -1,4 +1,12 @@
 <!DOCTYPE html>
+<!--
+  SAMANDAĞ PAZARI | TEK DOSYA PROJESİ
+  GELİŞTİRME DÜZENİ:
+  1) HTML arayüz bölümleri aşağıda başlıklarla ayrılmıştır.
+  2) Ana JavaScript ve Supabase sistemi korunur.
+  3) Yeni bağımsız özellikler en alttaki “YENİ ÖZELLİK EKLEME ALANI” üzerinden eklenir.
+  4) Yeni özellikler mevcut fonksiyonları ezmemeli; benzersiz isimlerle yazılmalıdır.
+-->
 <html lang="tr">
 <head>
     <!-- Samandağ Pazarı güncelleme: akıllı sıralamalı arama, fare tekerleğiyle zoom ve üye bazlı favori anahtarı -->
@@ -118,6 +126,7 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
+    <!-- BÖLÜM 01 | ÜST MENÜ, LOGO VE ARAMA -->
     <!-- 1. HEADER & UST NAVIGASYON -->
     <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800 shadow-md">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -207,7 +216,8 @@
     <main class="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-5 flex-1 w-full">
         <div class="flex flex-col lg:flex-row gap-5">
 
-            <!-- 2. SOL KATEGORİ AĞACI & DETAYLI FİLTRE PANELİ -->
+            <!-- BÖLÜM 02 | KATEGORİLER VE FİLTRELER -->
+    <!-- 2. SOL KATEGORİ AĞACI & DETAYLI FİLTRE PANELİ -->
             <aside class="w-full lg:w-64 shrink-0 space-y-4">
                 
                 <!-- Sol Kategori Ağacı -->
@@ -312,7 +322,8 @@
                 </div>
             </aside>
 
-            <!-- SAĞ TARAF: İLAN LİSTESİ & VİTRİN -->
+            <!-- BÖLÜM 03 | İLAN LİSTESİ VE VİTRİN -->
+    <!-- SAĞ TARAF: İLAN LİSTESİ & VİTRİN -->
             <section class="flex-1 space-y-4">
                 
                 <!-- Üst Filtre Barı & Görünüm Değiştirici -->
@@ -355,6 +366,7 @@
         </div>
     </main>
 
+    <!-- BÖLÜM 04 | İLAN DETAYI VE FOTOĞRAF GALERİSİ -->
     <!-- 4. İLAN DETAY & GELİŞMİŞ GALERİ MODALI -->
     <div id="detailModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-5xl w-full my-auto shadow-2xl border border-slate-200 overflow-hidden relative flex flex-col max-h-[92vh]">
@@ -513,6 +525,7 @@
         </div>
     </div>
 
+    <!-- BÖLÜM 05 | TAM EKRAN FOTOĞRAF / ZOOM -->
     <!-- 5. GELİŞMİŞ FULLSCREEN ZOOM GALERİ MODALI -->
     <div id="fullscreenGalleryModal" class="fixed inset-0 bg-black/95 z-50 hidden flex flex-col justify-between p-2 sm:p-4">
         <!-- Gallery Top Bar -->
@@ -563,6 +576,7 @@
         </div>
     </div>
 
+    <!-- BÖLÜM 06 | İLAN VERME VE DÜZENLEME -->
     <!-- 6. İLAN OLUŞTURMA & DÜZENLEME MODALI -->
     <div id="postFormModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-2xl w-full my-auto shadow-2xl border border-slate-200 overflow-hidden relative">
@@ -754,6 +768,7 @@
         </div>
     </div>
 
+    <!-- BÖLÜM 07 | ÜYELİK / DOPİNG PAKETİ VE ÖDEME -->
     <!-- 7. PAKET ALACAK OLANLARA IBAN & HAVALE/EFT MODALI -->
     <div id="membershipModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-xl w-full my-auto p-5 sm:p-6 shadow-2xl border border-slate-200 relative max-h-[90vh] overflow-y-auto">
@@ -845,6 +860,7 @@
         </div>
     </div>
 
+    <!-- BÖLÜM 08 | MESAJLAŞMA -->
     <!-- 8. MESAJ MODALI -->
     <div id="sendMessageModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 relative">
@@ -878,6 +894,7 @@
       </div>
     </div>
 
+    <!-- BÖLÜM 09 | FAVORİLER VE ÜYE İLANLARI -->
     <!-- 9. FAVORİLERİM MODALI -->
     <div id="favoritesModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 relative max-h-[85vh] flex flex-col">
@@ -924,6 +941,7 @@
         </div>
     </div>
 
+    <!-- BÖLÜM 10A | GİRİŞ / KAYIT ARAYÜZÜ -->
     <!-- 10. SUPABASE AUTH MODALI (Giriş Yap / Kayıt Ol) -->
     <div id="authModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 relative">
@@ -972,6 +990,7 @@
         </div>
     </div>
 
+    <!-- BÖLÜM 10B | ALT BİLGİ / FOOTER -->
     <!-- FOOTER -->
     <footer class="bg-slate-950 text-slate-400 text-xs py-8 border-t border-slate-800 mt-12">
         <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
@@ -988,6 +1007,8 @@
         </div>
     </footer>
 
+    <!-- BÖLÜM 10 | ANA JAVASCRIPT VE SUPABASE BAĞLANTISI -->
+    <!-- Bu ana script mevcut sistemin temelidir; yeni özellikleri mümkün oldukça aşağıdaki eklenti alanına ekleyin. -->
     <!-- JAVASCRIPT & SUPABASE INTEGRATION -->
     <script>
         function escapeHtml(value) {
@@ -1434,6 +1455,16 @@
             }
             renderCategoryTree();
             applyFilters();
+            // Vasıta > Otomobil seçildiğinde doğrudan otomobil filtre ekranını göster.
+            // Marka/model filtreleri applyFilters() içinde görünür hale getirilir.
+            if (catId === 'Otomobil') {
+                requestAnimationFrame(() => {
+                    const automobileFilterPage = document.getElementById('vehicleBrandFilterBox');
+                    if (automobileFilterPage) {
+                        automobileFilterPage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            }
         }
 
         function populatePostCategories() {
@@ -1536,9 +1567,11 @@
                 if (hiddenStatuses.some(value => publicationStatus === value || publicationStatus.includes(value))) return false;
                 const selectedParent = categoryParentByChild[selectedCategory];
                 const selectedCatObj = categoriesData.find(c => c.id === selectedCategory);
+                // Otomobil seçilince otomobil ilanlarını göster; eski genel Vasıta kayıtlarını da destekle.
                 const matchCategory = selectedCategory === 'all' ||
-                    item.category === selectedCategory ||
-                    (!selectedParent && selectedCatObj && (selectedCatObj.children || []).includes(item.category));
+                    (selectedCategory === 'Otomobil' ? isAutomobileListing(item) :
+                    (item.category === selectedCategory ||
+                    (!selectedParent && selectedCatObj && (selectedCatObj.children || []).includes(item.category))));
                 const matchSearch = matchesSearch(item, searchQuery);
                 const matchLocation = location === 'all' || item.location === location;
                 const itemCity = getListingCity(item);
@@ -2247,6 +2280,12 @@
             const read = key => (block.match(new RegExp('^' + key + ':\\s*(.*)$', 'mi')) || [,''])[1].trim();
             return { brand: read('Marka'), model: read('Model'), year: read('Yıl'), base: text.slice(0, markerAt) + (endDamage >= 0 ? after.slice(endDamage) : '') };
         }
+        // Yeni ilanlar 'Otomobil' kategorisinde saklanır. Eski genel 'Vasıta'
+        // kayıtlarında otomobil bilgi bloğu varsa onları da bu sayfada göster.
+        function isAutomobileListing(item) {
+            if (item?.category === 'Otomobil') return true;
+            return item?.category === 'Vasıta' && String(item?.description || '').includes(VEHICLE_INFO_MARKER);
+        }
         function getVehicleBrandForListing(item) {
             const savedBrand = getVehicleInfo(item?.description).brand;
             if (savedBrand) return savedBrand;
@@ -2269,7 +2308,7 @@
             if (!isAuto) { select.value = ''; return; }
             const current = select.value;
             const activeBrands = [...new Set(listingsState
-                .filter(item => item.category === 'Otomobil')
+                .filter(isAutomobileListing)
                 .map(item => getVehicleBrandForListing(item))
                 .filter(Boolean))].sort((a,b) => a.localeCompare(b, 'tr'));
             select.innerHTML = '<option value="">Tüm Markalar</option>' + activeBrands.map(brand => `<option value="${escapeVehicleHtml(brand)}">${escapeVehicleHtml(brand)}</option>`).join('');
@@ -2285,7 +2324,7 @@
             const current = select.value;
             const selectedBrand = document.getElementById('filterVehicleBrand')?.value || '';
             const activeModels = [...new Set(listingsState
-                .filter(item => item.category === 'Otomobil')
+                .filter(isAutomobileListing)
                 .filter(item => !selectedBrand || getVehicleBrandForListing(item) === selectedBrand)
                 .map(item => getVehicleInfo(item?.description).model.trim())
                 .filter(Boolean))].sort((a,b) => a.localeCompare(b, 'tr'));
@@ -3283,6 +3322,7 @@
     </script>
 
 
+<!-- BÖLÜM 11 | YÖNETİCİ PANELİ VE DOPİNG ÖDEME TALEPLERİ -->
 <!-- YÖNETİM PANELİ: DOPİNG ÖDEME TALEPLERİ -->
 <div id="adminDopingModal" class="hidden fixed inset-0 z-[100] bg-black/70 p-3 overflow-y-auto">
   <div class="max-w-5xl mx-auto my-8 bg-white rounded-2xl shadow-2xl overflow-hidden">
@@ -3451,7 +3491,64 @@ async function adminDopingAction(orderId, action) {
 document.addEventListener('DOMContentLoaded', () => {
     refreshAdminButton();
 });
-</script>
+    </script>
+
+    <!-- ============================================================
+         YENİ ÖZELLİK EKLEME ALANI (BÖLÜM 12)
+         ------------------------------------------------------------
+         Bundan sonra eklenecek bağımsız özellikleri bu alanın altına
+         ekleyebiliriz. Ana Supabase/ilan kodunu tekrar tekrar açmaya
+         gerek kalmaz. Her özellik ayrı bir kayıt olarak tanımlanır.
+
+         ÖRNEK (şimdilik çalıştırılmaz; sadece ekleme şablonudur):
+         SamandagFeatures.register("ornek-ozellik", function () {
+             // Yeni özelliğin kodları buraya yazılır.
+         });
+
+         NOT: Yeni özellik kodu kendi HTML arayüzünü de gerektiriyorsa
+         ilgili HTML parçası bu alanın hemen üstüne, uygun modal/bölüm
+         yanına eklenir. Mevcut ID ve fonksiyon adları değiştirilmez.
+         ============================================================ -->
+    <script>
+    (function () {
+        const featureRegistry = new Map();
+        let featuresStarted = false;
+
+        const api = {
+            register(name, init) {
+                if (typeof name !== 'string' || !name.trim() || typeof init !== 'function') {
+                    console.error('SamandagFeatures.register: geçerli bir ad ve fonksiyon gerekli.');
+                    return;
+                }
+                if (featureRegistry.has(name)) {
+                    console.warn('Samandağ özelliği zaten kayıtlı; tekrar eklenmedi:', name);
+                    return;
+                }
+                featureRegistry.set(name, init);
+                if (featuresStarted) runFeature(name, init);
+            },
+            list() { return Array.from(featureRegistry.keys()); }
+        };
+
+        function runFeature(name, init) {
+            try { init(); }
+            catch (error) { console.error('Samandağ özelliği başlatılamadı (' + name + '):', error); }
+        }
+
+        function startFeatures() {
+            if (featuresStarted) return;
+            featuresStarted = true;
+            featureRegistry.forEach((init, name) => runFeature(name, init));
+        }
+
+        window.SamandagFeatures = window.SamandagFeatures || api;
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', startFeatures, { once: true });
+        } else {
+            startFeatures();
+        }
+    })();
+    </script>
 
 </body>
 </html>
