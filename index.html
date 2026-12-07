@@ -1470,16 +1470,19 @@
             const container = document.getElementById('categoryTreeContainer');
             container.innerHTML = categoriesData.map(cat => {
                 const active = selectedCategory === cat.id;
+                const childSelected = (cat.children || []).includes(selectedCategory);
+                const groupId = 'children-' + cat.id.replace(/[^a-zA-Z0-9]/g, '-');
                 const parentRow = `
                     <div class="flex items-center gap-1">
-                        <button type="button" onclick="selectCategory(${JSON.stringify(cat.id).replace(/"/g, '&quot;')})"
-                            class="flex-1 min-w-0 flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${active ? 'bg-amber-400 text-slate-950 font-bold' : 'hover:bg-slate-100 text-slate-700'}">
+                        <button type="button"
+                            ${cat.children?.length ? `onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" aria-expanded="false" aria-controls="${groupId}"` : `onclick="selectCategory(${JSON.stringify(cat.id).replace(/"/g, '&quot;')})"`}
+                            class="flex-1 min-w-0 flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${active || childSelected ? 'bg-amber-50 text-amber-900 font-bold' : 'hover:bg-slate-100 text-slate-700'}">
                             <span class="flex items-center space-x-2.5 min-w-0"><i class="fa-solid ${cat.icon} w-4 text-center"></i><span class="text-left">${cat.name}</span></span>
                             <span class="text-[10px] px-1.5 py-0.5 rounded ${active ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-500'} font-semibold">${cat.id === 'all' ? listingsState.length : getCategoryCount(cat.id)}</span>
                         </button>
-                        ${cat.children?.length ? `<button type="button" aria-label="${cat.name} alt kategorilerini aç" onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\\'")}')" class="px-2 py-2 text-slate-500 hover:text-amber-600" title="Alt kategoriler"><i class="fa-solid fa-chevron-down"></i></button>` : ''}
+                        ${cat.children?.length ? `<button type="button" aria-label="${cat.name} alt kategorilerini aç/kapat" aria-controls="${groupId}" onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" class="px-2 py-2 text-slate-500 hover:text-amber-600" title="Alt kategoriler"><i class="fa-solid fa-chevron-down"></i></button>` : ''}
                     </div>
-                    ${cat.children?.length ? `<div id="children-${cat.id.replace(/[^a-zA-Z0-9]/g, '-')}" class="hidden ml-4 pl-2 border-l border-slate-200 space-y-0.5 py-1">${cat.children.map(child => `<button type="button" onclick="selectCategory(${JSON.stringify(child).replace(/"/g, '&quot;')})" class="w-full text-left px-2 py-1.5 rounded-md ${selectedCategory === child ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-600 hover:bg-slate-100'}">${child}</button>`).join('')}</div>` : ''}`;
+                    ${cat.children?.length ? `<div id="${groupId}" class="${childSelected ? '' : 'hidden'} ml-4 pl-2 border-l border-slate-200 space-y-0.5 py-1">${cat.children.map(child => `<button type="button" onclick="selectCategory(${JSON.stringify(child).replace(/"/g, '&quot;')})" class="w-full text-left px-2 py-1.5 rounded-md ${selectedCategory === child ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-600 hover:bg-slate-100'}">${child}</button>`).join('')}</div>` : ''}`;
                 return parentRow;
             }).join('');
         }
@@ -1513,17 +1516,23 @@
             }
         }
 
-        function populatePostCategories() {
+        function populatePostCategories(preferredValue = '') {
             const select = document.getElementById('postCategory');
             if (!select) return;
-            const previous = select.value;
-            // Açılır listede Vasıta/Emlak gibi optgroup başlıklarını kaldır.
-            // Ana kategori seçenekleri korunur; alt kategoriler kendi adlarıyla görünür.
-            select.innerHTML = '<option value="">Kategori Seçiniz</option>' +
-                categoriesData.filter(cat => cat.id !== 'all').map(cat =>
-                    `<option value="${cat.id.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${cat.name}</option>` +
-                    (cat.children || []).map(child => `<option value="${child.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${child}</option>`).join('')
+            const previous = preferredValue || select.value;
+            // İlan verme ekranında kategorileri ana başlıklar altında yeniden grupla.
+            // Vasıta seçeneğinin altında Otomobil ve diğer araç türleri; Emlak altında konut/arsa vb. görünür.
+            const groups = categoriesData.filter(cat => cat.id !== 'all').map(cat => {
+                const children = (cat.children || []).map(child =>
+                    `<option value="${child.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${child}</option>`
                 ).join('');
+                const legacyParent = (previous === cat.id)
+                    ? `<option value="${cat.id.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${cat.name} (genel kategori)</option>`
+                    : '';
+                if (cat.children?.length) return `<optgroup label="${cat.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${legacyParent}${children}</optgroup>`;
+                return `<option value="${cat.id.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${cat.name}</option>`;
+            }).join('');
+            select.innerHTML = '<option value="">Kategori Seçiniz</option>' + groups;
             if ([...select.options].some(option => option.value === previous)) select.value = previous;
         }
 
@@ -2172,6 +2181,8 @@
             selectedPostImages = [];
 
             if (editItem) {
+                // Eski ilanlarda Vasıta/Emlak ana kategori değeri kayıtlıysa düzenleme ekranında da koru.
+                populatePostCategories(editItem.category || '');
                 document.getElementById('postFormTitle').innerText = 'İlanı Düzenle';
                 document.getElementById('postSubmitBtnText').innerText = 'Değişiklikleri Kaydet';
                 document.getElementById('editPostId').value = editItem.id;
