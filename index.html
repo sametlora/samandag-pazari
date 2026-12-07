@@ -638,19 +638,19 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label for="postVehicleBrand" class="block text-xs font-bold text-slate-700 mb-1">Marka *</label>
-                                <select id="postVehicleBrand" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="document.getElementById('postVehicleModel').value=''; updateVehicleCatalogHints()">
+                                <select id="postVehicleBrand" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="handleVehicleBrandChange()">
                                     <option value="">Marka seçiniz</option>
                                 </select>
                             </div>
                             <div>
                                 <label for="postVehicleModel" class="block text-xs font-bold text-slate-700 mb-1">Model *</label>
-                                <select id="postVehicleModel" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="updateVehicleCatalogHints()" disabled>
+                                <select id="postVehicleModel" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="handleVehicleModelChange()" disabled>
                                     <option value="">Önce marka seçiniz</option>
                                 </select>
                             </div>
                             <div>
                                 <label for="postVehicleYear" class="block text-xs font-bold text-slate-700 mb-1">Model Yılı</label>
-                                <select id="postVehicleYear" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="updateVehicleCatalogHints()">
+                                <select id="postVehicleYear" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="handleVehicleYearChange()">
                                     <option value="">Yıl seçiniz</option>
                                 </select>
                             </div>
@@ -687,7 +687,7 @@
                             <div>
                                 <label for="postVehicleBody" class="block text-xs font-bold text-slate-700 mb-1">Kasa Tipi</label>
                                 <select id="postVehicleBody" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
-                                    <option value="">Seçiniz</option><option>Sedan</option><option>Hatchback</option><option>Station Wagon</option><option>Coupe</option><option>Cabrio</option><option>SUV</option><option>Pickup</option><option>Roadster</option><option>Fastback</option>
+                                    <option value="">Seçiniz</option><option>Sedan</option><option>Hatchback</option><option>Station Wagon</option><option>Coupe</option><option>Cabrio</option><option>SUV</option><option>Pickup</option><option>Roadster</option><option>Fastback</option><option>MPV</option>
                                 </select>
                             </div>
                             <div>
@@ -2179,6 +2179,7 @@
                 document.getElementById('postSeller').value = editItem.seller || '';
                 const savedVehicleInfo = getVehicleInfo(editItem.description || '');
                 document.getElementById('postVehicleBrand').value = savedVehicleInfo.brand || '';
+                populateVehicleModelSelect(savedVehicleInfo.brand || '', savedVehicleInfo.model || '');
                 updateVehicleCatalogHints();
                 document.getElementById('postVehicleModel').value = savedVehicleInfo.model || '';
                 document.getElementById('postVehicleYear').value = savedVehicleInfo.year || '';
@@ -2394,7 +2395,9 @@
             'Arora':[], 'Forever':[], 'I-GO':[], 'Kuba':[], 'Luqi':[], 'Micro':[],
             'Motolux':[], 'Nieve':[], 'Ortimobil':[], 'RKS':[], 'Rainwoll':[],
             'Reeder':[], 'Regal Raptor':[], 'Relive':[], 'The London Taxi':[],
-            'Volta':[], 'Yuki':[], 'Zlin Motors':[]
+            'Volta':[], 'Yuki':[], 'Zlin Motors':[],
+            'I-GO':[], 'Kuba':[], 'Luqi':[], 'Micro':[], 'Ortimobil':[],
+            'Rainwoll':[], 'RKS':[], 'The London Taxi':[]
         };
         const VEHICLE_PACKAGE_SUGGESTIONS = {
             'Volkswagen':['Trendline','Comfortline','Highline','R-Line','Life','Style','Elegance','Business','Impression','Exclusive'],
@@ -2417,26 +2420,156 @@
             'Seat':['Reference','Style','FR','Xcellence','Sport'],
             'Volvo':['Kinetic','Momentum','Inscription','R-Design','Summum','Ultimate','Plus','Core']
         };
+        // Marka seçildiğinde model select alanını doldurur.
+        function populateVehicleModelSelect(brand, selectedModel = '') {
+            const select = document.getElementById('postVehicleModel');
+            if (!select) return;
+            const models = VEHICLE_MODEL_CATALOG[brand] || [];
+            select.innerHTML = '';
+            const first = document.createElement('option');
+            first.value = '';
+            first.textContent = !brand ? 'Önce marka seçiniz' :
+                (models.length ? 'Model seçiniz' : 'Bu marka için otomobil modeli bulunamadı');
+            select.appendChild(first);
+            models.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model;
+                option.textContent = model;
+                select.appendChild(option);
+            });
+            if (selectedModel && !models.includes(selectedModel)) {
+                const option = document.createElement('option');
+                option.value = selectedModel;
+                option.textContent = selectedModel + ' (mevcut kayıt)';
+                select.appendChild(option);
+            }
+            select.disabled = !brand || (!models.length && !selectedModel);
+            if (selectedModel) select.value = selectedModel;
+        }
+
+        const VEHICLE_MODEL_ESTIMATES = {
+            'volkswagen|passat': {engine:'1.5 TSI',cc:1498,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'Sedan'},
+            'volkswagen|golf': {engine:'1.5 TSI',cc:1498,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'volkswagen|polo': {engine:'1.0 TSI',cc:999,hp:95,fuel:'Benzin',transmission:'Manuel',body:'Hatchback'},
+            'volkswagen|jetta': {engine:'1.6 TDI',cc:1598,hp:105,fuel:'Dizel',transmission:'Manuel',body:'Sedan'},
+            'volkswagen|tiguan': {engine:'1.5 TSI',cc:1498,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'volkswagen|t-roc': {engine:'1.5 TSI',cc:1498,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'bmw|1 serisi': {engine:'118i',cc:1499,hp:136,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'bmw|3 serisi': {engine:'320i',cc:1998,hp:184,fuel:'Benzin',transmission:'Otomatik',body:'Sedan'},
+            'bmw|5 serisi': {engine:'520i',cc:1998,hp:184,fuel:'Benzin',transmission:'Otomatik',body:'Sedan'},
+            'bmw|x1': {engine:'sDrive18i',cc:1499,hp:136,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'bmw|x3': {engine:'20d',cc:1995,hp:190,fuel:'Dizel',transmission:'Otomatik',body:'SUV'},
+            'mercedes-benz|a serisi': {engine:'A 180',cc:1332,hp:136,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'mercedes-benz|c serisi': {engine:'C 200',cc:1497,hp:184,fuel:'Benzin',transmission:'Otomatik',body:'Sedan'},
+            'mercedes-benz|e serisi': {engine:'E 200',cc:1991,hp:184,fuel:'Benzin',transmission:'Otomatik',body:'Sedan'},
+            'mercedes-benz|gla': {engine:'200',cc:1332,hp:163,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'renault|clio': {engine:'1.0 TCe',cc:999,hp:90,fuel:'Benzin',transmission:'Manuel',body:'Hatchback'},
+            'renault|megane': {engine:'1.3 TCe',cc:1332,hp:140,fuel:'Benzin',transmission:'Otomatik',body:'Sedan'},
+            'renault|fluence': {engine:'1.5 dCi',cc:1461,hp:110,fuel:'Dizel',transmission:'Manuel',body:'Sedan'},
+            'fiat|egea': {engine:'1.4 Fire',cc:1368,hp:95,fuel:'Benzin',transmission:'Manuel',body:'Sedan'},
+            'fiat|500': {engine:'1.2 Fire',cc:1242,hp:69,fuel:'Benzin',transmission:'Manuel',body:'Hatchback'},
+            'ford|focus': {engine:'1.5 EcoBlue',cc:1499,hp:120,fuel:'Dizel',transmission:'Manuel',body:'Hatchback'},
+            'ford|fiesta': {engine:'1.0 EcoBoost',cc:999,hp:100,fuel:'Benzin',transmission:'Manuel',body:'Hatchback'},
+            'ford|kuga': {engine:'1.5 EcoBoost',cc:1498,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'toyota|corolla': {engine:'1.6 Valvematic',cc:1598,hp:132,fuel:'Benzin',transmission:'CVT',body:'Sedan'},
+            'toyota|yaris': {engine:'1.5 Hybrid',cc:1490,hp:116,fuel:'Hibrit',transmission:'CVT',body:'Hatchback'},
+            'toyota|c-hr': {engine:'1.8 Hybrid',cc:1798,hp:122,fuel:'Hibrit',transmission:'CVT',body:'SUV'},
+            'honda|civic': {engine:'1.5 VTEC Turbo',cc:1498,hp:182,fuel:'Benzin',transmission:'CVT',body:'Sedan'},
+            'honda|cr-v': {engine:'1.5 VTEC Turbo',cc:1498,hp:193,fuel:'Benzin',transmission:'CVT',body:'SUV'},
+            'hyundai|i20': {engine:'1.0 T-GDI',cc:998,hp:100,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'hyundai|tucson': {engine:'1.6 T-GDI',cc:1598,hp:180,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'hyundai|accent': {engine:'1.5 CRDi',cc:1493,hp:110,fuel:'Dizel',transmission:'Manuel',body:'Sedan'},
+            'opel|astra': {engine:'1.2 Turbo',cc:1199,hp:130,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'opel|corsa': {engine:'1.2',cc:1199,hp:100,fuel:'Benzin',transmission:'Manuel',body:'Hatchback'},
+            'opel|insignia': {engine:'1.6 CDTI',cc:1598,hp:136,fuel:'Dizel',transmission:'Otomatik',body:'Sedan'},
+            'peugeot|208': {engine:'1.2 PureTech',cc:1199,hp:100,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'peugeot|308': {engine:'1.2 PureTech',cc:1199,hp:130,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'peugeot|3008': {engine:'1.5 BlueHDi',cc:1499,hp:130,fuel:'Dizel',transmission:'Otomatik',body:'SUV'},
+            'citroen|c3': {engine:'1.2 PureTech',cc:1199,hp:110,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'citroen|c4': {engine:'1.2 PureTech',cc:1199,hp:130,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'citroen|c5 aircross': {engine:'1.5 BlueHDi',cc:1499,hp:130,fuel:'Dizel',transmission:'Otomatik',body:'SUV'},
+            'dacia|duster': {engine:'1.3 TCe',cc:1332,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'dacia|sandero': {engine:'1.0 TCe',cc:999,hp:90,fuel:'Benzin',transmission:'Manuel',body:'Hatchback'},
+            'kia|sportage': {engine:'1.6 CRDi',cc:1598,hp:136,fuel:'Dizel',transmission:'Otomatik',body:'SUV'},
+            'kia|rio': {engine:'1.4 MPI',cc:1368,hp:100,fuel:'Benzin',transmission:'Manuel',body:'Hatchback'},
+            'seat|leon': {engine:'1.5 TSI',cc:1498,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'Hatchback'},
+            'skoda|octavia': {engine:'1.5 TSI',cc:1498,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'Sedan'},
+            'skoda|superb': {engine:'1.5 TSI',cc:1498,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'Sedan'},
+            'chery|tiggo 7 pro': {engine:'1.6 TGDI',cc:1598,hp:183,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'byd|atto 3': {engine:'Elektrik motoru',cc:0,hp:204,fuel:'Elektrik',transmission:'Otomatik',body:'SUV'},
+            'togg|t10x': {engine:'Elektrik motoru',cc:0,hp:218,fuel:'Elektrik',transmission:'Otomatik',body:'SUV'},
+            'togg|t10f': {engine:'Elektrik motoru',cc:0,hp:218,fuel:'Elektrik',transmission:'Otomatik',body:'Fastback'},
+            'tesla|model 3': {engine:'Elektrik motoru',cc:0,hp:283,fuel:'Elektrik',transmission:'Otomatik',body:'Sedan'},
+            'tesla|model y': {engine:'Elektrik motoru',cc:0,hp:299,fuel:'Elektrik',transmission:'Otomatik',body:'SUV'},
+            'nissan|qashqai': {engine:'1.3 DIG-T',cc:1332,hp:158,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'nissan|juke': {engine:'1.0 DIG-T',cc:999,hp:114,fuel:'Benzin',transmission:'Otomatik',body:'SUV'},
+            'volvo|xc60': {engine:'B4',cc:1969,hp:197,fuel:'Hibrit',transmission:'Otomatik',body:'SUV'},
+            'volvo|s60': {engine:'B4',cc:1969,hp:197,fuel:'Hibrit',transmission:'Otomatik',body:'Sedan'}
+        };
+
+        function guessVehicleBody(model) {
+            const m = normalizeSearchText(model);
+            if (/(suv|x[1-7]|q[2-8]|gla|glb|glc|gle|gls|tiguan|touareg|tucson|sportage|duster|qashqai|kuga|rav4|cr-v|cx-|pajero|outlander|stelvio|tonale|urus|cayenne|macan)/i.test(m)) return 'SUV';
+            if (/(cabrio|cabriolet|spider|roadster|mx-5|z3|z4|slk|slc)/i.test(m)) return 'Cabrio';
+            if (/(coupe|gt|mustang|camaro|challenger|911|718|brera|rcz)/i.test(m)) return 'Coupe';
+            if (/(golf|polo|clio|corsa|astra|208|308|i20|i30|civic|megane|leon|ibiza|mini|swift|micra|picanto)/i.test(m)) return 'Hatchback';
+            if (/(touran|sharan|alhambra|carens|lodgy|jogger)/i.test(m)) return 'MPV';
+            return 'Sedan';
+        }
+
+        function applyVehicleModelEstimate() {
+            const brand = document.getElementById('postVehicleBrand')?.value || '';
+            const model = document.getElementById('postVehicleModel')?.value || '';
+            if (!brand || !model) return;
+            const key = normalizeSearchText(brand) + '|' + normalizeSearchText(model);
+            let spec = VEHICLE_MODEL_ESTIMATES[key];
+            if (!spec) {
+                const electric = /^(byd|togg|tesla|xev|polestar)$/i.test(brand) ||
+                    /(electric|e-tron|eq[abcse]|eqa|eqb|eqc|eqe|eqs|id\.[3457]|ioniq|leaf|zoe|twizy|taycan|i[3457x]|born|dolphin|seal|atto|yoyo)/i.test(model);
+                const body = guessVehicleBody(model);
+                spec = electric
+                    ? {engine:'Elektrik motoru (tahmini)',cc:0,hp:150,fuel:'Elektrik',transmission:'Otomatik',body}
+                    : {engine:'1.6 (tahmini - ruhsattan kontrol edin)',cc:1598,hp:120,fuel:'Benzin',transmission:'Manuel',body};
+            }
+            const setValue = (id, value) => {
+                const el = document.getElementById(id);
+                if (el && value !== undefined && value !== null) el.value = String(value);
+            };
+            setValue('postVehicleEngine', spec.engine);
+            setValue('postVehicleCc', spec.cc);
+            setValue('postVehicleHp', spec.hp);
+            setValue('postVehicleFuel', spec.fuel);
+            setValue('postVehicleTransmission', spec.transmission);
+            setValue('postVehicleBody', spec.body);
+            const year = document.getElementById('postVehicleYear')?.value || '';
+            const hint = document.getElementById('vehicleModelHint');
+            if (hint) hint.textContent = `${brand} ${model}${year ? ' / ' + year : ''}: teknik alanlar tahmini dolduruldu. Motor ve paket yıl/versiyona göre değişebilir; yayınlamadan önce ruhsatla doğrulayın.`;
+        }
+
+        function handleVehicleBrandChange() {
+            const brand = document.getElementById('postVehicleBrand')?.value || '';
+            populateVehicleModelSelect(brand);
+            ['postVehiclePackage','postVehicleEngine','postVehicleCc','postVehicleHp','postVehicleFuel','postVehicleTransmission','postVehicleBody','postVehicleKm'].forEach(id => {
+                const field = document.getElementById(id);
+                if (field) field.value = '';
+            });
+            updateVehicleCatalogHints();
+        }
+        function handleVehicleModelChange() {
+            updateVehicleCatalogHints();
+            applyVehicleModelEstimate();
+        }
+        function handleVehicleYearChange() {
+            applyVehicleModelEstimate();
+            updateVehicleCatalogHints();
+        }
+
         function updateVehicleCatalogHints() {
             const brand = document.getElementById('postVehicleBrand')?.value || '';
-            const model = document.getElementById('postVehicleModel')?.value.trim() || '';
-            const modelList = document.getElementById('vehicleModelOptions');
+            const model = document.getElementById('postVehicleModel')?.value || '';
             const packageList = document.getElementById('vehiclePackageOptions');
             const engineList = document.getElementById('vehicleEngineOptions');
-            if (modelList) {
-                const currentModel = modelList.value || '';
-                const models = VEHICLE_MODEL_CATALOG[brand] || [];
-                modelList.disabled = !brand;
-                modelList.innerHTML = '<option value="">' + (brand ? (models.length ? 'Model seçiniz' : 'Bu marka için doğrulanmış otomobil modeli bulunamadı') : 'Önce marka seçiniz') + '</option>' +
-                    models.map(x => `<option value="${escapeVehicleHtml(x)}">${escapeVehicleHtml(x)}</option>`).join('');
-                // Düzenlenen eski ilanda katalogda olmayan bir model varsa kaybolmasın.
-                if (currentModel && !models.includes(currentModel)) {
-                    modelList.insertAdjacentHTML('beforeend', `<option value="${escapeVehicleHtml(currentModel)}">${escapeVehicleHtml(currentModel)} (mevcut kayıt)</option>`);
-                }
-                if (currentModel) modelList.value = currentModel;
-            }
             if (packageList) packageList.innerHTML = (VEHICLE_PACKAGE_SUGGESTIONS[brand] || []).map(x => `<option value="${escapeVehicleHtml(x)}"></option>`).join('');
-            // Motor alanı serbest girişlidir; katalogda olmayan motorlar da yazılabilir.
             const commonEngines = {
                 'Volkswagen':['1.0 MPI','1.0 TSI','1.2 TSI','1.4 TSI','1.5 TSI','1.6 MPI','1.6 TDI','2.0 TDI'],
                 'BMW':['116i','118i','120i','316i','318i','320i','320d','330i','330d','520i','520d','530i','530d'],
@@ -2453,7 +2586,7 @@
             };
             if (engineList) engineList.innerHTML = (commonEngines[brand] || []).map(x => `<option value="${escapeVehicleHtml(x)}"></option>`).join('');
             const hint = document.getElementById('vehicleModelHint');
-            if (hint) hint.textContent = brand ? `${brand}${model ? ' / ' + model : ''}: model, paket ve motor önerileri listelenir. Paket/motor-yıl eşleşmesi versiyona göre değişebilir; ruhsat bilgisi esas alınmalıdır.` : 'Önce marka seçin, ardından modelini yazın.';
+            if (hint && !model) hint.textContent = brand ? `${brand}: Model seçtiğinizde motor hacmi, güç, yakıt, şanzıman ve kasa tipi tahmini doldurulur.` : 'Önce marka seçin, ardından model seçin.';
         }
 
         const VEHICLE_INFO_MARKER = '\n\n--- Otomobil Bilgileri ---\n';
@@ -2467,6 +2600,7 @@
                 postSelect.innerHTML = '<option value="">Marka seçiniz</option>' + VEHICLE_BRANDS.map(brand => `<option value="${escapeVehicleHtml(brand)}">${escapeVehicleHtml(brand)}</option>`).join('');
                 if (VEHICLE_BRANDS.includes(previous)) postSelect.value = previous;
             }
+            populateVehicleModelSelect(postSelect?.value || '');
             const yearSelect = document.getElementById('postVehicleYear');
             if (yearSelect && yearSelect.options.length <= 1) {
                 for (let year = 2027; year >= 1970; year--) yearSelect.add(new Option(String(year), String(year)));
