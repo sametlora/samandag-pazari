@@ -1492,7 +1492,9 @@
             selectedCategory = catId;
             const catObj = categoriesData.find(c => c.id === catId);
             const parentId = categoryParentByChild[catId];
-            document.getElementById('currentCategoryTitle').innerText = catObj ? catObj.name : (parentId || catId);
+            // Alt kategori seçildiğinde üst kategori adını (Vasıta/Emlak) başlıkta tekrarlama.
+            // Başlıkta doğrudan seçilen kategori gösterilir: Otomobil, Konut, Arsa vb.
+            document.getElementById('currentCategoryTitle').innerText = catObj ? catObj.name : catId;
             if (parentId) {
                 const parentEl = document.getElementById('children-' + parentId.replace(/[^a-zA-Z0-9]/g, '-'));
                 if (parentEl) parentEl.classList.remove('hidden');
@@ -1515,12 +1517,12 @@
             const select = document.getElementById('postCategory');
             if (!select) return;
             const previous = select.value;
+            // Açılır listede Vasıta/Emlak gibi optgroup başlıklarını kaldır.
+            // Ana kategori seçenekleri korunur; alt kategoriler kendi adlarıyla görünür.
             select.innerHTML = '<option value="">Kategori Seçiniz</option>' +
                 categoriesData.filter(cat => cat.id !== 'all').map(cat =>
-                    `<optgroup label="${cat.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">` +
-                    `<option value="${cat.id}">${cat.name}</option>` +
-                    (cat.children || []).map(child => `<option value="${child}">— ${child}</option>`).join('') +
-                    '</optgroup>'
+                    `<option value="${cat.id.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${cat.name}</option>` +
+                    (cat.children || []).map(child => `<option value="${child.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${child}</option>`).join('')
                 ).join('');
             if ([...select.options].some(option => option.value === previous)) select.value = previous;
         }
@@ -1798,11 +1800,12 @@
 
             document.getElementById('modalTitle').innerText = item.title;
             document.getElementById('modalPrice').innerText = item.price.toLocaleString('tr-TR') + ' TL';
-            document.getElementById('modalCategoryBadge').innerText = item.category;
+            const visibleCategoryName = isAutomobileListing(item) ? 'Otomobil' : (item.category || 'Genel');
+            document.getElementById('modalCategoryBadge').innerText = visibleCategoryName;
             document.getElementById('modalLocationDate').innerText = `Samandağ, ${item.location} • ${item.date}`;
             document.getElementById('modalListingNo').innerText = `#${item.id}`;
             document.getElementById('modalListingDate').innerText = item.date;
-            document.getElementById('modalListingCategory').innerText = item.category;
+            document.getElementById('modalListingCategory').innerText = visibleCategoryName;
             document.getElementById('modalListingCondition').innerText = item.condition;
             document.getElementById('modalListingAddress').innerText = `Hatay / Samandağ / ${item.location}`;
             const fullDescription = String(item.description || '');
