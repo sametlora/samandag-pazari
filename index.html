@@ -638,22 +638,64 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label for="postVehicleBrand" class="block text-xs font-bold text-slate-700 mb-1">Marka *</label>
-                                <select id="postVehicleBrand" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="updateVehicleModelHint()">
+                                <select id="postVehicleBrand" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="document.getElementById('postVehicleModel').value=''; updateVehicleCatalogHints()">
                                     <option value="">Marka seçiniz</option>
                                 </select>
                             </div>
                             <div>
                                 <label for="postVehicleModel" class="block text-xs font-bold text-slate-700 mb-1">Model *</label>
-                                <input id="postVehicleModel" type="text" placeholder="Örn: 3 Serisi, Corolla, Megane" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                                <select id="postVehicleModel" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="updateVehicleCatalogHints()" disabled>
+                                    <option value="">Önce marka seçiniz</option>
+                                </select>
                             </div>
                             <div>
                                 <label for="postVehicleYear" class="block text-xs font-bold text-slate-700 mb-1">Model Yılı</label>
-                                <select id="postVehicleYear" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                                <select id="postVehicleYear" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" onchange="updateVehicleCatalogHints()">
                                     <option value="">Yıl seçiniz</option>
                                 </select>
                             </div>
+                            <div>
+                                <label for="postVehiclePackage" class="block text-xs font-bold text-slate-700 mb-1">Paket / Donanım</label>
+                                <input id="postVehiclePackage" list="vehiclePackageOptions" type="text" placeholder="Örn: Comfortline, M Sport, Elegance" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                                <datalist id="vehiclePackageOptions"></datalist>
+                            </div>
+                            <div>
+                                <label for="postVehicleEngine" class="block text-xs font-bold text-slate-700 mb-1">Motor / Versiyon</label>
+                                <input id="postVehicleEngine" list="vehicleEngineOptions" type="text" placeholder="Örn: 1.5 TSI, 1.6 Multijet, 320i" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                                <datalist id="vehicleEngineOptions"></datalist>
+                            </div>
+                            <div>
+                                <label for="postVehicleCc" class="block text-xs font-bold text-slate-700 mb-1">Motor Hacmi (cc)</label>
+                                <input id="postVehicleCc" type="number" min="0" placeholder="Örn: 1598" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                            </div>
+                            <div>
+                                <label for="postVehicleHp" class="block text-xs font-bold text-slate-700 mb-1">Motor Gücü (HP)</label>
+                                <input id="postVehicleHp" type="number" min="0" placeholder="Örn: 130" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                            </div>
+                            <div>
+                                <label for="postVehicleFuel" class="block text-xs font-bold text-slate-700 mb-1">Yakıt</label>
+                                <select id="postVehicleFuel" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                                    <option value="">Seçiniz</option><option>Benzin</option><option>Dizel</option><option>LPG</option><option>Benzin & LPG</option><option>Hibrit</option><option>Plug-in Hibrit</option><option>Elektrik</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="postVehicleTransmission" class="block text-xs font-bold text-slate-700 mb-1">Şanzıman</label>
+                                <select id="postVehicleTransmission" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                                    <option value="">Seçiniz</option><option>Manuel</option><option>Otomatik</option><option>Yarı Otomatik</option><option>CVT</option><option>Çift Kavramalı</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="postVehicleBody" class="block text-xs font-bold text-slate-700 mb-1">Kasa Tipi</label>
+                                <select id="postVehicleBody" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                                    <option value="">Seçiniz</option><option>Sedan</option><option>Hatchback</option><option>Station Wagon</option><option>Coupe</option><option>Cabrio</option><option>SUV</option><option>Pickup</option><option>Roadster</option><option>Fastback</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="postVehicleKm" class="block text-xs font-bold text-slate-700 mb-1">Kilometre</label>
+                                <input id="postVehicleKm" type="number" min="0" placeholder="Örn: 125000" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">
+                            </div>
                         </div>
-                        <p id="vehicleModelHint" class="text-[10px] text-slate-500 mt-2">Önce marka seçin, ardından modelini yazın.</p>
+                        <p id="vehicleModelHint" class="text-[10px] text-slate-500 mt-2">Önce marka ve modeli seçin. Paket/motor önerileri model bazında gösterilir; teknik değerleri ruhsatla kontrol edin.</p>
                     </div>
 
                     <div>
@@ -1035,7 +1077,7 @@
         let inboxMessagesCache = []; // Açık mesaj kutusundaki mesajlar; yanıt hedefini güvenli biçimde tutar.
 
         // Ana marka havuzu: kullanıcının gönderdiği tüm markalar; ilan adetleri özellikle tutulmaz.
-        const VEHICLE_BRANDS = ['Abarth', 'Acura', 'Aion', 'Alfa Romeo', 'Alpine', 'Anadol', 'Arora', 'Aston Martin', 'Audi', 'Bajaj', 'Bentley', 'BMW', 'Buick', 'BYD', 'Cadillac', 'Chery', 'Chevrolet', 'Chrysler', 'Citroen', 'Cupra', 'Dacia', 'Daewoo', 'Daihatsu', 'Dodge', 'DS Automobiles', 'Ferrari', 'Fiat', 'Ford', 'Geely', 'Honda', 'Hyundai', 'I-GO', 'Ikco', 'Infiniti', 'Jaguar', 'Joyce', 'Kia', 'Kuba', 'Lada', 'Lamborghini', 'Lancia', 'Leapmotor', 'Lexus', 'Lincoln', 'Lotus', 'Luqi', 'Marcos', 'Maserati', 'Mazda', 'McLaren', 'Mercedes-Benz', 'MG', 'Micro', 'Mini', 'Mitsubishi', 'Morgan', 'Motolux', 'Nieve', 'Nissan', 'Opel', 'Ortimobil', 'Peugeot', 'Plymouth', 'Polestar', 'Pontiac', 'Porsche', 'Proton', 'Rainwoll', 'Rebat Motor', 'Reeder', 'Regal Raptor', 'Relive', 'Renault', 'RKS', 'Rolls-Royce', 'Rover', 'Saab', 'Saipa', 'Seat', 'Skoda', 'Smart', 'Subaru', 'Suzuki', 'Tata', 'Tesla', 'The London Taxi', 'Tofaş', 'TOGG', 'Toyota', 'Vanderhall', 'Volkswagen', 'Volta', 'Volvo', 'XEV', 'Xpeng'];
+        const VEHICLE_BRANDS = ['Abarth', 'Acura', 'Aion', 'Alfa Romeo', 'Alpine', 'Anadol', 'Arora', 'Aston Martin', 'Audi', 'Bentley', 'BMW', 'Buick', 'BYD', 'Cadillac', 'Chery', 'Chevrolet', 'Chrysler', 'Citroen', 'Cupra', 'Dacia', 'Daewoo', 'Daihatsu', 'Dodge', 'DS Automobiles', 'Eagle', 'Ferrari', 'Fiat', 'Ford', 'Forever', 'Geely', 'Honda', 'Hyundai', 'I-GO', 'Ikco', 'Infiniti', 'Jaguar', 'Kia', 'Kuba', 'Lada', 'Lamborghini', 'Lancia', 'Leapmotor', 'Lexus', 'Lincoln', 'Lotus', 'Luqi', 'Marcos', 'Maserati', 'Mazda', 'McLaren', 'Mercedes-Benz', 'Mercury', 'MG', 'Micro', 'Mini', 'Mitsubishi', 'Morgan', 'Motolux', 'Nieve', 'Nissan', 'Opel', 'Ortimobil', 'Peugeot', 'Plymouth', 'Polestar', 'Pontiac', 'Porsche', 'Proton', 'Rainwoll', 'Reeder', 'Regal Raptor', 'Relive', 'Renault', 'RKS', 'Rolls-Royce', 'Rover', 'Saab', 'Saipa', 'Seat', 'Skoda', 'Smart', 'Subaru', 'Suzuki', 'Tata', 'Tesla', 'The London Taxi', 'Tofaş', 'TOGG', 'Toyota', 'Vanderhall', 'Volkswagen', 'Volta', 'Volvo', 'XEV', 'Yuki', 'Zlin Motors'];
 
         // Kategori ağacı: ana kategoriler ve alt kategoriler
         const categoriesData = [
@@ -1772,7 +1814,7 @@
                 const hasVehicleInfo = !!(vehicleInfo.brand || vehicleInfo.model || vehicleInfo.year);
                 vehicleInfoRow.classList.toggle('hidden', !hasVehicleInfo);
                 vehicleInfoRow.classList.toggle('flex', hasVehicleInfo);
-                document.getElementById('modalListingVehicleInfo').innerText = [vehicleInfo.brand, vehicleInfo.model, vehicleInfo.year].filter(Boolean).join(' / ');
+                document.getElementById('modalListingVehicleInfo').innerText = [vehicleInfo.brand, vehicleInfo.model, vehicleInfo.year, vehicleInfo.package, vehicleInfo.engine, vehicleInfo.cc ? vehicleInfo.cc + ' cc' : '', vehicleInfo.hp ? vehicleInfo.hp + ' HP' : '', vehicleInfo.fuel, vehicleInfo.transmission, vehicleInfo.body, vehicleInfo.km ? Number(vehicleInfo.km).toLocaleString('tr-TR') + ' km' : ''].filter(Boolean).join(' / ');
             }
             renderListingVehicleDamage(item, fullDescription);
             document.getElementById('modalSellerName').innerText = item.seller;
@@ -2137,9 +2179,18 @@
                 document.getElementById('postSeller').value = editItem.seller || '';
                 const savedVehicleInfo = getVehicleInfo(editItem.description || '');
                 document.getElementById('postVehicleBrand').value = savedVehicleInfo.brand || '';
+                updateVehicleCatalogHints();
                 document.getElementById('postVehicleModel').value = savedVehicleInfo.model || '';
                 document.getElementById('postVehicleYear').value = savedVehicleInfo.year || '';
-                updateVehicleModelHint();
+                document.getElementById('postVehiclePackage').value = savedVehicleInfo.package || '';
+                document.getElementById('postVehicleEngine').value = savedVehicleInfo.engine || '';
+                document.getElementById('postVehicleCc').value = savedVehicleInfo.cc || '';
+                document.getElementById('postVehicleHp').value = savedVehicleInfo.hp || '';
+                document.getElementById('postVehicleFuel').value = savedVehicleInfo.fuel || '';
+                document.getElementById('postVehicleTransmission').value = savedVehicleInfo.transmission || '';
+                document.getElementById('postVehicleBody').value = savedVehicleInfo.body || '';
+                document.getElementById('postVehicleKm').value = savedVehicleInfo.km || '';
+                updateVehicleCatalogHints();
                 setVehicleDamageFromDescription(editItem.description || '');
                 toggleVehicleDamageFields();
                 selectedPostImages = Array.isArray(editItem.images) ? [...editItem.images] : [];
@@ -2254,6 +2305,157 @@
             }
         }
 
+        // Türkiye ikinci el pazarında sık karşılaşılan modeller için başlangıç kataloğu.
+        // Paket adları nesil/model yılına göre değişebildiğinden öneri olarak sunulur;
+        // kullanıcı gerektiğinde kendi versiyonunu yazabilir.
+        // Türkiye ikinci el pazarında karşılaşılan otomobil modelleri.
+        // Marka seçildiğinde bu liste doğrudan Model alanına yüklenir.
+        const VEHICLE_MODEL_CATALOG = {
+            'Abarth':['500','595','695','124 Spider'],
+            'Acura':['CL','ILX','Integra','Legend','MDX','NSX','RDX','RL','TL','TLX','TSX','ZDX'],
+            'Aion':['Y','S','V','LX','Hyper GT','Hyper HT'],
+            'Alfa Romeo':['145','146','147','155','156','159','164','166','Brera','Giulia','Giulietta','GT','GTV','MiTo','Spider','Stelvio','Tonale'],
+            'Alpine':['A110','A290','A310','A610'],
+            'Anadol':['A1','A2','A4','Böcek','STC-16'],
+            'Aston Martin':['Cygnet','DB7','DB9','DB11','DB12','DBS','DBX','Rapide','Vantage','Vanquish','Virage'],
+            'Audi':['A1','A2','A3','A4','A5','A6','A7','A8','Q2','Q3','Q4 e-tron','Q5','Q7','Q8','R8','TT','e-tron','e-tron GT'],
+            'Bentley':['Arnage','Azure','Bentayga','Brooklands','Continental GT','Continental GTC','Flying Spur','Mulsanne'],
+            'BMW':['1 Serisi','2 Serisi','3 Serisi','4 Serisi','5 Serisi','6 Serisi','7 Serisi','8 Serisi','i3','i4','i5','i7','i8','iX','iX1','iX2','iX3','X1','X2','X3','X4','X5','X6','X7','XM','Z3','Z4','Z8'],
+            'Buick':['Century','Enclave','Encore','Encore GX','Envision','LaCrosse','LeSabre','Park Avenue','Regal','Rendezvous'],
+            'BYD':['Atto 2','Atto 3','Dolphin','Han','Seal','Seal U','Sealion 7','Tang'],
+            'Cadillac':['ATS','BLS','CT4','CT5','CT6','CTS','DeVille','DTS','Escalade','SRX','STS','XT4','XT5','XT6','XTS'],
+            'Chery':['Alia','Chance','Kimo','Niche','Omoda 5','Tiggo','Tiggo 3','Tiggo 4 Pro','Tiggo 7','Tiggo 7 Pro','Tiggo 8','Tiggo 8 Pro'],
+            'Chevrolet':['Aveo','Blazer','Camaro','Captiva','Corvette','Cruze','Epica','Evanda','Kalos','Lacetti','Malibu','Matiz','Orlando','Spark','Trax'],
+            'Chrysler':['300C','300M','Crossfire','Grand Voyager','Neon','PT Cruiser','Sebring','Stratus','Voyager'],
+            'Citroen':['AX','Berlingo','C1','C2','C3','C3 Aircross','C3 Picasso','C4','C4 Cactus','C4 Picasso','C4 X','C5','C5 Aircross','C6','C-Elysee','DS3','Saxo','Xsara'],
+            'Cupra':['Ateca','Born','Formentor','Leon','Tavascan','Terramar'],
+            'Dacia':['Dokker','Duster','Jogger','Lodgy','Logan','Sandero','Sandero Stepway','Spring'],
+            'Daewoo':['Espero','Evanda','Kalos','Lanos','Leganza','Matiz','Nexia','Nubira','Tacuma','Tico'],
+            'Daihatsu':['Applause','Charade','Cuore','Feroza','Materia','Move','Sirion','Terios','YRV'],
+            'Dodge':['Avenger','Caliber','Challenger','Charger','Durango','Journey','Nitro','RAM','Viper'],
+            'DS Automobiles':['DS 3','DS 4','DS 5','DS 7','DS 9'],
+            'Eagle':['Talon','Vision','Summit'],
+            'Ferrari':['296','360 Modena','458 Italia','488','F8 Tributo','F12berlinetta','FF','GTC4Lusso','Portofino','Roma','812 Superfast','California','LaFerrari'],
+            'Fiat':['124 Spider','500','500e','Albea','Bravo','Coupe','Egea','Fiorino','Grande Punto','Linea','Marea','Palio','Panda','Punto','Sedici','Siena','Stilo','Tempra','Tipo','Topolino','Uno'],
+            'Ford':['B-Max','C-Max','EcoSport','Edge','Escort','Explorer','Fiesta','Focus','Fusion','Galaxy','Grand C-Max','Ka','Kuga','Mondeo','Mustang','Puma','S-Max','Taurus'],
+            'Geely':['Emgrand','Emgrand EC7','GC6','MK','Monjaro','Coolray'],
+            'Honda':['Accord','City','Civic','CR-V','CR-Z','FR-V','HR-V','Insight','Jazz','Prelude','S2000'],
+            'Hyundai':['Accent','Atos','Bayon','Coupe','Elantra','Getz','i10','i20','i30','i40','IONIQ','IONIQ 5','IONIQ 6','Kona','Matrix','Santa Fe','Sonata','Tucson','ix35'],
+            'Ikco':['Dena','Samand','Runna','Soren'],
+            'Infiniti':['EX','FX','G','M','Q30','Q50','Q60','Q70','QX30','QX50','QX70','QX80'],
+            'Jaguar':['E-Pace','F-Pace','F-Type','I-Pace','S-Type','XE','XF','XJ','XK'],
+            'Kia':['Carens','Carnival','Ceed','Cerato','EV3','EV6','EV9','Magentis','Niro','Opirus','Picanto','ProCeed','Rio','Sorento','Soul','Sportage','Stinger','Stonic','Venga'],
+            'Lada':['Granta','Kalina','Niva','Priora','Samara','Vesta'],
+            'Lamborghini':['Aventador','Countach','Diablo','Gallardo','Huracan','Murcielago','Revuelto','Urus'],
+            'Lancia':['Delta','Lybra','Musa','Phedra','Thema','Thesis','Ypsilon'],
+            'Leapmotor':['C10','T03','C16','B10'],
+            'Lexus':['CT','ES','GS','GX','IS','LC','LS','LX','NX','RC','RX','RZ','UX'],
+            'Lincoln':['Aviator','Continental','Corsair','MKC','MKS','MKT','MKX','MKZ','Navigator','Town Car'],
+            'Lotus':['Elise','Emira','Evora','Exige','Eletre'],
+            'Marcos':['GT','Mantula','Mantis'],
+            'Maserati':['3200 GT','Ghibli','GranCabrio','GranTurismo','Grecale','Levante','MC20','Quattroporte'],
+            'Mazda':['2','3','5','6','121','323','626','929','CX-3','CX-30','CX-5','CX-60','CX-9','MX-5','Premacy','RX-8'],
+            'McLaren':['540C','570S','600LT','650S','675LT','720S','750S','Artura','GT','P1'],
+            'Mercedes-Benz':['A Serisi','B Serisi','C Serisi','CLA','CLC','CLK','CLS','E Serisi','EQA','EQB','EQC','EQE','EQS','G Serisi','GLA','GLB','GLC','GLE','GLK','GLS','M Serisi','R Serisi','S Serisi','SL','SLC','SLK','V Serisi'],
+            'Mercury':['Cougar','Grand Marquis','Milan','Mountaineer','Sable'],
+            'MG':['3','4','5','6','F','GS','HS','Marvel R','TF','ZS'],
+            'Mini':['Aceman','Cabrio','Clubman','Cooper','Countryman','Coupe','Paceman','Roadster'],
+            'Mitsubishi':['ASX','Attrage','Carisma','Colt','Eclipse Cross','Galant','Lancer','L200','Outlander','Pajero','Space Star'],
+            'Morgan':['3 Wheeler','4/4','Plus Four','Plus Six','Roadster'],
+            'Nissan':['Almera','Juke','Leaf','Maxima','Micra','Note','Pathfinder','Patrol','Primera','Pulsar','Qashqai','X-Trail'],
+            'Opel':['Adam','Agila','Antara','Astra','Corsa','Crossland','Frontera','Grandland','Insignia','Meriva','Mokka','Omega','Signum','Tigra','Vectra','Zafira'],
+            'Peugeot':['106','107','108','206','207','208','2008','301','306','307','308','3008','406','407','408','508','5008','607','806','RCZ'],
+            'Plymouth':['Breeze','Neon','Prowler','Voyager'],
+            'Polestar':['1','2','3','4'],
+            'Pontiac':['Firebird','G6','Grand Am','Grand Prix','Solstice','Trans Sport'],
+            'Porsche':['718','911','Boxster','Cayenne','Cayman','Macan','Panamera','Taycan'],
+            'Proton':['Gen-2','Persona','Satria','Savvy','Waja','Wira'],
+            'Renault':['Clio','Fluence','Kadjar','Kangoo','Koleos','Laguna','Latitude','Megane','Modus','R 9','R 11','R 12','R 19','R 21','Scenic','Symbol','Talisman','Twingo','Twizy','Zoe'],
+            'Rover':['25','45','75','200','214','216','400','414','416','620','623','800'],
+            'Saab':['9-3','9-5','900','9000'],
+            'Saipa':['Saina','Shahin','Tiba','Quick'],
+            'Seat':['Alhambra','Altea','Arona','Ateca','Cordoba','Exeo','Ibiza','Leon','Toledo'],
+            'Skoda':['Citigo','Fabia','Kamiq','Karoq','Kodiaq','Octavia','Rapid','Scala','Superb','Yeti'],
+            'Smart':['ForFour','ForTwo','#1','#3'],
+            'Subaru':['BRZ','Forester','Impreza','Justy','Legacy','Outback','Solterra','Tribeca','XV'],
+            'Suzuki':['Alto','Baleno','Ignis','Jimny','Kizashi','S-Cross','Splash','Swift','SX4','Vitara'],
+            'Tata':['Indica','Indigo','Nano','Safari','Sumo','Vista'],
+            'Tesla':['Model 3','Model S','Model X','Model Y'],
+            'Tofaş':['Doğan','Kartal','Murat 124','Şahin'],
+            'TOGG':['T10F','T10X'],
+            'Toyota':['Auris','Avensis','Aygo','C-HR','Camry','Corolla','Corolla Cross','GT86','Hilux','Land Cruiser','Prius','RAV4','Yaris','Yaris Cross'],
+            'Vanderhall':['Carmel','Edison','Venice'],
+            'Volkswagen':['Amarok','Arteon','Beetle','Bora','Caddy','CC','EOS','Golf','Jetta','Passat','Phaeton','Polo','Scirocco','Sharan','T-Cross','T-Roc','Taigo','Tiguan','Touareg','Touran','ID.3','ID.4','ID.5','ID.7'],
+            'Volvo':['C30','C40','S40','S60','S70','S80','S90','V40','V50','V60','V70','V90','XC40','XC60','XC70','XC90'],
+            'XEV':['YOYO'],
+            'Rolls-Royce':['Cullinan','Dawn','Ghost','Phantom','Silver Seraph','Wraith'],
+            // Aşağıdaki markalar listede yer alır; ancak otomobil kataloğunda
+            // doğrulanmış binek otomobil modeli bulunmadığından yanlış model önerilmez.
+            'Arora':[], 'Forever':[], 'I-GO':[], 'Kuba':[], 'Luqi':[], 'Micro':[],
+            'Motolux':[], 'Nieve':[], 'Ortimobil':[], 'RKS':[], 'Rainwoll':[],
+            'Reeder':[], 'Regal Raptor':[], 'Relive':[], 'The London Taxi':[],
+            'Volta':[], 'Yuki':[], 'Zlin Motors':[]
+        };
+        const VEHICLE_PACKAGE_SUGGESTIONS = {
+            'Volkswagen':['Trendline','Comfortline','Highline','R-Line','Life','Style','Elegance','Business','Impression','Exclusive'],
+            'BMW':['Advantage','Sport Line','Luxury Line','M Sport','M Performance','Executive','Executive M Sport'],
+            'Mercedes-Benz':['Style','Progressive','AMG','AMG Line','Avantgarde','Exclusive','Edition'],
+            'Renault':['Joy','Touch','Icon','Iconic','GT Line','Evolution','Techno','Esprit Alpine','Authentique','Expression','Privilege'],
+            'Fiat':['Pop','Easy','Urban','Lounge','Street','Mirror','Cross','Rockstar','Egea Easy','Egea Urban','Egea Lounge'],
+            'Ford':['Trend','Trend X','Titanium','ST-Line','Active','Style','Deluxe'],
+            'Toyota':['Life','Dream','Flame','Passion','Vision','Advance','Premium','Elegant'],
+            'Honda':['Dream','Elegance','Executive','Executive+','Sport','RS'],
+            'Hyundai':['Jump','Style','Elite','Elite Plus','Prime','N Line','Go','MPI','T-GDI'],
+            'Opel':['Essentia','Edition','Enjoy','Elegance','Cosmo','GS Line','Ultimate','Innovation'],
+            'Peugeot':['Access','Active','Allure','GT','GT Line','Style','Premium'],
+            'Audi':['Attraction','Ambition','Design','Sport','S line','Advanced','Business'],
+            'Skoda':['Classic','Ambition','Style','Prestige','Elite','Premium','Sportline','Laurin & Klement'],
+            'Dacia':['Ambiance','Laureate','Comfort','Prestige','Essential','Expression','Extreme','Journey'],
+            'Citroen':['Live','Feel','Shine','Feel Bold','Shine Bold','Plus','Max'],
+            'Kia':['Cool','Concept','Elegance','Prestige','GT-Line','Prestige Plus'],
+            'Nissan':['Visia','Acenta','Tekna','Platinum','N-Connecta','Design Pack'],
+            'Seat':['Reference','Style','FR','Xcellence','Sport'],
+            'Volvo':['Kinetic','Momentum','Inscription','R-Design','Summum','Ultimate','Plus','Core']
+        };
+        function updateVehicleCatalogHints() {
+            const brand = document.getElementById('postVehicleBrand')?.value || '';
+            const model = document.getElementById('postVehicleModel')?.value.trim() || '';
+            const modelList = document.getElementById('vehicleModelOptions');
+            const packageList = document.getElementById('vehiclePackageOptions');
+            const engineList = document.getElementById('vehicleEngineOptions');
+            if (modelList) {
+                const currentModel = modelList.value || '';
+                const models = VEHICLE_MODEL_CATALOG[brand] || [];
+                modelList.disabled = !brand;
+                modelList.innerHTML = '<option value="">' + (brand ? (models.length ? 'Model seçiniz' : 'Bu marka için doğrulanmış otomobil modeli bulunamadı') : 'Önce marka seçiniz') + '</option>' +
+                    models.map(x => `<option value="${escapeVehicleHtml(x)}">${escapeVehicleHtml(x)}</option>`).join('');
+                // Düzenlenen eski ilanda katalogda olmayan bir model varsa kaybolmasın.
+                if (currentModel && !models.includes(currentModel)) {
+                    modelList.insertAdjacentHTML('beforeend', `<option value="${escapeVehicleHtml(currentModel)}">${escapeVehicleHtml(currentModel)} (mevcut kayıt)</option>`);
+                }
+                if (currentModel) modelList.value = currentModel;
+            }
+            if (packageList) packageList.innerHTML = (VEHICLE_PACKAGE_SUGGESTIONS[brand] || []).map(x => `<option value="${escapeVehicleHtml(x)}"></option>`).join('');
+            // Motor alanı serbest girişlidir; katalogda olmayan motorlar da yazılabilir.
+            const commonEngines = {
+                'Volkswagen':['1.0 MPI','1.0 TSI','1.2 TSI','1.4 TSI','1.5 TSI','1.6 MPI','1.6 TDI','2.0 TDI'],
+                'BMW':['116i','118i','120i','316i','318i','320i','320d','330i','330d','520i','520d','530i','530d'],
+                'Mercedes-Benz':['A 180','A 200','C 180','C 200','C 220 d','E 180','E 200','E 220 d','E 300'],
+                'Renault':['1.0 SCe','1.0 TCe','1.2 16V','1.3 TCe','1.5 dCi','1.6 16V','1.6 E-Tech'],
+                'Fiat':['1.2 Fire','1.4 Fire','1.4 T-Jet','1.3 Multijet','1.6 Multijet','1.0 FireFly','1.5 T4 Hybrid'],
+                'Ford':['1.0 EcoBoost','1.5 EcoBoost','1.5 TDCi','1.5 EcoBlue','1.6 Ti-VCT','2.0 TDCi'],
+                'Toyota':['1.0 VVT-i','1.33 Dual VVT-i','1.5 VVT-i','1.6 Valvematic','1.8 Hybrid','2.0 Hybrid'],
+                'Honda':['1.4 i-VTEC','1.5 VTEC Turbo','1.6 i-VTEC','1.8 i-VTEC','2.0 i-VTEC'],
+                'Hyundai':['1.0 T-GDI','1.2 MPI','1.4 MPI','1.5 DPI','1.6 CRDi','1.6 T-GDI'],
+                'Opel':['1.2 Turbo','1.4 Turbo','1.6 CDTI','1.5 Diesel','1.6 16V'],
+                'Peugeot':['1.2 PureTech','1.5 BlueHDi','1.6 HDi','1.6 THP','1.6 VTi'],
+                'Audi':['1.0 TFSI','1.4 TFSI','1.5 TFSI','1.6 TDI','2.0 TDI','2.0 TFSI']
+            };
+            if (engineList) engineList.innerHTML = (commonEngines[brand] || []).map(x => `<option value="${escapeVehicleHtml(x)}"></option>`).join('');
+            const hint = document.getElementById('vehicleModelHint');
+            if (hint) hint.textContent = brand ? `${brand}${model ? ' / ' + model : ''}: model, paket ve motor önerileri listelenir. Paket/motor-yıl eşleşmesi versiyona göre değişebilir; ruhsat bilgisi esas alınmalıdır.` : 'Önce marka seçin, ardından modelini yazın.';
+        }
+
         const VEHICLE_INFO_MARKER = '\n\n--- Otomobil Bilgileri ---\n';
         function escapeVehicleHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -2269,6 +2471,7 @@
             if (yearSelect && yearSelect.options.length <= 1) {
                 for (let year = 2027; year >= 1970; year--) yearSelect.add(new Option(String(year), String(year)));
             }
+            updateVehicleCatalogHints();
         }
         function getVehicleInfo(description) {
             const text = String(description || '');
@@ -2278,7 +2481,7 @@
             const endDamage = after.indexOf(VEHICLE_DAMAGE_MARKER);
             const block = endDamage >= 0 ? after.slice(0, endDamage) : after;
             const read = key => (block.match(new RegExp('^' + key + ':\\s*(.*)$', 'mi')) || [,''])[1].trim();
-            return { brand: read('Marka'), model: read('Model'), year: read('Yıl'), base: text.slice(0, markerAt) + (endDamage >= 0 ? after.slice(endDamage) : '') };
+            return { brand: read('Marka'), model: read('Model'), year: read('Yıl'), package: read('Paket'), engine: read('Motor'), cc: read('Motor Hacmi'), hp: read('Motor Gücü'), fuel: read('Yakıt'), transmission: read('Şanzıman'), body: read('Kasa'), km: read('Kilometre'), base: text.slice(0, markerAt) + (endDamage >= 0 ? after.slice(endDamage) : '') };
         }
         // Yeni ilanlar 'Otomobil' kategorisinde saklanır. Eski genel 'Vasıta'
         // kayıtlarında otomobil bilgi bloğu varsa onları da bu sayfada göster.
@@ -2294,11 +2497,7 @@
             return VEHICLE_BRANDS.slice().sort((a,b) => normalizeSearchText(b).length - normalizeSearchText(a).length)
                 .find(brand => haystack.includes(' ' + normalizeSearchText(brand) + ' ')) || '';
         }
-        function updateVehicleModelHint() {
-            const brand = document.getElementById('postVehicleBrand')?.value || '';
-            const hint = document.getElementById('vehicleModelHint');
-            if (hint) hint.textContent = brand ? `${brand} için model adını yazın. Model/paket seçeneklerini sonraki aşamada marka bazında genişletebiliriz.` : 'Önce marka seçin, ardından modelini yazın.';
-        }
+        function updateVehicleModelHint() { updateVehicleCatalogHints(); }
         function updateVehicleBrandFilter() {
             const box = document.getElementById('vehicleBrandFilterBox');
             const select = document.getElementById('filterVehicleBrand');
@@ -2429,7 +2628,7 @@
             const isAutomobile = selectedPostCategory === 'Otomobil';
             const infoSection = document.getElementById('vehicleInfoSection');
             if (infoSection) infoSection.classList.toggle('hidden', !isAutomobile);
-            ['postVehicleBrand','postVehicleModel'].forEach(id => { const field = document.getElementById(id); if (field) { field.required = isAutomobile; field.disabled = !isAutomobile; if (!isAutomobile) field.value = ''; } });
+            ['postVehicleBrand','postVehicleModel'].forEach(id => { const field = document.getElementById(id); if (field) { field.required = isAutomobile; field.disabled = !isAutomobile || (id === 'postVehicleModel' && !document.getElementById('postVehicleBrand')?.value); if (!isAutomobile) field.value = ''; } });
             const yearField = document.getElementById('postVehicleYear');
             if (yearField) { yearField.disabled = !isAutomobile; if (!isAutomobile) yearField.value = ''; }
             if (section) section.classList.toggle('hidden', !active);
@@ -2490,8 +2689,16 @@
             const vehicleBrand = category === 'Otomobil' ? document.getElementById('postVehicleBrand').value : '';
             const vehicleModel = category === 'Otomobil' ? document.getElementById('postVehicleModel').value.trim() : '';
             const vehicleYear = category === 'Otomobil' ? document.getElementById('postVehicleYear').value : '';
+            const vehiclePackage = category === 'Otomobil' ? document.getElementById('postVehiclePackage').value.trim() : '';
+            const vehicleEngine = category === 'Otomobil' ? document.getElementById('postVehicleEngine').value.trim() : '';
+            const vehicleCc = category === 'Otomobil' ? document.getElementById('postVehicleCc').value : '';
+            const vehicleHp = category === 'Otomobil' ? document.getElementById('postVehicleHp').value : '';
+            const vehicleFuel = category === 'Otomobil' ? document.getElementById('postVehicleFuel').value : '';
+            const vehicleTransmission = category === 'Otomobil' ? document.getElementById('postVehicleTransmission').value : '';
+            const vehicleBody = category === 'Otomobil' ? document.getElementById('postVehicleBody').value : '';
+            const vehicleKm = category === 'Otomobil' ? document.getElementById('postVehicleKm').value : '';
             if (category === 'Otomobil' && (!vehicleBrand || !vehicleModel)) { alert('Lütfen otomobil markasını ve modelini seçin/yazın.'); return; }
-            const vehicleInfoText = category === 'Otomobil' ? VEHICLE_INFO_MARKER + `Marka: ${vehicleBrand}\nModel: ${vehicleModel}\nYıl: ${vehicleYear}` : '';
+            const vehicleInfoText = category === 'Otomobil' ? VEHICLE_INFO_MARKER + `Marka: ${vehicleBrand}\nModel: ${vehicleModel}\nYıl: ${vehicleYear}\nPaket: ${vehiclePackage}\nMotor: ${vehicleEngine}\nMotor Hacmi: ${vehicleCc}\nMotor Gücü: ${vehicleHp}\nYakıt: ${vehicleFuel}\nŞanzıman: ${vehicleTransmission}\nKasa: ${vehicleBody}\nKilometre: ${vehicleKm}` : '';
             const description = getVehicleDamageDescription(rawDescription + vehicleInfoText, category);
             if (description === null) return;
             const urlsInput = document.getElementById('postImageUrls').value;
