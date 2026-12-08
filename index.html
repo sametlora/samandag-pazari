@@ -2926,6 +2926,18 @@
                 'Ducati':['Monster','Scrambler','Panigale V2','Multistrada'], 'Harley-Davidson':['Iron 883','Sportster S','Street Bob']
             }
         };
+        const SPECIAL_SUV_PACKAGES = {
+            'dacia|duster':['Essential','Expression','Journey','Extreme','Prestige'],
+            'volkswagen|tiguan':['Life','Elegance','R-Line','Comfortline','Highline'],
+            'bmw|x5':['xDrive30d','xDrive40i','M Sport','Luxury Line'],
+            'toyota|rav4':['Flame','Passion','Passion X-Pack','Adventure'],
+            'nissan|qashqai':['Visia','Acenta','N-Connecta','Tekna','Platinum'],
+            'hyundai|tucson':['Prime','Elite','Elite Plus','N Line'],
+            'kia|sportage':['Cool','Elegance','Prestige','Prestige Plus','GT-Line'],
+            'ford|ranger':['XLT','Wildtrak','Limited','Raptor'],
+            'toyota|hilux':['Adventure','Invincible','Hi-Cruiser'],
+            'suzuki|jimny':['GL','GLX','AllGrip']
+        };
         const SPECIAL_VEHICLE_BRANDS = {
             'Arazi, SUV & Pickup': [...new Set([...Object.keys(SPECIAL_VEHICLE_MODELS['Arazi, SUV & Pickup']), ...VEHICLE_BRANDS])].sort((a,b)=>a.localeCompare(b,'tr')),
             'Elektrikli Araçlar': [...new Set([...Object.keys(SPECIAL_VEHICLE_MODELS['Elektrikli Araçlar']), ...VEHICLE_BRANDS])].sort((a,b)=>a.localeCompare(b,'tr')),
@@ -3010,7 +3022,9 @@
                 if (type === 'select') {
                     let opts = key === 'brand' ? brands : key === 'package' ? SPECIAL_VEHICLE_PACKAGES[category] : key === 'fuel' ? extraVehicleFieldOptions(category,'fuel') : key === 'transmission' ? extraVehicleFieldOptions(category,'transmission') : extraVehicleFieldOptions(category,key);
                     if (key === 'model') opts = [];
-                    if (key === 'model') {
+                    if (key === 'model' && category === 'Arazi, SUV & Pickup') {
+                        control = `<select id="postExtra_model" data-extra-field="model" onchange="handleExtraVehicleModelChange()" disabled class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs"><option value="">Önce marka seçiniz</option></select>`;
+                    } else if (key === 'model') {
                         control = `<input id="postExtra_model" data-extra-field="model" list="postExtraModelOptions" autocomplete="off" placeholder="Önce marka seçin; model önerileri burada" oninput="handleExtraVehicleModelChange()" disabled class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs"><datalist id="postExtraModelOptions"></datalist>`;
                     } else {
                         control = `<select id="postExtra_${key}" data-extra-field="${key}" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" ${key==='brand'?'onchange="handleExtraVehicleBrandChange()"':''} ${key==='engine'?'onchange="handleExtraVehicleEngineChange()"':''}><option value="">${key==='brand'?'Marka seçiniz':'Seçiniz'}</option>${opts.map(v=>`<option value="${escapeVehicleHtml(v)}">${escapeVehicleHtml(v)}</option>`).join('')}</select>`;
@@ -3030,10 +3044,14 @@
             const modelSelect = document.getElementById('postExtra_model');
             if (!modelSelect) return;
             const models = SPECIAL_VEHICLE_MODELS[category]?.[brand] || [];
-            const datalist = document.getElementById('postExtraModelOptions');
-            if (datalist) datalist.innerHTML = models.map(m=>`<option value="${escapeVehicleHtml(m)}"></option>`).join('');
+            if (category === 'Arazi, SUV & Pickup' && modelSelect.tagName === 'SELECT') {
+                modelSelect.innerHTML = '<option value="">Model seçiniz</option>' + models.map(m=>`<option value="${escapeVehicleHtml(m)}">${escapeVehicleHtml(m)}</option>`).join('');
+            } else {
+                const datalist = document.getElementById('postExtraModelOptions');
+                if (datalist) datalist.innerHTML = models.map(m=>`<option value="${escapeVehicleHtml(m)}"></option>`).join('');
+            }
             modelSelect.value = '';
-            modelSelect.disabled = !brand;
+            modelSelect.disabled = !brand || (category === 'Arazi, SUV & Pickup' && !models.length);
             const packageSelect = document.getElementById('postExtra_package');
             if (packageSelect) packageSelect.value = '';
             ['engine','cc','hp','battery','range'].forEach(k=>{const el=document.getElementById('postExtra_'+k);if(el)el.value='';});
@@ -3042,8 +3060,9 @@
             const category = document.getElementById('postCategory')?.value || '';
             const brand = document.getElementById('postExtra_brand')?.value || '';
             const model = document.getElementById('postExtra_model')?.value || '';
-            const estimate = SPECIAL_VEHICLE_ESTIMATES[category]?.[normalizeSearchText(brand)+'|'+normalizeSearchText(model)];
-            const set = (key,value) => { const el=document.getElementById('postExtra_'+key); if(el && value !== undefined && value !== null && value !== '') el.value=String(value); };
+            const estimateKey = normalizeSearchText(brand)+'|'+normalizeSearchText(model);
+            const estimate = SPECIAL_VEHICLE_ESTIMATES[category]?.[estimateKey] || (category === 'Arazi, SUV & Pickup' ? VEHICLE_MODEL_ESTIMATES[estimateKey] : null);
+            const set = (key,value) => { const el=document.getElementById('postExtra_'+key); if(el && value !== undefined && value !== null && value !== '') { if(el.tagName === 'SELECT' && ![...el.options].some(o=>o.value===String(value))) el.add(new Option(String(value),String(value))); el.value=String(value); } };
             if (!model) return;
             if (estimate) {
                 set('engine',estimate.engine); set('cc',estimate.cc); set('hp',estimate.hp); set('fuel',estimate.fuel);
@@ -3053,10 +3072,17 @@
                 ['engine','cc','hp','battery','range'].forEach(k=>{const el=document.getElementById('postExtra_'+k);if(el)el.value='';});
             }
             const engine = document.getElementById('postExtra_engine');
-            if (engine && estimate?.engine) {
-                const found=[...engine.options].some(o=>o.value===estimate.engine);
-                if(!found) engine.add(new Option(estimate.engine,estimate.engine));
-                engine.value=estimate.engine;
+            if (engine) {
+                const engineChoices = estimate?.engine ? [estimate.engine] : [];
+                engine.innerHTML = '<option value="">Motor / versiyon seçiniz</option>' + engineChoices.map(v=>`<option value="${escapeVehicleHtml(v)}">${escapeVehicleHtml(v)}</option>`).join('');
+                if (estimate?.engine) engine.value = estimate.engine;
+            }
+            const packageSelect = document.getElementById('postExtra_package');
+            if (packageSelect && category === 'Arazi, SUV & Pickup') {
+                const packages = SPECIAL_SUV_PACKAGES[normalizeSearchText(brand)+'|'+normalizeSearchText(model)] || SPECIAL_VEHICLE_PACKAGES[category];
+                const currentPackage = packageSelect.value;
+                packageSelect.innerHTML = '<option value="">Paket / donanım seçiniz</option>' + packages.map(v=>`<option value="${escapeVehicleHtml(v)}">${escapeVehicleHtml(v)}</option>`).join('');
+                if (currentPackage && packages.includes(currentPackage)) packageSelect.value = currentPackage;
             }
             const hint = document.querySelector('#specialVehicleInfoSection p');
             if (hint) hint.textContent = estimate ? 'Model için yaklaşık teknik değerler yüklendi. Üretim yılı ve versiyona göre farklılık gösterebilir; ruhsat/teknik belgeyle kontrol edin.' : 'Bu model için doğrulanmış otomatik teknik tahmin bulunmuyor. Teknik bilgileri ruhsat veya üretici belgesine göre girin.';
