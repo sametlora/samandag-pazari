@@ -700,6 +700,13 @@
                         <p id="vehicleModelHint" class="text-[10px] text-slate-500 mt-2">Önce marka ve modeli seçin. Paket/motor önerileri model bazında gösterilir; teknik değerleri ruhsatla kontrol edin.</p>
                     </div>
 
+                    <!-- Arazi/SUV, elektrikli ve motosiklet için kategoriye özel teknik form -->
+                    <div id="specialVehicleInfoSection" class="sm:col-span-2 hidden rounded-xl border border-amber-200 bg-amber-50 p-4">
+                        <h4 id="specialVehicleInfoTitle" class="font-extrabold text-sm text-slate-900 mb-3">Araç Bilgileri</h4>
+                        <div id="specialVehicleInfoFields" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                        <p class="text-[10px] text-slate-500 mt-2">Teknik değerler model ve versiyona göre tahmin edilir. İlanı yayınlamadan önce ruhsat veya üretici teknik belgesiyle kontrol edin.</p>
+                    </div>
+
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Ürün Durumu *</label>
                         <select id="postCondition" required class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white">
@@ -1828,7 +1835,7 @@
                 const hasVehicleInfo = !!(vehicleInfo.brand || vehicleInfo.model || vehicleInfo.year);
                 vehicleInfoRow.classList.toggle('hidden', !hasVehicleInfo);
                 vehicleInfoRow.classList.toggle('flex', hasVehicleInfo);
-                document.getElementById('modalListingVehicleInfo').innerText = [vehicleInfo.brand, vehicleInfo.model, vehicleInfo.year, vehicleInfo.package, vehicleInfo.engine, vehicleInfo.cc ? vehicleInfo.cc + ' cc' : '', vehicleInfo.hp ? vehicleInfo.hp + ' HP' : '', vehicleInfo.fuel, vehicleInfo.transmission, vehicleInfo.body, vehicleInfo.km ? Number(vehicleInfo.km).toLocaleString('tr-TR') + ' km' : ''].filter(Boolean).join(' / ');
+                document.getElementById('modalListingVehicleInfo').innerText = [vehicleInfo.brand, vehicleInfo.model, vehicleInfo.year, vehicleInfo.package, vehicleInfo.engine, vehicleInfo.cc ? vehicleInfo.cc + ' cc' : '', vehicleInfo.hp ? vehicleInfo.hp + ' HP' : '', vehicleInfo.fuel, vehicleInfo.transmission, vehicleInfo.body, vehicleInfo.battery ? vehicleInfo.battery + ' kWh batarya' : '', vehicleInfo.range ? vehicleInfo.range + ' km menzil' : '', vehicleInfo.drive ? 'Çekiş: ' + vehicleInfo.drive : '', vehicleInfo.charging ? 'Şarj: ' + vehicleInfo.charging : '', vehicleInfo.km ? Number(vehicleInfo.km).toLocaleString('tr-TR') + ' km' : ''].filter(Boolean).join(' / ');
             }
             renderListingVehicleDamage(item, fullDescription);
             document.getElementById('modalSellerName').innerText = item.seller;
@@ -2219,6 +2226,7 @@
                 if (currentUser) document.getElementById('postSeller').value = currentUser.fullName || '';
             }
             toggleVehicleDamageFields();
+            if (editItem && isVehicleCategory(editItem.category) && editItem.category !== 'Otomobil') setExtraVehicleInfoFromDescription(editItem.description || '');
             renderPostImagePreviews();
             modal.classList.remove('hidden');
         }
@@ -2742,7 +2750,7 @@
             const endDamage = after.indexOf(VEHICLE_DAMAGE_MARKER);
             const block = endDamage >= 0 ? after.slice(0, endDamage) : after;
             const read = key => (block.match(new RegExp('^' + key + ':\\s*(.*)$', 'mi')) || [,''])[1].trim();
-            return { brand: read('Marka'), model: read('Model'), year: read('Yıl'), package: read('Paket'), engine: read('Motor'), cc: read('Motor Hacmi'), hp: read('Motor Gücü'), fuel: read('Yakıt'), transmission: read('Şanzıman'), body: read('Kasa'), km: read('Kilometre'), base: text.slice(0, markerAt) + (endDamage >= 0 ? after.slice(endDamage) : '') };
+            return { type: read('Araç Türü'), brand: read('Marka'), model: read('Model'), year: read('Yıl'), package: read('Paket'), engine: read('Motor'), cc: read('Motor Hacmi'), hp: read('Motor Gücü'), fuel: read('Yakıt'), transmission: read('Şanzıman'), body: read('Kasa'), km: read('Kilometre'), battery: read('Batarya'), range: read('Menzil'), drive: read('Çekiş'), charging: read('Şarj'), base: text.slice(0, markerAt) + (endDamage >= 0 ? after.slice(endDamage) : '') };
         }
         // Yeni ilanlar 'Otomobil' kategorisinde saklanır. Eski genel 'Vasıta'
         // kayıtlarında otomobil bilgi bloğu varsa onları da bu sayfada göster.
@@ -2882,23 +2890,224 @@
                 syncDamageMapPart(select);
             });
         }
+        // Arazi/SUV, elektrikli otomobil ve motosiklet katalogları.
+        // Bilinmeyen teknik değerler boş bırakılır; tahminler kullanıcıya açıkça belirtilir.
+        const SPECIAL_VEHICLE_MODELS = {
+            'Arazi, SUV & Pickup': {
+                'BMW':['X1','X2','X3','X4','X5','X6','X7','XM'], 'Mercedes-Benz':['GLA','GLB','GLC','GLE','GLS','G Serisi'],
+                'Volkswagen':['T-Cross','T-Roc','Tiguan','Touareg','Amarok'], 'Toyota':['C-HR','RAV4','Hilux','Land Cruiser','Yaris Cross'],
+                'Nissan':['Juke','Qashqai','X-Trail','Navara','Patrol'], 'Mitsubishi':['ASX','L200','Outlander','Pajero'],
+                'Ford':['EcoSport','Kuga','Puma','Explorer','Ranger'], 'Honda':['HR-V','CR-V'], 'Hyundai':['Bayon','Kona','Santa Fe','Tucson'],
+                'Kia':['Niro','Sorento','Sportage','Stonic'], 'Dacia':['Duster','Jogger'], 'Chery':['Tiggo 7 Pro','Tiggo 8 Pro','Omoda 5'],
+                'Peugeot':['2008','3008','5008'], 'Renault':['Kadjar','Koleos'], 'Suzuki':['Jimny','S-Cross','Vitara'],
+                'Subaru':['Forester','Outback','XV'], 'Jeep':['Renegade','Compass','Cherokee','Grand Cherokee','Wrangler'],
+                'Land Rover':['Defender','Discovery','Discovery Sport','Range Rover','Range Rover Evoque','Range Rover Sport']
+            },
+            'Elektrikli Araçlar': {
+                'Tesla':['Model 3','Model S','Model X','Model Y'], 'BYD':['Atto 3','Dolphin','Han','Seal','Seal U','Sealion 7'],
+                'TOGG':['T10X','T10F'], 'MG':['MG4','ZS EV','Marvel R'], 'Hyundai':['Kona Electric','IONIQ 5','IONIQ 6'],
+                'Kia':['EV3','EV6','EV9','Niro EV'], 'BMW':['i3','i4','i5','i7','iX1','iX2','iX3','iX'],
+                'Mercedes-Benz':['EQA','EQB','EQC','EQE','EQS'], 'Volkswagen':['ID.3','ID.4','ID.5','ID.7'],
+                'Renault':['Zoe','Megane E-Tech','Twizy'], 'Nissan':['Leaf','Ariya'], 'Peugeot':['e-208','e-2008'],
+                'Opel':['Corsa-e','Mokka-e','Astra Electric'], 'Citroen':['Ami','e-C4'], 'Fiat':['500e'],
+                'Volvo':['EX30','EX40','EC40'], 'Audi':['Q4 e-tron','Q8 e-tron','e-tron GT'], 'Cupra':['Born','Tavascan'],
+                'Smart':['ForTwo EQ','ForFour EQ','#1','#3'], 'Leapmotor':['T03','C10'], 'Aion':['Y','V','LX']
+            },
+            'Motosiklet': {
+                'Honda':['Activa','CB125F','CB250R','CBR250R','CBR500R','Forza 250','PCX','SH'],
+                'Yamaha':['NMAX','XMAX 250','XMAX 300','MT-25','MT-07','R25','R3','Tenere 700'],
+                'Suzuki':['Address','Burgman','GSX-R','V-Strom'], 'Kawasaki':['Ninja 250','Ninja 400','Z400','Z650','Versys 650'],
+                'KTM':['Duke 125','Duke 200','Duke 250','Duke 390','RC 390','Adventure 390'],
+                'Bajaj':['Pulsar NS 125','Pulsar NS 200','Dominar 250','Dominar 400'], 'TVS':['Jupiter','Apache RTR 200','NTorq'],
+                'CFMoto':['250NK','250SR','450NK','450SR','650MT'], 'RKS':['RKS 125','RKS 150','RKS 200'],
+                'Kuba':['Bluebird','Çita','Ege','Superlight'], 'Arora':['Ar 50','Ar 100','Cappuccino','Freedom'],
+                'Mondial':['125 ZNU','125 Drift','150 Mash','Wing'], 'Vespa':['Primavera','Sprint','GTS'],
+                'BMW Motorrad':['G 310 R','G 310 GS','F 750 GS','F 850 GS','R 1250 GS'], 'Triumph':['Speed 400','Trident 660','Tiger 900'],
+                'Ducati':['Monster','Scrambler','Panigale V2','Multistrada'], 'Harley-Davidson':['Iron 883','Sportster S','Street Bob']
+            }
+        };
+        const SPECIAL_VEHICLE_BRANDS = {
+            'Arazi, SUV & Pickup': [...new Set([...Object.keys(SPECIAL_VEHICLE_MODELS['Arazi, SUV & Pickup']), ...VEHICLE_BRANDS])].sort((a,b)=>a.localeCompare(b,'tr')),
+            'Elektrikli Araçlar': [...new Set([...Object.keys(SPECIAL_VEHICLE_MODELS['Elektrikli Araçlar']), ...VEHICLE_BRANDS])].sort((a,b)=>a.localeCompare(b,'tr')),
+            'Motosiklet': ['Aprilia','Arora','Bajaj','Benelli','BMW Motorrad','CFMoto','Ducati','Harley-Davidson','Honda','Kawasaki','KTM','Kuba','Mondial','Motolux','RKS','Royal Enfield','Suzuki','Triumph','TVS','Vespa','Yamaha','Yuki']
+        };
+        const SPECIAL_VEHICLE_ESTIMATES = {
+            'Arazi, SUV & Pickup': {
+                'dacia|duster':{engine:'1.5 Blue dCi',cc:1461,hp:115,fuel:'Dizel',transmission:'Manuel',body:'SUV',drive:'4x2 / 4x4'},
+                'volkswagen|tiguan':{engine:'1.5 TSI',cc:1498,hp:150,fuel:'Benzin',transmission:'DSG Otomatik',body:'SUV',drive:'4x2'},
+                'bmw|x5':{engine:'xDrive30d',cc:2993,hp:286,fuel:'Dizel',transmission:'Otomatik',body:'SUV',drive:'AWD'},
+                'toyota|rav4':{engine:'2.5 Hybrid',cc:2487,hp:218,fuel:'Hibrit',transmission:'e-CVT',body:'SUV',drive:'4x2 / AWD'},
+                'nissan|qashqai':{engine:'1.3 DIG-T',cc:1332,hp:158,fuel:'Benzin',transmission:'Otomatik',body:'SUV',drive:'4x2'},
+                'hyundai|tucson':{engine:'1.6 T-GDI',cc:1598,hp:180,fuel:'Benzin',transmission:'Otomatik',body:'SUV',drive:'4x2 / 4x4'},
+                'kia|sportage':{engine:'1.6 T-GDI',cc:1598,hp:150,fuel:'Benzin',transmission:'Otomatik',body:'SUV',drive:'4x2 / 4x4'},
+                'ford|ranger':{engine:'2.0 EcoBlue',cc:1996,hp:170,fuel:'Dizel',transmission:'Otomatik',body:'Pickup',drive:'4x4'},
+                'toyota|hilux':{engine:'2.4 D-4D',cc:2393,hp:150,fuel:'Dizel',transmission:'Manuel / Otomatik',body:'Pickup',drive:'4x4'},
+                'suzuki|jimny':{engine:'1.5 VVT',cc:1462,hp:102,fuel:'Benzin',transmission:'Manuel / Otomatik',body:'SUV',drive:'4x4'}
+            },
+            'Elektrikli Araçlar': {
+                'tesla|model 3':{engine:'Long Range / RWD',cc:'',hp:283,fuel:'Elektrik',transmission:'Tek oranlı',body:'Sedan',battery:60,range:513},
+                'tesla|model y':{engine:'Long Range / RWD',cc:'',hp:299,fuel:'Elektrik',transmission:'Tek oranlı',body:'SUV',battery:75,range:533},
+                'byd|atto 3':{engine:'Design',cc:'',hp:204,fuel:'Elektrik',transmission:'Tek oranlı',body:'SUV',battery:60.5,range:420},
+                'byd|dolphin':{engine:'Comfort',cc:'',hp:204,fuel:'Elektrik',transmission:'Tek oranlı',body:'Hatchback',battery:60.4,range:427},
+                'togg|t10x':{engine:'Uzun Menzil',cc:'',hp:218,fuel:'Elektrik',transmission:'Tek oranlı',body:'SUV',battery:88.5,range:523},
+                'mg|mg4':{engine:'Comfort / Luxury',cc:'',hp:170,fuel:'Elektrik',transmission:'Tek oranlı',body:'Hatchback',battery:64,range:450},
+                'hyundai|ioniq 5':{engine:'Long Range',cc:'',hp:229,fuel:'Elektrik',transmission:'Tek oranlı',body:'SUV',battery:77.4,range:507},
+                'kia|ev6':{engine:'Long Range',cc:'',hp:229,fuel:'Elektrik',transmission:'Tek oranlı',body:'SUV',battery:77.4,range:528},
+                'renault|zoe':{engine:'R135',cc:'',hp:135,fuel:'Elektrik',transmission:'Tek oranlı',body:'Hatchback',battery:52,range:395},
+                'nissan|leaf':{engine:'e+',cc:'',hp:214,fuel:'Elektrik',transmission:'Tek oranlı',body:'Hatchback',battery:62,range:385}
+            },
+            'Motosiklet': {
+                'honda|pcx':{engine:'PCX 125',cc:125,hp:12.5,fuel:'Benzin',transmission:'Otomatik CVT',body:'Scooter'},
+                'honda|forza 250':{engine:'Forza 250',cc:249,hp:23.2,fuel:'Benzin',transmission:'Otomatik CVT',body:'Maxi Scooter'},
+                'honda|cb125f':{engine:'CB125F',cc:124,hp:10.7,fuel:'Benzin',transmission:'Manuel',body:'Naked'},
+                'yamaha|nmax':{engine:'NMAX 125',cc:125,hp:12.2,fuel:'Benzin',transmission:'Otomatik CVT',body:'Scooter'},
+                'yamaha|r25':{engine:'YZF-R25',cc:249,hp:35.5,fuel:'Benzin',transmission:'Manuel',body:'Sport'},
+                'yamaha|mt-25':{engine:'MT-25',cc:249,hp:35.5,fuel:'Benzin',transmission:'Manuel',body:'Naked'},
+                'bajaj|pulsar ns 200':{engine:'NS 200',cc:199.5,hp:24.5,fuel:'Benzin',transmission:'Manuel',body:'Naked'},
+                'ktm|duke 390':{engine:'Duke 390',cc:398.7,hp:45,fuel:'Benzin',transmission:'Manuel',body:'Naked'},
+                'suzuki|burgman':{engine:'Burgman 400',cc:400,hp:29,fuel:'Benzin',transmission:'Otomatik CVT',body:'Maxi Scooter'},
+                'kawasaki|ninja 400':{engine:'Ninja 400',cc:399,hp:45,fuel:'Benzin',transmission:'Manuel',body:'Sport'}
+            }
+        };
+        const SPECIAL_VEHICLE_PACKAGES = {
+            'Arazi, SUV & Pickup':['Base','Comfort','Premium','Luxury','Sport','Limited','Platinum','Adventure','4x2','4x4'],
+            'Elektrikli Araçlar':['Standart Menzil','Uzun Menzil','Comfort','Design','Premium','Long Range','Performance','AWD'],
+            'Motosiklet':['Standart','ABS','CBS','Special Edition','Touring','Sport','Adventure']
+        };
+        const SPECIAL_FIELD_DEFS = {
+            'Arazi, SUV & Pickup':[
+                ['brand','Marka','select'],['model','Model','select'],['year','Model Yılı','year'],['package','Paket / Donanım','select'],['engine','Motor / Versiyon','select'],['cc','Motor Hacmi (cc)','number'],['hp','Motor Gücü (HP)','number'],['fuel','Yakıt','select'],['transmission','Şanzıman','select'],['drive','Çekiş','select'],['body','Kasa Tipi','select'],['km','Kilometre','number']
+            ],
+            'Elektrikli Araçlar':[
+                ['brand','Marka','select'],['model','Model','select'],['year','Model Yılı','year'],['package','Paket / Donanım','select'],['engine','Motor / Versiyon','select'],['hp','Motor Gücü (HP)','number'],['fuel','Enerji Türü','select'],['battery','Batarya Kapasitesi (kWh)','number'],['range','Menzil (km)','number'],['transmission','Şanzıman','select'],['body','Kasa Tipi','select'],['drive','Çekiş','select'],['charging','Şarj Soketi / Özellik','select'],['km','Kilometre','number']
+            ],
+            'Motosiklet':[
+                ['brand','Marka','select'],['model','Model','select'],['year','Model Yılı','year'],['package','Versiyon / Paket','select'],['engine','Motor / Seri','select'],['cc','Motor Hacmi (cc)','number'],['hp','Motor Gücü (HP)','number'],['fuel','Yakıt','select'],['transmission','Vites','select'],['body','Motosiklet Tipi','select'],['km','Kilometre','number']
+            ]
+        };
+        function extraVehicleFieldOptions(category, key) {
+            const common = {
+                fuel: category === 'Elektrikli Araçlar' ? ['Elektrik'] : ['Benzin','Dizel','Hibrit','Elektrik','Benzin & LPG'],
+                transmission:['Manuel','Otomatik','Yarı Otomatik','CVT','Tek oranlı'],
+                drive:['4x2','4x4','AWD','FWD','RWD'],
+                body:['SUV','Pickup','Crossover','Scooter','Maxi Scooter','Naked','Sport','Touring','Enduro','Adventure','Cruiser','Chopper'],
+                charging:['Type 2','CCS2','CHAdeMO','AC / DC','Ev tipi AC']
+            };
+            return common[key] || [];
+        }
+        function buildSpecialVehicleForm(category) {
+            const section = document.getElementById('specialVehicleInfoSection');
+            const host = document.getElementById('specialVehicleInfoFields');
+            const title = document.getElementById('specialVehicleInfoTitle');
+            if (!section || !host) return;
+            const defs = SPECIAL_FIELD_DEFS[category];
+            section.classList.toggle('hidden', !defs);
+            if (!defs) { host.innerHTML = ''; return; }
+            title.textContent = category + ' Bilgileri';
+            const brands = SPECIAL_VEHICLE_BRANDS[category] || VEHICLE_BRANDS;
+            host.innerHTML = defs.map(([key,label,type]) => {
+                let control = '';
+                if (type === 'select') {
+                    let opts = key === 'brand' ? brands : key === 'package' ? SPECIAL_VEHICLE_PACKAGES[category] : key === 'fuel' ? extraVehicleFieldOptions(category,'fuel') : key === 'transmission' ? extraVehicleFieldOptions(category,'transmission') : extraVehicleFieldOptions(category,key);
+                    if (key === 'model') opts = [];
+                    if (key === 'model') {
+                        control = `<input id="postExtra_model" data-extra-field="model" list="postExtraModelOptions" autocomplete="off" placeholder="Önce marka seçin; model önerileri burada" oninput="handleExtraVehicleModelChange()" disabled class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs"><datalist id="postExtraModelOptions"></datalist>`;
+                    } else {
+                        control = `<select id="postExtra_${key}" data-extra-field="${key}" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs" ${key==='brand'?'onchange="handleExtraVehicleBrandChange()"':''} ${key==='engine'?'onchange="handleExtraVehicleEngineChange()"':''}><option value="">${key==='brand'?'Marka seçiniz':'Seçiniz'}</option>${opts.map(v=>`<option value="${escapeVehicleHtml(v)}">${escapeVehicleHtml(v)}</option>`).join('')}</select>`;
+                    }
+                } else if (type === 'year') {
+                    control = `<select id="postExtra_${key}" data-extra-field="${key}" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs"><option value="">Yıl seçiniz</option>${Array.from({length:58},(_,i)=>2027-i).map(y=>`<option value="${y}">${y}</option>`).join('')}</select>`;
+                } else {
+                    const autoEstimate = key === 'cc' || key === 'hp' || key === 'battery' || key === 'range';
+                    control = `<input id="postExtra_${key}" data-extra-field="${key}" type="number" min="0" placeholder="${autoEstimate?'Model seçildiğinde tahmin edilir; gerekirse düzenleyin':'Giriniz'}" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs">`;
+                }
+                return `<div><label for="postExtra_${key}" class="block text-xs font-bold text-slate-700 mb-1">${label}</label>${control}</div>`;
+            }).join('');
+        }
+        function handleExtraVehicleBrandChange() {
+            const category = document.getElementById('postCategory')?.value || '';
+            const brand = document.getElementById('postExtra_brand')?.value || '';
+            const modelSelect = document.getElementById('postExtra_model');
+            if (!modelSelect) return;
+            const models = SPECIAL_VEHICLE_MODELS[category]?.[brand] || [];
+            const datalist = document.getElementById('postExtraModelOptions');
+            if (datalist) datalist.innerHTML = models.map(m=>`<option value="${escapeVehicleHtml(m)}"></option>`).join('');
+            modelSelect.value = '';
+            modelSelect.disabled = !brand;
+            const packageSelect = document.getElementById('postExtra_package');
+            if (packageSelect) packageSelect.value = '';
+            ['engine','cc','hp','battery','range'].forEach(k=>{const el=document.getElementById('postExtra_'+k);if(el)el.value='';});
+        }
+        function handleExtraVehicleModelChange() {
+            const category = document.getElementById('postCategory')?.value || '';
+            const brand = document.getElementById('postExtra_brand')?.value || '';
+            const model = document.getElementById('postExtra_model')?.value || '';
+            const estimate = SPECIAL_VEHICLE_ESTIMATES[category]?.[normalizeSearchText(brand)+'|'+normalizeSearchText(model)];
+            const set = (key,value) => { const el=document.getElementById('postExtra_'+key); if(el && value !== undefined && value !== null && value !== '') el.value=String(value); };
+            if (!model) return;
+            if (estimate) {
+                set('engine',estimate.engine); set('cc',estimate.cc); set('hp',estimate.hp); set('fuel',estimate.fuel);
+                set('transmission',estimate.transmission); set('body',estimate.body); set('drive',estimate.drive);
+                set('battery',estimate.battery); set('range',estimate.range);
+            } else {
+                ['engine','cc','hp','battery','range'].forEach(k=>{const el=document.getElementById('postExtra_'+k);if(el)el.value='';});
+            }
+            const engine = document.getElementById('postExtra_engine');
+            if (engine && estimate?.engine) {
+                const found=[...engine.options].some(o=>o.value===estimate.engine);
+                if(!found) engine.add(new Option(estimate.engine,estimate.engine));
+                engine.value=estimate.engine;
+            }
+            const hint = document.querySelector('#specialVehicleInfoSection p');
+            if (hint) hint.textContent = estimate ? 'Model için yaklaşık teknik değerler yüklendi. Üretim yılı ve versiyona göre farklılık gösterebilir; ruhsat/teknik belgeyle kontrol edin.' : 'Bu model için doğrulanmış otomatik teknik tahmin bulunmuyor. Teknik bilgileri ruhsat veya üretici belgesine göre girin.';
+        }
+        function handleExtraVehicleEngineChange() { /* Motor/versiyon seçimi kullanıcı tarafından değiştirilebilir. */ }
+        function getExtraVehicleInfoFromForm() {
+            const get = key => document.getElementById('postExtra_'+key)?.value?.trim() || '';
+            return {brand:get('brand'),model:get('model'),year:get('year'),package:get('package'),engine:get('engine'),cc:get('cc'),hp:get('hp'),fuel:get('fuel'),transmission:get('transmission'),body:get('body'),km:get('km'),battery:get('battery'),range:get('range'),drive:get('drive'),charging:get('charging')};
+        }
+        function setExtraVehicleInfoFromDescription(description) {
+            const info = getVehicleInfo(description);
+            const values = {brand:info.brand,model:info.model,year:info.year,package:info.package,engine:info.engine,cc:info.cc,hp:info.hp,fuel:info.fuel,transmission:info.transmission,body:info.body,km:info.km,battery:info.battery,range:info.range,drive:info.drive,charging:info.charging};
+            const brand = document.getElementById('postExtra_brand');
+            if (!brand || !values.brand) return;
+            brand.value = values.brand;
+            handleExtraVehicleBrandChange();
+            const model = document.getElementById('postExtra_model');
+            if (model && values.model) {
+                model.value=values.model;
+                handleExtraVehicleModelChange();
+            }
+            Object.entries(values).forEach(([key,value])=>{const el=document.getElementById('postExtra_'+key);if(el && value){if(el.tagName==='SELECT' && ![...el.options].some(o=>o.value===value))el.add(new Option(value,value));el.value=value;}});
+        }
+
         function toggleVehicleDamageFields() {
-            const section = document.getElementById('vehicleDamageSection');
             const selectedPostCategory = document.getElementById('postCategory')?.value || '';
-            const active = isVehicleCategory(selectedPostCategory);
             const isAutomobile = selectedPostCategory === 'Otomobil';
+            const legacyVehicle = selectedPostCategory === 'Vasıta';
+            const section = document.getElementById('vehicleDamageSection');
             const infoSection = document.getElementById('vehicleInfoSection');
             if (infoSection) infoSection.classList.toggle('hidden', !isAutomobile);
-            ['postVehicleBrand','postVehicleModel'].forEach(id => { const field = document.getElementById(id); if (field) { field.required = isAutomobile; field.disabled = !isAutomobile || (id === 'postVehicleModel' && !document.getElementById('postVehicleBrand')?.value); if (!isAutomobile) field.value = ''; } });
+            ['postVehicleBrand','postVehicleModel'].forEach(id => {
+                const field = document.getElementById(id);
+                if (field) {
+                    field.required = isAutomobile;
+                    field.disabled = !isAutomobile || (id === 'postVehicleModel' && !document.getElementById('postVehicleBrand')?.value);
+                    if (!isAutomobile) field.value = '';
+                }
+            });
             const yearField = document.getElementById('postVehicleYear');
             if (yearField) { yearField.disabled = !isAutomobile; if (!isAutomobile) yearField.value = ''; }
-            if (section) section.classList.toggle('hidden', !active);
+            buildSpecialVehicleForm(selectedPostCategory);
+            const specialActive = !!SPECIAL_FIELD_DEFS[selectedPostCategory];
+            ['brand','model'].forEach(key => { const field=document.getElementById('postExtra_'+key); if(field){field.required=specialActive;field.disabled=!specialActive || (key==='model' && !document.getElementById('postExtra_brand')?.value);}});
+            if (section) section.classList.toggle('hidden', !(isAutomobile || legacyVehicle));
             document.querySelectorAll('.vehicle-damage-select').forEach(select => {
                 select.required = false;
-                if (!active) select.value = '';
+                if (!(isAutomobile || legacyVehicle)) select.value = '';
                 syncDamageMapPart(select);
             });
-            document.querySelectorAll('.vehicle-damage-note').forEach(input => { input.disabled = !active; if (!active) input.value = ''; });
+            document.querySelectorAll('.vehicle-damage-note').forEach(input => { input.disabled = !(isAutomobile || legacyVehicle); if (!(isAutomobile || legacyVehicle)) input.value = ''; });
         }
         function setVehicleDamageFromDescription(description) {
             const text = String(description || '');
@@ -2921,7 +3130,7 @@
         }
         function getVehicleDamageDescription(baseDescription, category) {
             const cleanDescription = String(baseDescription || '').split(VEHICLE_DAMAGE_MARKER)[0].trim();
-            if (!isVehicleCategory(category)) return cleanDescription;
+            if (!(category === 'Otomobil' || category === 'Vasıta')) return cleanDescription;
             const rows = [...document.querySelectorAll('.vehicle-damage-select')].map(select => ({
                 part: select.dataset.damagePart,
                 value: select.value,
@@ -2959,7 +3168,14 @@
             const vehicleBody = category === 'Otomobil' ? document.getElementById('postVehicleBody').value : '';
             const vehicleKm = category === 'Otomobil' ? document.getElementById('postVehicleKm').value : '';
             if (category === 'Otomobil' && (!vehicleBrand || !vehicleModel)) { alert('Lütfen otomobil markasını ve modelini seçin/yazın.'); return; }
-            const vehicleInfoText = category === 'Otomobil' ? VEHICLE_INFO_MARKER + `Marka: ${vehicleBrand}\nModel: ${vehicleModel}\nYıl: ${vehicleYear}\nPaket: ${vehiclePackage}\nMotor: ${vehicleEngine}\nMotor Hacmi: ${vehicleCc}\nMotor Gücü: ${vehicleHp}\nYakıt: ${vehicleFuel}\nŞanzıman: ${vehicleTransmission}\nKasa: ${vehicleBody}\nKilometre: ${vehicleKm}` : '';
+            let vehicleInfoText = '';
+            if (category === 'Otomobil') {
+                vehicleInfoText = VEHICLE_INFO_MARKER + `Araç Türü: Otomobil\nMarka: ${vehicleBrand}\nModel: ${vehicleModel}\nYıl: ${vehicleYear}\nPaket: ${vehiclePackage}\nMotor: ${vehicleEngine}\nMotor Hacmi: ${vehicleCc}\nMotor Gücü: ${vehicleHp}\nYakıt: ${vehicleFuel}\nŞanzıman: ${vehicleTransmission}\nKasa: ${vehicleBody}\nKilometre: ${vehicleKm}`;
+            } else if (isVehicleCategory(category) && category !== 'Vasıta') {
+                const extra = getExtraVehicleInfoFromForm();
+                if (!extra.brand || !extra.model) { alert('Lütfen araç markasını ve modelini seçin.'); return; }
+                vehicleInfoText = VEHICLE_INFO_MARKER + `Araç Türü: ${category}\nMarka: ${extra.brand}\nModel: ${extra.model}\nYıl: ${extra.year}\nPaket: ${extra.package}\nMotor: ${extra.engine}\nMotor Hacmi: ${extra.cc}\nMotor Gücü: ${extra.hp}\nYakıt: ${extra.fuel}\nŞanzıman: ${extra.transmission}\nKasa: ${extra.body}\nKilometre: ${extra.km}\nBatarya: ${extra.battery}\nMenzil: ${extra.range}\nÇekiş: ${extra.drive}\nŞarj: ${extra.charging}`;
+            }
             const description = getVehicleDamageDescription(rawDescription + vehicleInfoText, category);
             if (description === null) return;
             const urlsInput = document.getElementById('postImageUrls').value;
