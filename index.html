@@ -1282,6 +1282,9 @@
                             <span class="max-w-[100px] truncate">${escapeHtml(currentUser.fullName || currentUser.email)}</span>
                             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
                         </button>
+                        <button type="button" onclick="openMemberSubscriptionModal()" class="bg-slate-900 border border-amber-500/60 hover:bg-slate-800 text-amber-300 text-xs font-bold px-2.5 py-2 rounded-lg transition" title="Üyelik durumum ve yenileme">
+                            <i class="fa-solid fa-crown mr-1"></i>Üyeliğim
+                        </button>
                         <button onclick="openInboxModal()" class="relative bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold px-2.5 py-2 rounded-lg transition" title="Mesaj Kutum">
                             <i class="fa-regular fa-envelope mr-1"></i>Mesajlar
                             <span id="unreadMessageBadge" class="hidden absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 border-2 border-white text-white text-[10px] font-black items-center justify-center shadow-lg" aria-label="Okunmamış mesaj sayısı">0</span>
@@ -3224,6 +3227,10 @@
             };
 
             if (!currentUser) { alert('İlan vermek veya düzenlemek için giriş yapmalısınız.'); openAuthModal(); return; }
+            if (!editId && typeof ensureMembershipCanPost === 'function') {
+                const membershipAllowed = await ensureMembershipCanPost();
+                if (!membershipAllowed) return;
+            }
             const dbImages = JSON.stringify(imgArray);
             if (editId) {
                 const idx = listingsState.findIndex(item => String(item.id) === String(editId));
@@ -4044,6 +4051,11 @@
       <button type="button" onclick="closeAdminDopingPanel()" class="text-3xl text-white" aria-label="Paneli kapat">×</button>
     </div>
     <div class="p-4 sm:p-6">
+      <div class="flex flex-wrap gap-2 mb-5">
+        <button type="button" onclick="openAdminMembershipPanel()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-4 py-2 rounded-lg text-sm font-black">
+          <i class="fa-solid fa-users mr-1"></i> Üyelik Ödeme Talepleri
+        </button>
+      </div>
       <div class="flex flex-wrap gap-2 justify-between items-center mb-4">
         <div class="font-bold text-slate-800">Ödeme Bildirimleri</div>
         <button type="button" onclick="loadAdminDopingOrders()" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-bold">
@@ -4201,6 +4213,311 @@ async function adminDopingAction(orderId, action) {
 document.addEventListener('DOMContentLoaded', () => {
     refreshAdminButton();
 });
+    </script>
+
+    <!-- BÖLÜM 11B | ÜYELİK DURUMU VE YENİLEME -->
+    <div id="memberSubscriptionModal" class="hidden fixed inset-0 z-[110] bg-slate-950/80 backdrop-blur-sm p-3 overflow-y-auto" onclick="if(event.target===this) closeMemberSubscriptionModal()">
+      <div class="max-w-2xl mx-auto my-6 bg-white rounded-2xl shadow-2xl overflow-hidden border border-amber-400">
+        <div class="bg-slate-950 text-white p-5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Samandağ 2. El Pazarı</div>
+            <h2 class="text-xl font-black">Üyeliğim</h2>
+            <p class="text-xs text-slate-300 mt-1">Üyelik sürenizi görüntüleyin ve yenileyin.</p>
+          </div>
+          <button type="button" onclick="closeMemberSubscriptionModal()" class="text-3xl text-white" aria-label="Kapat">×</button>
+        </div>
+        <div class="p-4 sm:p-6 space-y-5">
+          <div id="memberSubscriptionStatus" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Üyelik bilgileriniz yükleniyor...</div>
+          <div>
+            <h3 class="font-black text-slate-900 mb-3">Üyelik paketleri</h3>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <button type="button" onclick="selectMembershipPlan('monthly')" id="membershipPlanMonthly" class="text-left border-2 border-amber-400 bg-amber-50 rounded-xl p-4">
+                <div class="text-xs font-bold text-slate-600">1 AYLIK ÜYELİK</div>
+                <div class="text-2xl font-black text-slate-950">99 TL</div>
+                <div class="text-xs text-slate-500">30 gün</div>
+              </button>
+              <button type="button" onclick="selectMembershipPlan('quarterly')" id="membershipPlanQuarterly" class="text-left border-2 border-slate-200 hover:border-amber-400 rounded-xl p-4">
+                <div class="text-xs font-bold text-slate-600">3 AYLIK ÜYELİK</div>
+                <div class="text-2xl font-black text-slate-950">249 TL</div>
+                <div class="text-xs text-slate-500">90 gün</div>
+              </button>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-950 text-white p-4 space-y-2 text-xs">
+            <div class="font-black text-amber-400"><i class="fa-solid fa-building-columns mr-1"></i> Havale / EFT bilgileri</div>
+            <div><b>Banka:</b> Enpara</div>
+            <div><b>Alıcı:</b> Samet Gümüş</div>
+            <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-lg p-2">
+              <span id="membershipIbanText" class="font-mono font-bold text-amber-300 select-all">TR47 0015 7000 0000 0069 5885 27</span>
+              <button type="button" onclick="copyMembershipIban()" class="bg-amber-400 text-slate-950 font-black px-3 py-1.5 rounded">Kopyala</button>
+            </div>
+            <p class="text-[10px] text-slate-300">Açıklama bölümüne kayıtlı telefon numaranızı ve “üyelik” yazmanızı öneririz. Ödeme, yönetici kontrolünden sonra onaylanır.</p>
+          </div>
+          <form id="membershipPaymentForm" onsubmit="submitMembershipPayment(event)" class="space-y-3">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label for="membershipSenderName" class="block text-xs font-bold text-slate-700 mb-1">Havale yapan kişi *</label>
+                <input id="membershipSenderName" required maxlength="120" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" placeholder="Ad Soyad">
+              </div>
+              <div>
+                <label for="membershipSenderPhone" class="block text-xs font-bold text-slate-700 mb-1">Telefon *</label>
+                <input id="membershipSenderPhone" type="tel" required maxlength="30" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" placeholder="05XX XXX XX XX">
+              </div>
+            </div>
+            <button id="membershipPaymentSubmit" type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-lg py-3">
+              <i class="fa-solid fa-paper-plane mr-1"></i> 99 TL için ödeme bildirimi gönder
+            </button>
+            <p id="membershipPaymentMessage" class="text-xs text-slate-500" aria-live="polite"></p>
+          </form>
+          <div>
+            <h3 class="font-black text-slate-900 mb-2">Üyelik geçmişim</h3>
+            <div id="memberSubscriptionHistory" class="space-y-2 text-xs text-slate-600">Yükleniyor...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- YÖNETİCİ | ÜYELİK ÖDEME TALEPLERİ -->
+    <div id="adminMembershipModal" class="hidden fixed inset-0 z-[120] bg-black/80 p-3 overflow-y-auto" onclick="if(event.target===this) closeAdminMembershipPanel()">
+      <div class="max-w-5xl mx-auto my-6 bg-white rounded-2xl shadow-2xl overflow-hidden">
+        <div class="bg-slate-950 text-white p-5 flex justify-between items-center gap-3">
+          <div>
+            <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Yönetici işlemleri</div>
+            <h2 class="text-xl font-black">Üyelik Ödeme Talepleri</h2>
+            <p class="text-xs text-slate-300 mt-1">99 TL ve 249 TL üyelik ödemelerini kontrol edin.</p>
+          </div>
+          <button type="button" onclick="closeAdminMembershipPanel()" class="text-3xl text-white" aria-label="Kapat">×</button>
+        </div>
+        <div class="p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="text-xs text-slate-500">Ödemeyi banka hesabınızdan kontrol ettikten sonra onay verin.</div>
+            <button type="button" onclick="loadAdminMembershipPayments()" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-rotate mr-1"></i> Yenile</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mb-5 text-center">
+            <div class="bg-amber-50 rounded-xl p-3"><div class="text-xs text-slate-500">Bekleyen</div><div id="adminMembershipPendingCount" class="text-2xl font-black text-amber-600">0</div></div>
+            <div class="bg-green-50 rounded-xl p-3"><div class="text-xs text-slate-500">Onaylanan</div><div id="adminMembershipApprovedCount" class="text-2xl font-black text-green-600">0</div></div>
+            <div class="bg-red-50 rounded-xl p-3"><div class="text-xs text-slate-500">Reddedilen</div><div id="adminMembershipRejectedCount" class="text-2xl font-black text-red-600">0</div></div>
+          </div>
+          <div id="adminMembershipPaymentsList" class="space-y-3"><p class="text-center text-slate-500 py-8">Ödeme talepleri yükleniyor...</p></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    // Üyelik paketi seçimi
+    let selectedMembershipPlanId = 'monthly';
+    const membershipPlanDetails = {
+      monthly: { label: '1 Aylık Üyelik', amount: 99, days: 30 },
+      quarterly: { label: '3 Aylık Üyelik', amount: 249, days: 90 }
+    };
+
+    function selectMembershipPlan(planId) {
+      if (!membershipPlanDetails[planId]) return;
+      selectedMembershipPlanId = planId;
+      const monthly = document.getElementById('membershipPlanMonthly');
+      const quarterly = document.getElementById('membershipPlanQuarterly');
+      if (monthly) monthly.className = planId === 'monthly' ? 'text-left border-2 border-amber-400 bg-amber-50 rounded-xl p-4' : 'text-left border-2 border-slate-200 hover:border-amber-400 rounded-xl p-4';
+      if (quarterly) quarterly.className = planId === 'quarterly' ? 'text-left border-2 border-amber-400 bg-amber-50 rounded-xl p-4' : 'text-left border-2 border-slate-200 hover:border-amber-400 rounded-xl p-4';
+      const submit = document.getElementById('membershipPaymentSubmit');
+      if (submit) submit.innerHTML = `<i class="fa-solid fa-paper-plane mr-1"></i> ${membershipPlanDetails[planId].amount} TL için ödeme bildirimi gönder`;
+    }
+
+    function copyMembershipIban() {
+      const value = document.getElementById('membershipIbanText')?.textContent || '';
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(value).then(() => alert('IBAN kopyalandı.')).catch(() => alert('IBAN kopyalanamadı; lütfen elle seçip kopyalayın.'));
+      } else {
+        const area = document.createElement('textarea'); area.value = value; document.body.appendChild(area); area.select();
+        document.execCommand('copy'); area.remove(); alert('IBAN kopyalandı.');
+      }
+    }
+
+    async function openMemberSubscriptionModal() {
+      if (!currentUser) { alert('Üyelik bilgilerinizi görmek için giriş yapmalısınız.'); openAuthModal(); return; }
+      document.getElementById('membershipSenderName').value = currentUser.fullName || '';
+      document.getElementById('membershipPaymentMessage').textContent = '';
+      document.getElementById('memberSubscriptionModal').classList.remove('hidden');
+      selectMembershipPlan('monthly');
+      await loadMemberSubscriptionDetails();
+    }
+
+    function closeMemberSubscriptionModal() {
+      document.getElementById('memberSubscriptionModal')?.classList.add('hidden');
+    }
+
+    async function loadMemberSubscriptionDetails() {
+      const statusBox = document.getElementById('memberSubscriptionStatus');
+      const historyBox = document.getElementById('memberSubscriptionHistory');
+      if (!supabaseClient || !currentUser) {
+        statusBox.textContent = 'Üyelik bilgileri için Supabase bağlantısı ve oturum gereklidir.';
+        historyBox.textContent = '';
+        return;
+      }
+      statusBox.textContent = 'Üyelik bilgileriniz yükleniyor...';
+      historyBox.textContent = 'Yükleniyor...';
+      try {
+        const [{ data: memberships, error: membershipError }, { data: payments, error: paymentError }] = await Promise.all([
+          supabaseClient.from('memberships').select('id,plan_id,plan_label,price,duration_days,starts_at,ends_at,status,created_at').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
+          supabaseClient.from('membership_payments').select('id,plan_id,amount,status,created_at').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(10)
+        ]);
+        if (membershipError) throw membershipError;
+        if (paymentError) throw paymentError;
+        const rows = memberships || [];
+        const now = Date.now();
+        const current = rows.filter(row => row.status === 'active' && row.starts_at && row.ends_at && new Date(row.starts_at).getTime() <= now && new Date(row.ends_at).getTime() > now)
+          .sort((a,b) => new Date(b.ends_at).getTime() - new Date(a.ends_at).getTime())[0];
+        const upcoming = rows.filter(row => row.status === 'active' && row.starts_at && new Date(row.starts_at).getTime() > now)
+          .sort((a,b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0];
+        if (current) {
+          const remaining = Math.max(0, Math.ceil((new Date(current.ends_at).getTime() - now) / 86400000));
+          statusBox.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><b class="text-emerald-800">${escapeHtml(current.plan_label)} – Aktif</b><span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-1 text-[11px] font-bold">${remaining} gün kaldı</span></div><div class="mt-2 text-xs text-slate-600">Başlangıç: ${new Date(current.starts_at).toLocaleDateString('tr-TR')} · Bitiş: <b>${new Date(current.ends_at).toLocaleDateString('tr-TR')}</b></div>${upcoming ? `<div class="mt-2 text-xs text-blue-700">Sıradaki üyeliğiniz: ${escapeHtml(upcoming.plan_label)} (${new Date(upcoming.starts_at).toLocaleDateString('tr-TR')} tarihinde başlayacak).</div>` : ''}`;
+        } else if (upcoming) {
+          statusBox.innerHTML = `<b class="text-blue-800">${escapeHtml(upcoming.plan_label)} – Sırada</b><div class="mt-2 text-xs">Başlangıç: ${new Date(upcoming.starts_at).toLocaleDateString('tr-TR')} · Bitiş: ${new Date(upcoming.ends_at).toLocaleDateString('tr-TR')}</div>`;
+        } else if (rows.length) {
+          const last = rows[0];
+          statusBox.innerHTML = `<b class="text-red-700">Üyeliğiniz şu anda aktif değil.</b><div class="mt-1 text-xs">Son üyelik: ${escapeHtml(last.plan_label)} · Bitiş: ${last.ends_at ? new Date(last.ends_at).toLocaleDateString('tr-TR') : 'Belirlenmedi'}</div>`;
+        } else {
+          statusBox.innerHTML = '<b class="text-amber-800">Ücretsiz deneme henüz başlamadı.</b><div class="mt-1 text-xs">İlk ilanınızı başarıyla yayınladığınızda 30 günlük ücretsiz üyeliğiniz otomatik başlayacaktır.</div>';
+        }
+        historyBox.innerHTML = rows.length ? rows.map(row => `<div class="flex flex-wrap justify-between gap-2 border border-slate-200 rounded-lg p-3"><div><b>${escapeHtml(row.plan_label || row.plan_id)}</b><div class="text-[10px] text-slate-500">${row.starts_at ? new Date(row.starts_at).toLocaleDateString('tr-TR') : 'Başlamadı'} – ${row.ends_at ? new Date(row.ends_at).toLocaleDateString('tr-TR') : '-'}</div></div><div class="text-right"><b>${Number(row.price || 0).toLocaleString('tr-TR')} TL</b><div class="text-[10px]">${escapeHtml(row.status)}</div></div></div>`).join('') : '<p>Henüz üyelik kaydı bulunmuyor. İlk ilanınızla ücretsiz denemeniz başlayacak.</p>';
+        const pending = (payments || []).some(payment => payment.status === 'pending');
+        const submit = document.getElementById('membershipPaymentSubmit');
+        if (pending) {
+          submit.disabled = true; submit.classList.add('opacity-50','cursor-not-allowed');
+          document.getElementById('membershipPaymentMessage').textContent = 'Bekleyen bir üyelik ödeme bildiriminiz var. Yeni talep göndermek için mevcut talebin sonuçlanmasını bekleyin.';
+        } else {
+          submit.disabled = false; submit.classList.remove('opacity-50','cursor-not-allowed');
+          document.getElementById('membershipPaymentMessage').textContent = 'Ödeme bildiriminiz yönetici tarafından kontrol edilip onaylandığında üyelik süreniz başlayacaktır.';
+        }
+      } catch (error) {
+        console.error('Üyelik bilgileri yüklenemedi:', error);
+        statusBox.textContent = 'Üyelik bilgileri yüklenemedi: ' + (error.message || 'Bilinmeyen hata');
+        historyBox.textContent = '';
+      }
+    }
+
+    async function submitMembershipPayment(event) {
+      event.preventDefault();
+      if (!supabaseClient || !currentUser) { alert('Ödeme bildirimi için giriş yapmalısınız.'); return; }
+      const sender = document.getElementById('membershipSenderName').value.trim();
+      const phone = document.getElementById('membershipSenderPhone').value.trim();
+      const plan = membershipPlanDetails[selectedMembershipPlanId];
+      if (!sender || !phone || !plan) { alert('Lütfen gönderen adı ve telefon bilgilerini doldurun.'); return; }
+      const button = document.getElementById('membershipPaymentSubmit');
+      button.disabled = true; button.textContent = 'Gönderiliyor...';
+      try {
+        const { data: pendingRows, error: pendingError } = await supabaseClient.from('membership_payments').select('id').eq('user_id', currentUser.id).eq('status', 'pending').limit(1);
+        if (pendingError) throw pendingError;
+        if (pendingRows && pendingRows.length) throw new Error('Bekleyen bir üyelik ödeme talebiniz zaten var.');
+        const { error } = await supabaseClient.from('membership_payments').insert({
+          user_id: currentUser.id,
+          plan_id: selectedMembershipPlanId,
+          amount: plan.amount,
+          sender_name: sender,
+          sender_phone: phone,
+          status: 'pending'
+        });
+        if (error) throw error;
+        document.getElementById('membershipPaymentForm').reset();
+        document.getElementById('membershipSenderName').value = currentUser.fullName || '';
+        document.getElementById('membershipPaymentMessage').textContent = 'Ödeme bildiriminiz alındı. Yönetici onayından sonra üyeliğiniz başlayacaktır.';
+        alert('Üyelik ödeme bildiriminiz başarıyla kaydedildi. Ödeme kontrol edildikten sonra üyeliğiniz başlatılacaktır.');
+        await loadMemberSubscriptionDetails();
+      } catch (error) {
+        console.error('Üyelik ödeme bildirimi kaydedilemedi:', error);
+        alert('Ödeme bildirimi gönderilemedi: ' + (error.message || 'Bilinmeyen hata'));
+      } finally {
+        button.disabled = false;
+        selectMembershipPlan(selectedMembershipPlanId);
+        await loadMemberSubscriptionDetails();
+      }
+    }
+
+    // Yeni ilan vermeden önce üyelik süresini doğrula. İlk ilanı olmayan üyeye ilk ücretsiz ilan izni verilir.
+    async function ensureMembershipCanPost() {
+      if (!supabaseClient || !currentUser) { alert('Üyelik kontrolü yapılamadı. Lütfen tekrar giriş yapın.'); return false; }
+      try {
+        const nowIso = new Date().toISOString();
+        const { data: activeRows, error } = await supabaseClient.from('memberships')
+          .select('id,starts_at,ends_at,status')
+          .eq('user_id', currentUser.id)
+          .eq('status', 'active')
+          .lte('starts_at', nowIso)
+          .gt('ends_at', nowIso)
+          .limit(1);
+        if (error) throw error;
+        if (activeRows && activeRows.length) return true;
+        const { count, error: listingError } = await supabaseClient.from('ilantable')
+          .select('id', { count: 'exact', head: true }).eq('user_id', currentUser.id);
+        if (listingError) throw listingError;
+        if (!count) return true; // İlk ilan ücretsiz denemeyi başlatır.
+        alert('Üyelik süreniz dolmuş. Yeni ilan yayınlamak için 1 aylık (99 TL) veya 3 aylık (249 TL) üyelik satın almanız gerekiyor.');
+        openMemberSubscriptionModal();
+        return false;
+      } catch (error) {
+        console.error('İlan öncesi üyelik kontrolü başarısız:', error);
+        alert('Üyelik kontrolü yapılamadı: ' + (error.message || 'Bilinmeyen hata') + '\nLütfen tekrar deneyin.');
+        return false;
+      }
+    }
+
+    async function openAdminMembershipPanel() {
+      if (!currentUser || !supabaseClient) { alert('Yönetici girişi gereklidir.'); return; }
+      try {
+        const { data, error } = await supabaseClient.rpc('admin_is_authorized');
+        if (error) throw error;
+        if (data !== true) throw new Error('Yönetici yetkiniz bulunmuyor.');
+        document.getElementById('adminMembershipModal').classList.remove('hidden');
+        await loadAdminMembershipPayments();
+      } catch (error) {
+        alert('Üyelik yönetim paneli açılamadı: ' + (error.message || 'Bilinmeyen hata'));
+      }
+    }
+
+    function closeAdminMembershipPanel() {
+      document.getElementById('adminMembershipModal')?.classList.add('hidden');
+    }
+
+    async function loadAdminMembershipPayments() {
+      const list = document.getElementById('adminMembershipPaymentsList');
+      if (!list || !supabaseClient) return;
+      list.innerHTML = '<p class="text-center text-slate-500 py-8">Üyelik talepleri yükleniyor...</p>';
+      try {
+        const { data, error } = await supabaseClient.from('membership_payments')
+          .select('id,user_id,plan_id,amount,sender_name,sender_phone,status,created_at,membership_id,approved_at')
+          .order('created_at', { ascending: false }).limit(200);
+        if (error) throw error;
+        const rows = data || [];
+        document.getElementById('adminMembershipPendingCount').textContent = rows.filter(x => x.status === 'pending').length;
+        document.getElementById('adminMembershipApprovedCount').textContent = rows.filter(x => x.status === 'approved').length;
+        document.getElementById('adminMembershipRejectedCount').textContent = rows.filter(x => x.status === 'rejected').length;
+        if (!rows.length) { list.innerHTML = '<p class="text-center text-slate-500 py-8">Henüz üyelik ödeme talebi yok.</p>'; return; }
+        list.innerHTML = rows.map(row => {
+          const plan = membershipPlanDetails[row.plan_id] || { label: row.plan_id || 'Üyelik' };
+          const statusLabel = row.status === 'approved' ? '<span class="bg-green-100 text-green-800 rounded px-2 py-1 font-bold">Onaylandı</span>' : row.status === 'rejected' ? '<span class="bg-red-100 text-red-800 rounded px-2 py-1 font-bold">Reddedildi</span>' : '<span class="bg-amber-100 text-amber-800 rounded px-2 py-1 font-bold">Bekliyor</span>';
+          const created = row.created_at ? new Date(row.created_at).toLocaleString('tr-TR') : '-';
+          const buttons = row.status === 'pending' ? `<div class="flex flex-wrap gap-2 pt-2 border-t"><button type="button" onclick="adminMembershipAction(${Number(row.id)},'approve')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-check mr-1"></i> Ödemeyi Onayla</button><button type="button" onclick="adminMembershipAction(${Number(row.id)},'reject')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-xmark mr-1"></i> Reddet</button></div>` : '';
+          return `<div class="border border-slate-200 rounded-xl p-4 space-y-3"><div class="flex flex-wrap justify-between gap-2"><b class="text-slate-900">${escapeHtml(plan.label)}</b>${statusLabel}</div><div class="grid sm:grid-cols-2 gap-2 text-sm text-slate-700"><div><b>Talep No:</b> #${Number(row.id)}</div><div><b>Üye ID:</b> ${escapeHtml(String(row.user_id || '').slice(0,8))}…</div><div><b>Gönderen:</b> ${escapeHtml(row.sender_name || '-')}</div><div><b>Telefon:</b> ${escapeHtml(row.sender_phone || '-')}</div><div><b>Tutar:</b> ${Number(row.amount || 0).toLocaleString('tr-TR')} TL</div><div><b>Talep tarihi:</b> ${escapeHtml(created)}</div>${row.membership_id ? `<div><b>Üyelik kaydı:</b> #${Number(row.membership_id)}</div>` : ''}</div>${buttons}</div>`;
+        }).join('');
+      } catch (error) {
+        console.error('Üyelik ödeme talepleri yüklenemedi:', error);
+        list.innerHTML = `<p class="text-red-600 p-4">Üyelik talepleri yüklenemedi: ${escapeHtml(error.message || 'Bilinmeyen hata')}</p>`;
+      }
+    }
+
+    async function adminMembershipAction(paymentId, action) {
+      const promptText = action === 'approve' ? 'Banka hesabınıza ödemenin ulaştığını doğruladınız mı? Onaylayınca üyelik süresi başlatılacak.' : 'Bu üyelik ödeme talebini reddetmek istiyor musunuz?';
+      if (!confirm(promptText)) return;
+      try {
+        const { data, error } = await supabaseClient.rpc('admin_membership_action', { p_payment_id: paymentId, p_action: action });
+        if (error) throw error;
+        alert(action === 'approve' ? 'Üyelik ödemesi onaylandı. Üyelik süresi başlatıldı.' : 'Üyelik ödeme talebi reddedildi.');
+        await loadAdminMembershipPayments();
+      } catch (error) {
+        console.error('Üyelik onay işlemi başarısız:', error);
+        alert('İşlem gerçekleştirilemedi: ' + (error.message || 'Bilinmeyen hata'));
+      }
+    }
     </script>
 
     <!-- ============================================================
