@@ -4087,13 +4087,22 @@
 async function refreshAdminButton() {
     const container = document.getElementById('authNavContainer');
     if (!container) return;
+
+    // Önce varsa eski yönetim butonunu kaldır.
     const existing = document.getElementById('adminPanelButton');
     if (existing) existing.remove();
+
     if (!currentUser || !supabaseClient) return;
 
     try {
         const { data, error } = await supabaseClient.rpc('admin_is_authorized');
         if (error || data !== true) return;
+
+        // renderAuthUI ve DOMContentLoaded aynı anda çağırabilir.
+        // RPC yanıtları geldikten sonra tekrar kontrol ederek çift butonu önle.
+        if (!currentUser || !supabaseClient) return;
+        if (document.getElementById('adminPanelButton')) return;
+
         const button = document.createElement('button');
         button.id = 'adminPanelButton';
         button.type = 'button';
