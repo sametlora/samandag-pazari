@@ -1358,22 +1358,33 @@
         }
 
         function showAuthPanel(panel) {
+            // Panel adlarını tek biçime getir; giriş/kayıt sekmeleri görünür kalsın.
+            const normalizedPanel = {
+                login: 'loginForm',
+                register: 'registerForm'
+            }[panel] || panel;
+
             ['loginForm', 'registerForm', 'forgotPasswordForm', 'newPasswordForm'].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', id !== panel);
+                if (el) el.classList.toggle('hidden', id !== normalizedPanel);
             });
+
             const loginTab = document.getElementById('tabLoginBtn');
             const registerTab = document.getElementById('tabRegisterBtn');
-            const tabs = panel === 'login' || panel === 'register';
-            loginTab.classList.toggle('hidden', !tabs);
-            registerTab.classList.toggle('hidden', !tabs);
-            if (tabs) {
-                loginTab.className = panel === 'login'
-                    ? 'flex-1 pb-2 border-b-2 border-amber-400 text-slate-900 font-bold'
-                    : 'flex-1 pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 font-bold';
-                registerTab.className = panel === 'register'
-                    ? 'flex-1 pb-2 border-b-2 border-amber-400 text-slate-900 font-bold'
-                    : 'flex-1 pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 font-bold';
+            const tabs = normalizedPanel === 'loginForm' || normalizedPanel === 'registerForm';
+
+            if (loginTab && registerTab) {
+                loginTab.classList.toggle('hidden', !tabs);
+                registerTab.classList.toggle('hidden', !tabs);
+
+                if (tabs) {
+                    loginTab.className = normalizedPanel === 'loginForm'
+                        ? 'flex-1 pb-2 border-b-2 border-amber-400 text-slate-900 font-bold'
+                        : 'flex-1 pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 font-bold';
+                    registerTab.className = normalizedPanel === 'registerForm'
+                        ? 'flex-1 pb-2 border-b-2 border-amber-400 text-slate-900 font-bold'
+                        : 'flex-1 pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 font-bold';
+                }
             }
         }
 
