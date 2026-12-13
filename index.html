@@ -22,8 +22,8 @@
                 extend: {
                     colors: {
                         shb: {
-                            yellow: '#ffe600',
-                            yellowHover: '#e5ce00',
+                            yellow: '#eab54b',
+                            yellowHover: '#d5a13b',
                             navy: '#0b1220',
                             navyLight: '#1e293b',
                             cardBorder: '#e2e8f0',
@@ -52,14 +52,14 @@
         }
 
         .shb-yellow-btn {
-            background-color: #ffe600;
+            background-color: #eab54b;
             color: #0b1220;
             font-weight: 700;
             transition: all 0.2s ease;
         }
         .shb-yellow-btn:hover {
-            background-color: #e5ce00;
-            transform: translateY(-1px);
+            background-color: #d5a13b;
+
         }
 
         .badge-param-guvende {
@@ -130,7 +130,7 @@
     <!-- 1. HEADER & UST NAVIGASYON -->
     <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800 shadow-md">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16 gap-2 sm:gap-4">
+            <div class="flex flex-wrap items-center justify-between min-h-16 py-2 gap-2 sm:gap-4">
                 
                 <!-- Logo & Slogan -->
                 <div class="flex items-center space-x-3 cursor-pointer shrink-0" role="button" tabindex="0" aria-label="Ana sayfayı yenile" onclick="window.location.reload()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.reload();}">
@@ -147,7 +147,7 @@
                 </div>
 
                 <!-- Sağ Butonlar (Auth, İlan Ver, Favoriler) -->
-                <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+                <div class="flex flex-wrap items-center justify-end gap-2 min-w-0 ml-auto">
                     <button onclick="requireAuthAction(() => openPostFormModal())" class="shb-yellow-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm flex items-center space-x-1.5 shadow">
                         <i class="fa-solid fa-plus font-bold"></i>
                         <span>Ücretsiz İlan Ver</span>
@@ -1310,7 +1310,7 @@
             const container = document.getElementById('authNavContainer');
             if (currentUser) {
                 container.innerHTML = `
-                    <div class="flex items-center justify-end gap-2 sm:gap-2.5 w-full">
+                    <div class="flex items-center justify-end flex-wrap gap-2 w-full">
                         <button type="button" onclick="openMyListingsPage()" class="bg-slate-900 border border-slate-700 text-amber-400 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 hover:border-amber-400 hover:bg-slate-800 transition shadow-sm min-w-0" title="İlanlarımı görüntüle">
                             <i class="fa-solid fa-user-circle text-sm shrink-0"></i>
                             <span class="max-w-[100px] truncate">${escapeHtml(currentUser.fullName || currentUser.email)}</span>
@@ -1323,7 +1323,7 @@
                             <i class="fa-regular fa-envelope mr-1"></i>Mesajlar
                             <span id="unreadMessageBadge" class="hidden absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 border-2 border-white text-white text-[10px] font-black items-center justify-center shadow-lg" aria-label="Okunmamış mesaj sayısı">0</span>
                         </button>
-                        <button type="button" onclick="handleLogout()" class="ml-auto shrink-0 inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold px-3.5 py-2 rounded-full border border-red-500/70 shadow-md shadow-red-950/20 transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-slate-950 whitespace-nowrap" title="Güvenli çıkış yap">
+                        <button type="button" onclick="handleLogout()" class="shrink-0 inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-700 whitespace-nowrap transition" title="Güvenli çıkış yap">
                             <i class="fa-solid fa-right-from-bracket"></i>
                             <span>Çıkış Yap</span>
                         </button>
@@ -4226,10 +4226,11 @@ async function refreshAdminButton() {
         const button = document.createElement('button');
         button.id = 'adminPanelButton';
         button.type = 'button';
-        button.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3 py-2 rounded-lg';
+        button.className = 'bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/50 text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap';
         button.innerHTML = '<i class="fa-solid fa-shield-halved mr-1"></i> Yönetim';
         button.addEventListener('click', openAdminDopingPanel);
-        container.appendChild(button);
+        const logoutButton = container.querySelector('button[onclick="handleLogout()"]');
+        if (logoutButton) logoutButton.before(button);
     } catch (error) {
         console.error('Yönetici kontrolü yapılamadı:', error);
     }
