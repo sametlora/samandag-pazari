@@ -22,8 +22,8 @@
                 extend: {
                     colors: {
                         shb: {
-                            yellow: '#eab54b',
-                            yellowHover: '#d5a13b',
+                            yellow: '#ffe600',
+                            yellowHover: '#e5ce00',
                             navy: '#0b1220',
                             navyLight: '#1e293b',
                             cardBorder: '#e2e8f0',
@@ -52,14 +52,14 @@
         }
 
         .shb-yellow-btn {
-            background-color: #eab54b;
+            background-color: #ffe600;
             color: #0b1220;
             font-weight: 700;
             transition: all 0.2s ease;
         }
         .shb-yellow-btn:hover {
-            background-color: #d5a13b;
-
+            background-color: #e5ce00;
+            transform: translateY(-1px);
         }
 
         .badge-param-guvende {
@@ -130,7 +130,7 @@
     <!-- 1. HEADER & UST NAVIGASYON -->
     <header class="bg-slate-950 text-white sticky top-0 z-40 border-b border-slate-800 shadow-md">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-            <div class="flex flex-wrap items-center justify-between min-h-16 py-2 gap-2 sm:gap-4">
+            <div class="flex items-center justify-between h-16 gap-2 sm:gap-4">
                 
                 <!-- Logo & Slogan -->
                 <div class="flex items-center space-x-3 cursor-pointer shrink-0" role="button" tabindex="0" aria-label="Ana sayfayı yenile" onclick="window.location.reload()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.reload();}">
@@ -147,7 +147,7 @@
                 </div>
 
                 <!-- Sağ Butonlar (Auth, İlan Ver, Favoriler) -->
-                <div class="flex flex-wrap items-center justify-end gap-2 min-w-0 ml-auto">
+                <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
                     <button onclick="requireAuthAction(() => openPostFormModal())" class="shb-yellow-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm flex items-center space-x-1.5 shadow">
                         <i class="fa-solid fa-plus font-bold"></i>
                         <span>Ücretsiz İlan Ver</span>
@@ -811,7 +811,7 @@
                 <div class="flex justify-end space-x-3 pt-3 border-t border-slate-100">
                     <button type="button" onclick="closePostFormModal()" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100">İptal</button>
                     <button type="submit" class="shb-yellow-btn px-6 py-2 rounded-lg text-xs font-bold shadow">
-                        <span id="postSubmitBtnText">İlanı Yayınla</span>
+                        <span id="postSubmitBtnText">İlanı Onaya Gönder</span>
                     </button>
                 </div>
             </form>
@@ -1268,7 +1268,7 @@
             initAuth();
             loadMemberFavorites();
             loadListingNotifications();
-            loadSavedUserListings();
+            // Yalnızca sunucudaki ilanlar kullanılır.
             loadSupabaseListings();
             populatePostCategories();
             renderCategoryTree();
@@ -1310,7 +1310,7 @@
             const container = document.getElementById('authNavContainer');
             if (currentUser) {
                 container.innerHTML = `
-                    <div class="flex items-center justify-end flex-wrap gap-2 w-full">
+                    <div class="flex items-center justify-end gap-2 sm:gap-2.5 w-full">
                         <button type="button" onclick="openMyListingsPage()" class="bg-slate-900 border border-slate-700 text-amber-400 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 hover:border-amber-400 hover:bg-slate-800 transition shadow-sm min-w-0" title="İlanlarımı görüntüle">
                             <i class="fa-solid fa-user-circle text-sm shrink-0"></i>
                             <span class="max-w-[100px] truncate">${escapeHtml(currentUser.fullName || currentUser.email)}</span>
@@ -1323,7 +1323,7 @@
                             <i class="fa-regular fa-envelope mr-1"></i>Mesajlar
                             <span id="unreadMessageBadge" class="hidden absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 border-2 border-white text-white text-[10px] font-black items-center justify-center shadow-lg" aria-label="Okunmamış mesaj sayısı">0</span>
                         </button>
-                        <button type="button" onclick="handleLogout()" class="shrink-0 inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-700 whitespace-nowrap transition" title="Güvenli çıkış yap">
+                        <button type="button" onclick="handleLogout()" class="ml-auto shrink-0 inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold px-3.5 py-2 rounded-full border border-red-500/70 shadow-md shadow-red-950/20 transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-slate-950 whitespace-nowrap" title="Güvenli çıkış yap">
                             <i class="fa-solid fa-right-from-bracket"></i>
                             <span>Çıkış Yap</span>
                         </button>
@@ -1341,13 +1341,13 @@
             if (typeof refreshAdminButton === 'function') refreshAdminButton();
         }
 
-        function requireAuthAction(actionCallback) {
+        async function requireAuthAction(actionCallback) {
             if (!currentUser) {
                 alert('Bu işlemi gerçekleştirmek için lütfen giriş yapın.');
                 openAuthModal();
                 return;
             }
-            actionCallback();
+            if (await checkMemberApproval()) actionCallback();
         }
 
         function openAuthModal() {
@@ -1747,6 +1747,7 @@
 
             let filtered = listingsState.filter(item => {
                 // Arşivlenen veya silinen ilanlar genel vitrine hiçbir koşulda çıkmaz.
+                if (!item._supabase || item.durum !== 'yayinda' || item.onay_durumu !== 'onaylandi') return false;
                 const publicationStatus = String(item?.durum || '').toLocaleLowerCase('tr-TR').trim();
                 const hiddenStatuses = ['pasif', 'silindi', 'silinmiş', 'yayından kaldırıldı', 'yayindan kaldirildi', 'arsiv', 'arşiv'];
                 if (hiddenStatuses.some(value => publicationStatus === value || publicationStatus.includes(value))) return false;
@@ -2234,7 +2235,7 @@
         async function loadSupabaseListings() {
             if (!supabaseClient) return;
             // Bilgisayarda yalnızca tarayıcıya kaydedilmiş, bu üyeye ait eski ilanları ortak DB'ye taşı.
-            await migrateThisUserLocalListings();
+            // Eski yerel ilanlar otomatik olarak yeniden yüklenmez.
             // Tek sorguda 500 ilan sınırına takılmamak için Supabase'den sayfalı yükle.
             const pageSize = 500;
             let data = [];
@@ -2273,7 +2274,7 @@
             });
             const remoteIds = new Set(remoteItems.map(x => String(x.id)));
             listingsState = listingsState.filter(x => !x._supabase && !remoteIds.has(String(x.id)));
-            listingsState = [...remoteItems, ...listingsState];
+            listingsState = remoteItems;
             applyFilters();
         }
 
@@ -2343,7 +2344,7 @@
                 document.getElementById('postAcil').checked = !!editItem.is_acil;
             } else {
                 document.getElementById('postFormTitle').innerText = 'Ücretsiz İlan Oluştur';
-                document.getElementById('postSubmitBtnText').innerText = 'İlanı Yayınla';
+                document.getElementById('postSubmitBtnText').innerText = 'İlanı Onaya Gönder';
                 form.reset();
                 document.getElementById('editPostId').value = '';
                 if (currentUser) document.getElementById('postSeller').value = currentUser.fullName || '';
@@ -3347,6 +3348,7 @@
             };
 
             if (!currentUser) { alert('İlan vermek veya düzenlemek için giriş yapmalısınız.'); openAuthModal(); return; }
+            if (!await checkMemberApproval()) return;
             if (!editId && typeof ensureMembershipCanPost === 'function') {
                 const membershipAllowed = await ensureMembershipCanPost();
                 if (!membershipAllowed) return;
@@ -3377,7 +3379,8 @@
                     if (error) { alert('İlan yayınlanamadı: ' + error.message); return; }
                     const newId = data;
                     listingsState.unshift({ id: newId, user_id: currentUser.id, _supabase: true, ...listingData, date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), is_vip: false });
-                    alert('İlanınız Supabase veritabanına kaydedildi ve yayınlandı.');
+                    await loadSupabaseListings();
+                    alert('İlanınız yönetici onayına gönderildi.');
                 } else {
                     const newListing = { id: Date.now(), user_id: currentUser.id, ...listingData, date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), is_vip: false };
                     listingsState.unshift(newListing);
@@ -4226,11 +4229,10 @@ async function refreshAdminButton() {
         const button = document.createElement('button');
         button.id = 'adminPanelButton';
         button.type = 'button';
-        button.className = 'bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/50 text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap';
+        button.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3 py-2 rounded-lg';
         button.innerHTML = '<i class="fa-solid fa-shield-halved mr-1"></i> Yönetim';
-        button.addEventListener('click', openAdminDopingPanel);
-        const logoutButton = container.querySelector('button[onclick="handleLogout()"]');
-        if (logoutButton) logoutButton.before(button);
+        button.addEventListener('click', openApprovalDashboard);
+        container.appendChild(button);
     } catch (error) {
         console.error('Yönetici kontrolü yapılamadı:', error);
     }
@@ -4580,7 +4582,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const { count, error: listingError } = await supabaseClient.from('ilantable')
           .select('id', { count: 'exact', head: true }).eq('user_id', currentUser.id);
         if (listingError) throw listingError;
-        if (!count) return true; // İlk ilan ücretsiz denemeyi başlatır.
+        const {data: trials,error: trialError} = await supabaseClient.from('memberships').select('id').eq('user_id',currentUser.id).eq('plan_id','trial').limit(1);
+        if (trialError) throw trialError;
+        if (!trials.length) return true; // İlk yayın onayında deneme başlar.
         alert('Üyelik süreniz dolmuş. Yeni ilan yayınlamak için 1 aylık (99 TL) veya 3 aylık (249 TL) üyelik satın almanız gerekiyor.');
         openMemberSubscriptionModal();
         return false;
@@ -4706,6 +4710,56 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     })();
     </script>
+
+
+<div id="approvalDashboard" class="hidden fixed inset-0 z-[120] bg-slate-950/80 p-4 overflow-y-auto">
+<div class="max-w-4xl mx-auto bg-white rounded-xl p-5 space-y-4">
+<div class="flex justify-between"><h2 class="font-black text-xl">Yönetim Paneli</h2><button onclick="closeApprovalDashboard()">Kapat ✕</button></div>
+<div class="flex flex-wrap gap-2">
+<button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('members')">Üye Onayları</button>
+<button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('listings')">İlan Onayları</button>
+<button class="shb-yellow-btn p-2 rounded" onclick="closeApprovalDashboard();openAdminMembershipPanel()">Üyelik Ödemeleri</button>
+<button class="shb-yellow-btn p-2 rounded" onclick="closeApprovalDashboard();openAdminDopingPanel()">Doping Ödemeleri</button>
+</div><div id="approvalRows" class="space-y-3"></div></div></div>
+<script>
+async function checkMemberApproval(){
+ if(!currentUser || !supabaseClient){alert('Lütfen giriş yapın.');return false;}
+ const {data,error}=await supabaseClient.rpc('member_is_approved');
+ if(error || data!==true){alert(error?'Üye onayı kontrol edilemedi.':'Hesabınız yönetici onayı bekliyor veya aktif değil.');return false;}
+ return true;
+}
+function closeApprovalDashboard(){document.getElementById('approvalDashboard').classList.add('hidden');document.getElementById('approvalRows').replaceChildren();}
+async function openApprovalDashboard(){
+ if(!currentUser || !supabaseClient)return;
+ const {data,error}=await supabaseClient.rpc('admin_is_authorized');
+ if(error || data!==true){alert('Yönetici yetkisi doğrulanamadı.');return;}
+ document.getElementById('approvalDashboard').classList.remove('hidden');
+ await loadApprovalRows('members');
+}
+async function loadApprovalRows(kind){
+ const host=document.getElementById('approvalRows');
+ host.textContent='Yükleniyor…';
+ const member=kind==='members';
+ const {data,error}=await supabaseClient.rpc(member?'admin_list_members':'admin_list_listings');
+ if(error){host.textContent=error.message;return;}
+ host.replaceChildren();
+ if(!data?.length){host.textContent='Kayıt bulunamadı.';return;}
+ for(const r of data){
+ const card=document.createElement('div');card.className='border rounded-xl p-3 space-y-2';
+ const fields=member?{ 'Ad soyad':r.full_name,'E-posta':r.email,'Telefon':r.phone,'Durum':r.status,'E-posta doğrulaması':r.email_verified?'Evet':'Hayır','Kayıt tarihi':r.registered_at,'İlan sayısı':r.listing_count }:{'İlan':r.baslik,'Üye':r.full_name,'E-posta':r.email,'Telefon':r.telefon,'Fiyat':r.fiyat,'Kategori':r.kategori,'Açıklama':r.aciklama,'Yayın durumu':r.durum,'Onay durumu':r.onay_durumu};
+ for(const [k,v] of Object.entries(fields)){const line=document.createElement('div');line.className='text-sm whitespace-pre-wrap break-words';line.textContent=k+': '+(v??'—');card.append(line);}
+ if(!member){let photos=r.resimurl; if(typeof photos==='string'){try{photos=JSON.parse(photos)}catch{photos=[photos]}} if(Array.isArray(photos)){for(const url of photos.slice(0,8)){if(typeof url==='string'&&/^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(url)){const img=document.createElement('img');img.src=url;img.className='inline-block w-32 h-24 object-contain m-1';img.loading='lazy';card.append(img);}}}}
+ for(const [action,label] of [['approve','Onayla'],['reject','Reddet'],['suspend','Askıya Al']]){
+ const b=document.createElement('button');b.className='border rounded p-2 mr-2 text-sm font-bold';b.textContent=label;
+ b.disabled=member&&action==='approve'&&!r.email_verified;
+ b.onclick=async()=>{if(!confirm(label+' işlemini uygulamak istiyor musunuz?'))return;b.disabled=true;
+ const {error}=await supabaseClient.rpc(member?'admin_member_action':'admin_listing_action',member?{p_user_id:r.user_id,p_action:action}:{p_listing_id:r.listing_id,p_action:action});
+ if(error){alert(error.message);b.disabled=false;return;}await loadApprovalRows(kind);await loadSupabaseListings();};
+ card.append(b);}
+ host.append(card);
+ }
+}
+</script>
 
 </body>
 </html>
