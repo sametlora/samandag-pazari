@@ -1644,7 +1644,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             applyFilters();
             // Vasıta > Otomobil seçildiğinde doğrudan otomobil filtre ekranını göster.
             // Marka/model filtreleri applyFilters() içinde görünür hale getirilir.
-            if (catId === 'Otomobil') {
+            if (false) {
                 requestAnimationFrame(() => {
                     const automobileFilterPage = document.getElementById('vehicleBrandFilterBox');
                     if (automobileFilterPage) {
@@ -1746,8 +1746,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const paramGuvende = document.getElementById('filterParamGuvende').checked;
             const acil = document.getElementById('filterAcil').checked;
             const sortBy = document.getElementById('sortBy').value;
-            const selectedVehicleBrand = selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleBrand')?.value || '') : '';
-            const selectedVehicleModel = selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleModel')?.value || '') : '';
+            const selectedVehicleBrand = false && selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleBrand')?.value || '') : '';
+            const selectedVehicleModel = false && selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleModel')?.value || '') : '';
             const selectedCity = document.getElementById('filterCity')?.value || '';
             updateVehicleBrandFilter();
             updateVehicleModelFilter();
@@ -1779,7 +1779,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 const matchVehicleBrand = !selectedVehicleBrand || getVehicleBrandForListing(item) === selectedVehicleBrand;
                 const matchVehicleModel = !selectedVehicleModel || normalizeSearchText(vehicleInfo.model) === normalizeSearchText(selectedVehicleModel);
 
-                return matchCategory && matchSearch && matchLocation && matchCity && matchPrice && matchCondition && matchMy && matchParam && matchAcil && matchVehicleBrand && matchVehicleModel;
+                return (!window.spVehicleMatch || window.spVehicleMatch(item)) && matchCategory && matchSearch && matchLocation && matchCity && matchPrice && matchCondition && matchMy && matchParam && matchAcil && matchVehicleBrand && matchVehicleModel;
             });
 
             if (searchQuery && sortBy !== 'priceAsc' && sortBy !== 'priceDesc') {
@@ -4805,6 +4805,62 @@ function spAuthDialog(message, confirmation = false) {
         (confirmation ? no : yes).focus();
     });
 }
+</script>
+
+
+<script>
+// Samandağ Pazarı: tek aşamalı araç arama paneli
+(() => {
+const extra = {
+'Minivan & Panelvan':{'Fiat':['Doblo','Fiorino','Ducato'],'Ford':['Transit','Tourneo Courier','Tourneo Connect','Custom'],'Renault':['Kangoo','Trafic','Master'],'Volkswagen':['Caddy','Transporter','Crafter'],'Peugeot':['Partner','Rifter','Expert','Boxer'],'Citroen':['Berlingo','Jumpy','Jumper'],'Mercedes-Benz':['Vito','Sprinter','Citan'],'Opel':['Combo','Vivaro','Movano'],'Toyota':['Proace','Proace City']},
+'Ticari Araçlar':{'Mercedes-Benz':['Actros','Atego','Axor','Sprinter'],'Ford':['Cargo','F-Max','Transit'],'MAN':['TGX','TGS','TGM','TGL'],'DAF':['XF','CF','LF'],'Scania':['R Serisi','S Serisi','G Serisi','P Serisi'],'Volvo':['FH','FM','FMX','FL'],'Iveco':['Daily','Eurocargo','S-Way'],'Isuzu':['NPR','NQR','Novo'],'Otokar':['Sultan','Kent'],'Temsa':['Prestij','Safir','Maraton'],'BMC':['Pro','Tuğra','Neocity']},
+'Deniz Araçları':{'Beneteau':['Antares','Oceanis','Flyer'],'Jeanneau':['Merry Fisher','Cap Camarat','Sun Odyssey'],'Bavaria':['Cruiser','Virtess'],'Sea Ray':['SPX','SLX','Sundancer'],'Bayliner':['Element','VR5','VR6'],'Yamaha':['WaveRunner'],'Sea-Doo':['Spark','GTI','RXT'],'Quicksilver':['Activ 505','Activ 605','Activ 675'],'Zodiac':['Open','Pro']},
+'Karavan':{'Adria':['Altea','Adora','Matrix','Twin'],'Hobby':['De Luxe','Excellent','Prestige'],'Knaus':['Sport','Südwind','BoxStar'],'Fendt':['Bianco','Saphir'],'Hymer':['B-Class','Exsis'],'Dethleffs':['Camper','Nomad','Globebus'],'Fiat':['Ducato'],'Ford':['Transit'],'Mercedes-Benz':['Sprinter']},
+'Hava Araçları':{'Cessna':['152','172','182','206'],'Piper':['PA-28','PA-34','PA-46'],'Diamond':['DA20','DA40','DA42'],'Cirrus':['SR20','SR22'],'Robinson':['R22','R44','R66'],'Airbus':['H125','H130','H135'],'Bell':['206','407','429'],'Tecnam':['P92','P2002','P2006T']},
+'ATV':{'CFMoto':['CFORCE 450','CFORCE 520','CFORCE 625','CFORCE 1000'],'Polaris':['Sportsman','Scrambler'],'Can-Am':['Outlander','Renegade'],'Yamaha':['Grizzly','Kodiak','Raptor'],'Honda':['TRX','FourTrax'],'Suzuki':['KingQuad'],'Kawasaki':['Brute Force'],'Kymco':['MXU'],'Segway':['Snarler']},
+'UTV':{'CFMoto':['UFORCE','ZFORCE'],'Polaris':['Ranger','RZR','General'],'Can-Am':['Maverick','Defender','Commander'],'Yamaha':['Viking','Wolverine','YXZ1000R'],'Honda':['Pioneer','Talon'],'Kawasaki':['Mule','Teryx'],'Segway':['Fugleman','Villain']}
+};
+const cats=categoriesData.find(c=>c.id==='Vasıta').children;
+const autoLike=['Otomobil','Kiralık Araçlar','Hasarlı Araçlar','Klasik Araçlar','Engelli Plakalı Araçlar'];
+for(const cat of cats){if(cat==='Otomobil'||SPECIAL_FIELD_DEFS[cat])continue;
+ const catalog=extra[cat]||VEHICLE_MODEL_CATALOG;
+ SPECIAL_VEHICLE_MODELS[cat]=catalog;SPECIAL_VEHICLE_BRANDS[cat]=Object.keys(catalog).sort((a,b)=>a.localeCompare(b,'tr'));
+ SPECIAL_VEHICLE_PACKAGES[cat]=['Standart'];
+ const land=!['Deniz Araçları','Hava Araçları'].includes(cat);
+ SPECIAL_FIELD_DEFS[cat]=[['brand','Marka','select'],['model','Model','select'],['year','Model Yılı','year'],['package','Paket / Donanım','select'],['engine','Motor / Versiyon','select'],['hp','Motor Gücü (HP)','number'],['fuel','Yakıt','select'],...(land?[['transmission','Vites','select'],['km','Kilometre','number']]:[])];
+}
+let category='', selections=[];
+const labels={brand:'Marka',model:'Model',engine:'Motor / Versiyon',package:'Paket / Donanım',year:'Yıl',fuel:'Yakıt',transmission:'Vites',body:'Kasa / Araç tipi',drive:'Çekiş',cc:'Motor hacmi',hp:'Motor gücü',km:'Kilometre',battery:'Batarya',range:'Menzil',charging:'Şarj'};
+const stages=()=>category==='Otomobil'?['brand','model','engine','package','year','fuel','transmission','body','cc','hp','km']:['brand','model','engine','package',...(SPECIAL_FIELD_DEFS[category]||[]).map(x=>x[0]).filter(k=>!['brand','model','engine','package'].includes(k))];
+const norm=v=>normalizeSearchText(String(v||''));
+const value=(item,k)=>{const info=getVehicleInfo(item.description);return k==='brand'?(info.brand||getVehicleBrandForListing(item)):info[k]||'';};
+const match=(item,keys=selections)=>keys.every(([k,v])=>!v||norm(value(item,k))===norm(v));
+const catalog=()=>autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});
+function options(k){const brand=selections.find(x=>x[0]==='brand')?.[1],model=selections.find(x=>x[0]==='model')?.[1];const c=catalog();let list=[];
+if(k==='brand')list=category==='Otomobil'?VEHICLE_BRANDS:Object.keys(c);
+if(k==='model')list=brand?(c[brand]||[]):Object.values(c).flat();
+if(k==='engine'&&brand&&model){const spec=autoLike.includes(category)?VEHICLE_MODEL_ESTIMATES[norm(brand)+'|'+norm(model)]:SPECIAL_VEHICLE_ESTIMATES[category]?.[norm(brand)+'|'+norm(model)];if(spec?.engine)list=[spec.engine];if(brand==='BMW'&&model==='5 Serisi')list=['520i','520d','530i','530d'];}
+if(k==='package'&&brand&&model)list=autoLike.includes(category)?(VEHICLE_PACKAGE_SUGGESTIONS[brand]||[]):(SPECIAL_VEHICLE_PACKAGES[category]||[]);
+if(k==='year')list=Array.from({length:58},(_,i)=>String(2027-i));
+if(['fuel','transmission','body','drive','charging'].includes(k))list=category==='Otomobil'?({fuel:['Benzin','Dizel','LPG','Benzin & LPG','Hibrit','Plug-in Hibrit','Elektrik'],transmission:['Manuel','Otomatik','Yarı Otomatik','CVT','Çift Kavramalı'],body:['Sedan','Hatchback','Station Wagon','Coupe','Cabrio','SUV','Pickup','Roadster','Fastback','MPV']}[k]||[]):extraVehicleFieldOptions(category,k);
+const actual=listingsState.filter(i=>(i.category===category||(category==='Otomobil'&&isAutomobileListing(i)))&&i.durum==='yayinda'&&i.onay_durumu==='onaylandi'&&match(i)).map(i=>value(i,k));
+return [...new Set([...list,...actual].filter(Boolean))].sort((a,b)=>k==='year'?Number(b)-Number(a):String(a).localeCompare(String(b),'tr',{numeric:true}));}
+const oldRender=renderCategoryTree;
+function draw(){const host=document.getElementById('categoryTreeContainer');if(!cats.includes(selectedCategory)){oldRender();return;}host.replaceChildren();const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
+const btn=(text,fn)=>{const b=make('button',text,'w-full text-left px-3 py-2 rounded-lg hover:bg-amber-50 text-slate-800 border-b border-slate-100');b.type='button';b.onclick=fn;return b;};
+host.append(btn('‹ Geri',()=>{if(selections.length){selections.pop();draw();applyFilters();}else{selectCategory('Vasıta');document.getElementById('children-Vas-ta')?.classList.remove('hidden');}}));
+host.append(make('div',[category,...selections.map(x=>x[1]||'Hepsi')].join(' › '),'text-[10px] text-amber-800 break-words p-2'));
+const k=stages()[selections.length];if(!k){host.append(make('div','Filtreler tamamlandı','font-bold p-2'));return;}
+host.append(make('div',labels[k]+' seçiniz','font-bold p-2 bg-slate-950 text-amber-300 rounded-lg'));
+const choose=v=>{selections.push([k,v]);draw();applyFilters();};host.append(btn('Hepsi',()=>choose('')));
+const opts=options(k);const search=make('input','','w-full border rounded-lg p-2 my-1');search.placeholder='Listede ara';host.append(search);const list=make('div','','max-h-80 overflow-y-auto');host.append(list);const fill=()=>{list.replaceChildren();opts.filter(v=>norm(v).includes(norm(search.value))).forEach(v=>list.append(btn(v+' ›',()=>choose(v))));};search.oninput=fill;fill();}
+renderCategoryTree=draw;
+const oldSelect=selectCategory;selectCategory=function(cat){category=cat;selections=[];oldSelect(cat);};
+const oldReset=resetAllFilters;resetAllFilters=function(){category='';selections=[];oldReset();};
+window.spVehicleMatch=item=>!cats.includes(selectedCategory)||match(item);
+// Mevcut filtre kutularını kaldırmadan gizle; eski işlevlerle uyumluluk korunur.
+const style=document.createElement('style');style.textContent='#vehicleBrandFilterBox,#vehicleModelFilterBox{display:none!important}';document.head.append(style);
+})();
 </script>
 
 </body>
