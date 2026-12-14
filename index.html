@@ -4232,7 +4232,9 @@ async function refreshAdminButton() {
         button.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3 py-2 rounded-lg';
         button.innerHTML = '<i class="fa-solid fa-shield-halved mr-1"></i> Yönetim';
         button.addEventListener('click', openApprovalDashboard);
-        container.appendChild(button);
+        const logoutButton = container.querySelector('button[onclick="handleLogout()"]');
+        if (!logoutButton) return;
+        logoutButton.parentElement.insertBefore(button, logoutButton);
     } catch (error) {
         console.error('Yönetici kontrolü yapılamadı:', error);
     }
