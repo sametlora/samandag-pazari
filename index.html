@@ -4756,12 +4756,14 @@ async function loadApprovalRows(kind){
  if(!data?.length){host.textContent='Kayıt bulunamadı.';return;}
  for(const r of data){
  const card=document.createElement('div');card.className='border rounded-xl p-3 space-y-2';
- const fields=member?{ 'Ad soyad':r.full_name,'E-posta':r.email,'Telefon':r.phone,'Durum':r.status,'E-posta doğrulaması':r.email_verified?'Evet':'Hayır','Kayıt tarihi':r.registered_at,'İlan sayısı':r.listing_count }:{'İlan':r.baslik,'Üye':r.full_name,'E-posta':r.email,'Telefon':r.telefon,'Fiyat':r.fiyat,'Kategori':r.kategori,'Açıklama':r.aciklama,'Yayın durumu':r.durum,'Onay durumu':r.onay_durumu};
+ const fields=member?{ 'Ad soyad':r.full_name,'E-posta':r.email,'Telefon':r.phone,'Durum':({pending:'Onay bekliyor',approved:'✓ Onaylı Üye',rejected:'Reddedildi',suspended:'Askıda'}[r.status]||r.status),'E-posta doğrulaması':r.email_verified?'Evet':'Hayır','Kayıt tarihi':r.registered_at,'İlan sayısı':r.listing_count }:{'İlan':r.baslik,'Üye':r.full_name,'E-posta':r.email,'Telefon':r.telefon,'Fiyat':r.fiyat,'Kategori':r.kategori,'Açıklama':r.aciklama,'Yayın durumu':r.durum,'Onay durumu':r.onay_durumu};
  for(const [k,v] of Object.entries(fields)){const line=document.createElement('div');line.className='text-sm whitespace-pre-wrap break-words';line.textContent=k+': '+(v??'—');card.append(line);}
  if(!member){let photos=r.resimurl; if(typeof photos==='string'){try{photos=JSON.parse(photos)}catch{photos=[photos]}} if(Array.isArray(photos)){for(const url of photos.slice(0,8)){if(typeof url==='string'&&/^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(url)){const img=document.createElement('img');img.src=url;img.className='inline-block w-32 h-24 object-contain m-1';img.loading='lazy';card.append(img);}}}}
- for(const [action,label] of [['approve','Onayla'],['reject','Reddet'],['suspend','Askıya Al']]){
+ for(const [action,label] of [...[['approve','Onayla'],['reject','Reddet'],['suspend','Askıya Al']],...(member&&['approved','rejected','suspended'].includes(r.status)?[['reset','Geri Al']]:[])]){
  const b=document.createElement('button');b.className='border rounded p-2 mr-2 text-sm font-bold';b.textContent=label;
- b.disabled=member&&action==='approve'&&!r.email_verified;
+ const selected=member&&({approve:'approved',reject:'rejected',suspend:'suspended'}[action]===r.status);
+ if(selected){b.textContent=({approve:'✓ Onaylandı',reject:'✓ Reddedildi',suspend:'✓ Askıda'}[action]);b.style.background=({approve:'#15803d',reject:'#dc2626',suspend:'#b45309'}[action]);b.style.color='#fff';}
+ b.disabled=selected||(member&&action==='approve'&&!r.email_verified);
  b.onclick=async()=>{if(!confirm(label+' işlemini uygulamak istiyor musunuz?'))return;b.disabled=true;
  const {error}=await supabaseClient.rpc(member?'admin_member_action':'admin_listing_action',member?{p_user_id:r.user_id,p_action:action}:{p_listing_id:r.listing_id,p_action:action});
  if(error){alert(error.message);b.disabled=false;return;}await loadApprovalRows(kind);await loadSupabaseListings();};
