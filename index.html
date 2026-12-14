@@ -1476,9 +1476,9 @@
                 updateUnreadMessageBadge();
                 closeAuthModal();
                 applyFilters();
-                alert('Giriş başarılı.');
+                await spAuthDialog('Giriş yapıldı.');
             } catch (error) {
-                alert('Giriş yapılamadı: ' + (error.message || 'Bilinmeyen hata'));
+                await spAuthDialog('Giriş yapılamadı: ' + (error.message || 'Bilinmeyen hata'));
             } finally {
                 submit.disabled = false;
                 submit.textContent = oldText;
@@ -1535,6 +1535,7 @@
         }
 
         async function handleLogout() {
+            if (!await spAuthDialog('Çıkış yapmak istediğinizden emin misiniz?', true)) return;
             try {
                 if (supabaseClient) {
                     const { error } = await supabaseClient.auth.signOut();
@@ -1547,9 +1548,8 @@
                 renderAuthUI();
                 updateUnreadMessageBadge();
                 applyFilters();
-                alert('Çıkış yapıldı.');
             } catch (error) {
-                alert('Çıkış yapılamadı: ' + error.message);
+                await spAuthDialog('Çıkış yapılamadı: ' + error.message);
             }
         }
 
@@ -4758,6 +4758,42 @@ async function loadApprovalRows(kind){
  card.append(b);}
  host.append(card);
  }
+}
+</script>
+
+
+<style>
+#spAuthDialog { position:fixed; inset:0; margin:auto; width:min(390px, calc(100% - 32px)); max-width:none; border:1px solid #d4af37; border-radius:16px; padding:24px; background:#0b1220; color:#fff; box-shadow:0 20px 70px #0006; font-family:inherit; }
+#spAuthDialog::backdrop { background:rgba(0,0,0,.55); }
+#spAuthDialog p { text-align:center; font-size:15px; font-weight:600; line-height:1.6; margin:0 0 22px; overflow-wrap:anywhere; }
+#spAuthDialog .sp-actions { display:flex; gap:10px; }
+#spAuthDialog button { flex:1; padding:11px 16px; border-radius:9px; font-size:14px; font-weight:700; cursor:pointer; }
+#spAuthDialog button[value="yes"] { background:#fbbf24; color:#0b1220; }
+#spAuthDialog button[value="no"] { background:#1e293b; color:#fff; border:1px solid #475569; }
+#spAuthDialog button[hidden] { display:none; }
+</style>
+<dialog id="spAuthDialog" aria-labelledby="spAuthDialogText">
+  <p id="spAuthDialogText"></p>
+  <form method="dialog" class="sp-actions">
+    <button type="submit" value="no" id="spAuthNo">Hayır</button>
+    <button type="submit" value="yes" id="spAuthYes">Tamam</button>
+  </form>
+</dialog>
+<script>
+function spAuthDialog(message, confirmation = false) {
+    const dialog = document.getElementById('spAuthDialog');
+    if (dialog.open) return Promise.resolve(false);
+    document.getElementById('spAuthDialogText').textContent = message;
+    const no = document.getElementById('spAuthNo');
+    const yes = document.getElementById('spAuthYes');
+    no.hidden = !confirmation;
+    yes.textContent = confirmation ? 'Evet' : 'Tamam';
+    dialog.returnValue = 'no';
+    return new Promise(resolve => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), {once:true});
+        dialog.showModal();
+        (confirmation ? no : yes).focus();
+    });
 }
 </script>
 
