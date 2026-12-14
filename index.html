@@ -123,6 +123,13 @@
 .vehicle-damage-select, .vehicle-damage-note { display:none !important; }
 #vehicleDamageSection .grid.grid-cols-1.gap-2, #vehicleDamageSection .grid.grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-3 { display:none !important; }
 </style>
+<style>
+#spHeaderLogout { order: 999; margin-left:auto; flex-shrink:0; }
+#authNavContainer > div { flex-wrap:wrap; justify-content:flex-end; }
+header > div > div:first-child { height:auto; min-height:64px; flex-wrap:wrap; padding-top:8px; padding-bottom:8px; }
+header > div > div:first-child > div:last-child { margin-left:auto; max-width:100%; flex-wrap:wrap; justify-content:flex-end; row-gap:8px; }
+#authNavContainer { min-width:0; max-width:100%; }
+</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
@@ -1323,7 +1330,7 @@
                             <i class="fa-regular fa-envelope mr-1"></i>Mesajlar
                             <span id="unreadMessageBadge" class="hidden absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 border-2 border-white text-white text-[10px] font-black items-center justify-center shadow-lg" aria-label="Okunmamış mesaj sayısı">0</span>
                         </button>
-                        <button type="button" onclick="handleLogout()" class="ml-auto shrink-0 inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold px-3.5 py-2 rounded-full border border-red-500/70 shadow-md shadow-red-950/20 transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-slate-950 whitespace-nowrap" title="Güvenli çıkış yap">
+                        <button type="button" onclick="handleLogout()" id="spHeaderLogout" class="ml-auto shrink-0 inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold px-3.5 py-2 rounded-full border border-red-500/70 shadow-md shadow-red-950/20 transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-slate-950 whitespace-nowrap" title="Güvenli çıkış yap">
                             <i class="fa-solid fa-right-from-bracket"></i>
                             <span>Çıkış Yap</span>
                         </button>
@@ -1542,6 +1549,7 @@
                     if (error) throw error;
                 }
                 currentUser = null;
+                if (typeof closeApprovalDashboard === "function") closeApprovalDashboard();
                 localStorage.removeItem('shb_user');
                 loadMemberFavorites();
                 loadListingNotifications();
@@ -4716,7 +4724,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 <div id="approvalDashboard" class="hidden fixed inset-0 z-[120] bg-slate-950/80 p-4 overflow-y-auto">
 <div class="max-w-4xl mx-auto bg-white rounded-xl p-5 space-y-4">
-<div class="flex justify-between"><h2 class="font-black text-xl">Yönetim Paneli</h2><button onclick="closeApprovalDashboard()">Kapat ✕</button></div>
+<div class="flex flex-wrap items-center gap-3"><h2 class="font-black text-xl mr-auto">Yönetim Paneli</h2><button type="button" onclick="closeApprovalDashboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">Kapat ✕</button><button type="button" onclick="handleLogout()" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-full whitespace-nowrap"><i class="fa-solid fa-right-from-bracket"></i> Çıkış Yap</button></div>
 <div class="flex flex-wrap gap-2">
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('members')">Üye Onayları</button>
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('listings')">İlan Onayları</button>
