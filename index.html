@@ -739,8 +739,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
                     <div class="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
                         <label class="block text-xs font-extrabold text-slate-800 mb-2"><i class="fa-solid fa-camera text-amber-600 mr-1"></i> İlan Fotoğrafları</label>
-                        <p class="text-[11px] text-slate-600 mb-3">Bilgisayarınızdan veya telefonunuzdan fotoğraf seçin. Fotoğrafları yayınlamadan önce önizleyebilir ve silebilirsiniz. En fazla 8 fotoğraf ekleyebilirsiniz.</p>
-                        <input type="file" id="postImageFiles" accept="image/*" multiple onchange="handlePostImageFiles(event)" class="block w-full text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-xs file:font-bold file:text-amber-300 hover:file:bg-slate-800">
+                        <p class="text-[11px] text-slate-600 mb-3">Bilgisayarınızdan veya telefonunuzdan fotoğraf seçin. Fotoğrafları yayınlamadan önce önizleyebilir ve silebilirsiniz. En fazla 25 fotoğraf ekleyebilirsiniz.</p>
+                        <div class="grid grid-cols-2 gap-2 mb-3"><button type="button" id="spDrop" onclick="document.getElementById('postImageFiles').click()" class="border-2 border-dashed border-amber-400 rounded-xl p-4 text-xs font-bold"><i class="fa-solid fa-camera text-2xl block mb-2"></i>Bilgisayardan Fotoğraf Ekle<br>veya sürükle bırak</button><button type="button" onclick="spStartQR()" class="bg-slate-900 text-amber-300 rounded-xl p-4 text-xs font-bold"><i class="fa-solid fa-mobile-screen text-2xl block mb-2"></i>Cep Telefonundan Fotoğraf Ekle</button></div><div id="spQRPanel" class="hidden bg-white rounded-xl p-3 mb-3 text-center"><div id="spQRCanvas" class="flex justify-center"></div><p id="spQRStatus" class="text-xs mt-2"></p></div><input type="file" id="postImageFiles" accept="image/*" multiple onchange="handlePostImageFiles(event)" class="hidden w-full text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-xs file:font-bold file:text-amber-300 hover:file:bg-slate-800">
                         <div id="postImageStatus" class="text-[11px] text-slate-500 mt-2" aria-live="polite">Henüz fotoğraf seçilmedi.</div>
                         <div id="postImagePreview" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3"></div>
                         <details class="mt-3">
@@ -2180,7 +2180,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         }
 
         // --- 6. İLAN EKLEME, FOTOĞRAF EKLEME/SİLME VE GÜNCELLEME ---
-        const MAX_POST_IMAGES = 8;
+        const MAX_POST_IMAGES = 25;
         const DEFAULT_POST_IMAGE = 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80';
 
         let localListingMigrationBusy = false;
@@ -2207,7 +2207,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         p_kategori: String(item.category || 'Diğer'),
                         p_mahalle: String(item.location || 'Samandağ'),
                         p_telefon: String(item.phone || ''),
-                        p_resimurl: Array.isArray(item.images) ? item.images.slice(0, 8) : []
+                        p_resimurl: Array.isArray(item.images) ? item.images.slice(0, 25) : []
                     });
                     if (error) {
                         console.warn('Yerel ilan ortak veritabanına aktarılamadı:', item.title, error.message);
@@ -2262,7 +2262,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     location: row.mahalle || 'Samandağ', condition: 'Belirtilmedi',
                     phone: row.telefon || '', seller: row.user_id === currentUser?.id ? (currentUser.fullName || 'Üyem') : 'Samandağ Pazarı üyesi',
                     date: row.created_at ? new Date(row.created_at).toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' }) : '',
-                    images: images.filter(Boolean).slice(0, 8).length ? images.filter(Boolean).slice(0, 8) : [DEFAULT_POST_IMAGE],
+                    images: images.filter(Boolean).slice(0, 25).length ? images.filter(Boolean).slice(0, 25) : [DEFAULT_POST_IMAGE],
                     description: row.aciklama || '', is_param_guvende: false, is_acil: false, is_vip: !!row.is_vip && (!row.vip_until || new Date(row.vip_until).getTime() > Date.now()), vip_until: row.vip_until || null,
                     _supabase: true, durum: row.durum, onay_durumu: row.onay_durumu
                 };
@@ -2299,6 +2299,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         }
 
         function openPostFormModal(editItem = null) {
+            spStopQR();
             const modal = document.getElementById('postFormModal');
             const form = document.getElementById('newPostForm');
             const fileInput = document.getElementById('postImageFiles');
@@ -2351,6 +2352,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         }
 
         function closePostFormModal() {
+            spStopQR();
             document.getElementById('postFormModal').classList.add('hidden');
         }
 
@@ -2386,12 +2388,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             if (!files.length) return;
             const available = MAX_POST_IMAGES - selectedPostImages.length;
             if (available <= 0) {
-                alert('En fazla 8 fotoğraf ekleyebilirsiniz. Önce bir fotoğraf silin.');
+                alert('En fazla 25 fotoğraf ekleyebilirsiniz. Önce bir fotoğraf silin.');
                 event.target.value = '';
                 return;
             }
             const accepted = files.slice(0, available);
-            if (files.length > available) alert(`En fazla 8 fotoğraf eklenebilir. İlk ${available} fotoğraf işleme alınacak.`);
+            if (files.length > available) alert(`En fazla 25 fotoğraf eklenebilir. İlk ${available} fotoğraf işleme alınacak.`);
             const status = document.getElementById('postImageStatus');
             status.textContent = 'Fotoğraflar hazırlanıyor...';
             event.target.disabled = true;
@@ -2399,8 +2401,11 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             try {
                 for (const file of accepted) {
                     try {
-                        selectedPostImages.push(await compressImageFile(file));
+                        const compressed = await compressImageFile(file);
+                        if (selectedPostImages.length >= MAX_POST_IMAGES) break;
+                        selectedPostImages.push(compressed);
                         added++;
+                        status.textContent = `Fotoğraflar hazırlanıyor... %${Math.round(added / accepted.length * 100)}`;
                     } catch (err) {
                         console.warn(err);
                     }
@@ -2439,7 +2444,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 remove.textContent = 'Sil';
                 remove.setAttribute('aria-label', `Fotoğraf ${index + 1} sil`);
                 remove.addEventListener('click', () => removePostImage(index));
-                card.append(img, number, remove);
+                const cover = document.createElement('button'); cover.type='button'; cover.className='text-xs p-1 w-full'; cover.textContent=index===0?'Kapak fotoğrafı':'Kapak yap'; cover.onclick=()=>{selectedPostImages.unshift(selectedPostImages.splice(index,1)[0]);renderPostImagePreviews();}; card.append(img, number, remove, cover);
                 container.appendChild(card);
             });
             if (status && !status.textContent.includes('hazırlanıyor')) {
@@ -4031,7 +4036,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                             category: row.kategori || 'Diğer', price: Number(row.fiyat || 0),
                             location: row.mahalle || 'Samandağ', phone: row.telefon || '',
                             date: row.created_at ? new Date(row.created_at).toLocaleDateString('tr-TR') : '',
-                            images: images.filter(Boolean).slice(0, 8).length ? images.filter(Boolean).slice(0, 8) : [DEFAULT_POST_IMAGE],
+                            images: images.filter(Boolean).slice(0, 25).length ? images.filter(Boolean).slice(0, 25) : [DEFAULT_POST_IMAGE],
                             description: row.aciklama || '', _supabase: true
                         };
                         item.user_id = row.user_id; item.durum = row.durum; item.onay_durumu = row.onay_durumu; item.is_vip = !!row.is_vip && (!row.vip_until || new Date(row.vip_until).getTime() > Date.now()); item.vip_until = row.vip_until || null;
@@ -4745,7 +4750,7 @@ async function loadApprovalRows(kind){
  const card=document.createElement('div');card.className='border rounded-xl p-3 space-y-2';
  const fields=member?{ 'Ad soyad':r.full_name,'E-posta':r.email,'Telefon':r.phone,'Durum':({pending:'Onay bekliyor',approved:'✓ Onaylı Üye',rejected:'Reddedildi',suspended:'Askıda'}[r.status]||r.status),'E-posta doğrulaması':r.email_verified?'Evet':'Hayır','Kayıt tarihi':r.registered_at,'İlan sayısı':r.listing_count }:{'İlan':r.baslik,'Üye':r.full_name,'E-posta':r.email,'Telefon':r.telefon,'Fiyat':r.fiyat,'Kategori':r.kategori,'Açıklama':r.aciklama,'Yayın durumu':r.durum,'Onay durumu':r.onay_durumu};
  for(const [k,v] of Object.entries(fields)){const line=document.createElement('div');line.className='text-sm whitespace-pre-wrap break-words';line.textContent=k+': '+(v??'—');card.append(line);}
- if(!member){let photos=r.resimurl; if(typeof photos==='string'){try{photos=JSON.parse(photos)}catch{photos=[photos]}} if(Array.isArray(photos)){for(const url of photos.slice(0,8)){if(typeof url==='string'&&/^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(url)){const img=document.createElement('img');img.src=url;img.className='inline-block w-32 h-24 object-contain m-1';img.loading='lazy';card.append(img);}}}}
+ if(!member){let photos=r.resimurl; if(typeof photos==='string'){try{photos=JSON.parse(photos)}catch{photos=[photos]}} if(Array.isArray(photos)){for(const url of photos.slice(0,25)){if(typeof url==='string'&&/^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(url)){const img=document.createElement('img');img.src=url;img.className='inline-block w-32 h-24 object-contain m-1';img.loading='lazy';card.append(img);}}}}
  for(const [action,label] of [...[['approve','Onayla'],['reject','Reddet'],['suspend','Askıya Al']],...(member&&['approved','rejected','suspended'].includes(r.status)?[['reset','Geri Al']]:[])]){
  const b=document.createElement('button');b.className='border rounded p-2 mr-2 text-sm font-bold';b.textContent=label;
  const state=String(member?r.status:r.onay_durumu||'').trim().toLocaleLowerCase('tr-TR');
@@ -4865,5 +4870,12 @@ async function spResendEmail(btn){
  btn.disabled=true;
  try{const {error}=await supabaseClient.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://samandagpazari.com/'}});if(error)throw error;await spAuthDialog('Uygunsa doğrulama bağlantısı yeniden gönderildi.');}catch(e){await spAuthDialog('Gönderilemedi. Bir süre sonra tekrar deneyin.');}finally{btn.disabled=false;}
 }
+</script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+let spQRRun=null;
+function spStopQR(){if(spQRRun){clearInterval(spQRRun.timer);spQRRun=null;}document.getElementById('spQRPanel')?.classList.add('hidden');}
+async function spStartQR(){spStopQR();const panel=document.getElementById('spQRPanel'),status=document.getElementById('spQRStatus'),canvas=document.getElementById('spQRCanvas');panel.classList.remove('hidden');canvas.replaceChildren();const run={seen:new Set(),busy:false};spQRRun=run;try{const remaining=25-selectedPostImages.length;if(remaining<1)throw Error('Fotoğraf sınırına ulaşıldı.');status.textContent='QR hazırlanıyor...';const {data,error}=await supabaseClient.rpc('create_qr_upload_session',{p_max_photos:remaining});if(error)throw error;if(spQRRun!==run)return;const url=new URL(location.origin+'/');url.hash='qr-upload='+data.upload_token;new QRCode(canvas,{text:url.href,width:180,height:180});const expires=Date.parse(data.expires_at);async function poll(){if(run.busy||spQRRun!==run)return;run.busy=true;try{const {data:rows,error}=await supabaseClient.from('qr_upload_photos').select('id,photo_data').eq('session_id',data.session_id).order('created_at');if(error)throw error;if(spQRRun!==run)return;let changed=false;for(const row of rows){if(run.seen.has(row.id)||selectedPostImages.length>=25)continue;run.seen.add(row.id);selectedPostImages.push(row.photo_data);changed=true;}if(changed)renderPostImagePreviews();const left=Math.max(0,Math.ceil((expires-Date.now())/1000));status.textContent=`Telefonunuzla okutun • ${selectedPostImages.length}/25 • ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;if(!left||selectedPostImages.length>=25){clearInterval(run.timer);canvas.replaceChildren();status.textContent=!left?'QR süresi doldu.':'25 fotoğraf sınırına ulaşıldı.';}}catch(e){status.textContent='Aktarım hatası: '+e.message;}finally{run.busy=false;}}run.timer=setInterval(poll,3000);poll();}catch(e){status.textContent=e.message;}}
+const spDrop=document.getElementById('spDrop');spDrop.addEventListener('dragover',e=>e.preventDefault());spDrop.addEventListener('drop',e=>{e.preventDefault();if(!document.getElementById('postImageFiles').disabled)handlePostImageFiles({target:{files:e.dataTransfer.files,value:'',disabled:false}});});
+(function(){const token=new URLSearchParams(location.hash.slice(1)).get('qr-upload');if(!token||! /^[0-9a-f-]{36}$/i.test(token))return;const client=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});const overlay=document.createElement('div');overlay.style='position:fixed;inset:0;z-index:2147483647;background:#0f172a;color:white;padding:24px;overflow:auto';overlay.innerHTML='<h1 style="font-size:24px;color:#fbbf24">Samandağ Pazarı</h1><p>Telefondan fotoğraf yükle</p><label>Galeriden seç <input id="spMobileFiles" type="file" accept="image/*" multiple></label><br><label>Kamera <input id="spMobileCamera" type="file" accept="image/*" capture="environment"></label><p id="spMobileStatus" role="status"></p>';document.body.append(overlay);const inputs=overlay.querySelectorAll('input');let busy=false;async function upload(e){if(busy)return;busy=true;inputs.forEach(i=>i.disabled=true);const files=Array.from(e.target.files).slice(0,25),status=overlay.querySelector('#spMobileStatus');let n=0;try{for(const file of files){const photo=await compressImageFile(file);const {data,error}=await client.rpc('upload_qr_photo',{p_token:token,p_photo_data:photo});if(error)throw error;n++;status.textContent=`%${Math.round(n/files.length*100)} • ${data.uploaded_count}/${data.max_photos} fotoğraf aktarıldı`; } }catch(err){status.textContent=`${n} fotoğraf aktarıldı. ${err.message}`;}finally{busy=false;inputs.forEach(i=>{i.disabled=false;i.value='';});}}inputs.forEach(i=>i.addEventListener('change',upload));})();
 </script></body>
 </html>
