@@ -1265,6 +1265,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
         // --- INIT & AUTH MANAGEMENT ---
         document.addEventListener('DOMContentLoaded', () => {
+            spRestorePublicListings();
             loadSupabaseListings();
             initAuth();
             loadMemberFavorites();
@@ -2240,6 +2241,22 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             }
         }
 
+        const spPublicCacheKey = 'sp_public_listings_v1';
+        function spRestorePublicListings() {
+            try {
+                const cached = JSON.parse(sessionStorage.getItem(spPublicCacheKey) || 'null');
+                if (!cached || Date.now() - cached.time > 60000 || !Array.isArray(cached.rows)) return;
+                spDisplayListings(cached.rows.filter(r => r.durum === 'yayinda' && r.onay_durumu === 'onaylandi'));
+            } catch (_) { /* cache optional */ }
+        }
+        function spSavePublicListings(rows) {
+            try {
+                const publicRows = rows.filter(r => r.durum === 'yayinda' && r.onay_durumu === 'onaylandi');
+                const value = JSON.stringify({time: Date.now(), rows: publicRows});
+                if (value.length <= 1800000) sessionStorage.setItem(spPublicCacheKey, value);
+                else sessionStorage.removeItem(spPublicCacheKey);
+            } catch (_) { try { sessionStorage.removeItem(spPublicCacheKey); } catch (_) {} }
+        }
         function loadSupabaseListings() {
             if (spListingsFlight) return spListingsFlight;
             spListingsFlight = spFetchListings().finally(() => { spListingsFlight = null; spListingsLoading = false; applyFilters(); });
@@ -2247,6 +2264,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         }
         async function spFetchListings() {
             spListingsError = false;
+            spListingsLoading = true;
             if (!supabaseClient) { spListingsError = true; return; }
             // Bilgisayarda yalnızca tarayıcıya kaydedilmiş, bu üyeye ait eski ilanları ortak DB'ye taşı.
             // Eski yerel ilanlar otomatik olarak yeniden yüklenmez.
@@ -2272,6 +2290,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 pageSize = 100;
             }
             spDisplayListings(data);
+            spSavePublicListings(data);
         }
         function spDisplayListings(data) {
             const remoteItems = data.map(row => {
