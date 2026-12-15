@@ -4285,15 +4285,11 @@ async function loadAdminDopingOrders() {
             const date = order.created_at ? new Date(order.created_at).toLocaleString('tr-TR') : '-';
             const endDate = order.ends_at ? new Date(order.ends_at).toLocaleString('tr-TR') : '-';
             const price = Number(order.price || 0).toLocaleString('tr-TR');
-            const actionButtons = order.status === 'pending' ? `
-              <div class="flex flex-wrap gap-2 pt-2 border-t">
-                <button type="button" onclick="adminDopingAction(${Number(order.id)}, 'approve')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-bold">
-                  <i class="fa-solid fa-check mr-1"></i> Ödemeyi Onayla
-                </button>
-                <button type="button" onclick="adminDopingAction(${Number(order.id)}, 'reject')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-bold">
-                  <i class="fa-solid fa-xmark mr-1"></i> Reddet
-                </button>
-              </div>` : '';
+            const actionButtons = ['pending','approved','rejected'].includes(order.status) ? `<div class="flex flex-wrap gap-2 pt-2 border-t">${[['approve','approved','Onayla'],['reject','rejected','Reddet']].map(([action,state,label]) => {
+ const selected = order.status === state;
+ const pending = order.status === 'pending';
+ return `<button type="button" ${pending ? `onclick="adminDopingAction(${Number(order.id)},'${action}')"` : 'disabled'} aria-pressed="${selected}" class="border px-4 py-2 rounded-lg text-sm font-bold ${selected ? 'bg-green-700 border-green-700 text-white' : 'bg-white border-slate-300 text-slate-700'}">${selected ? '✓ ' : ''}${label}</button>`;
+ }).join('')}</div>` : '';
             return `
               <div class="border border-slate-200 rounded-xl p-4 space-y-3">
                 <div class="flex flex-wrap justify-between gap-2">
@@ -4627,7 +4623,11 @@ document.addEventListener('DOMContentLoaded', () => {
           const plan = membershipPlanDetails[row.plan_id] || { label: row.plan_id || 'Üyelik' };
           const statusLabel = row.status === 'approved' ? '<span class="bg-green-100 text-green-800 rounded px-2 py-1 font-bold">Onaylandı</span>' : row.status === 'rejected' ? '<span class="bg-red-100 text-red-800 rounded px-2 py-1 font-bold">Reddedildi</span>' : '<span class="bg-amber-100 text-amber-800 rounded px-2 py-1 font-bold">Bekliyor</span>';
           const created = row.created_at ? new Date(row.created_at).toLocaleString('tr-TR') : '-';
-          const buttons = row.status === 'pending' ? `<div class="flex flex-wrap gap-2 pt-2 border-t"><button type="button" onclick="adminMembershipAction(${Number(row.id)},'approve')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-check mr-1"></i> Ödemeyi Onayla</button><button type="button" onclick="adminMembershipAction(${Number(row.id)},'reject')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-xmark mr-1"></i> Reddet</button></div>` : '';
+          const buttons = ['pending','approved','rejected'].includes(row.status) ? `<div class="flex flex-wrap gap-2 pt-2 border-t">${[['approve','approved','Onayla'],['reject','rejected','Reddet']].map(([action,state,label]) => {
+ const selected = row.status === state;
+ const pending = row.status === 'pending';
+ return `<button type="button" ${pending ? `onclick="adminMembershipAction(${Number(row.id)},'${action}')"` : 'disabled'} aria-pressed="${selected}" class="border px-4 py-2 rounded-lg text-sm font-bold ${selected ? 'bg-green-700 border-green-700 text-white' : 'bg-white border-slate-300 text-slate-700'}">${selected ? '✓ ' : ''}${label}</button>`;
+ }).join('')}</div>` : '';
           return `<div class="border border-slate-200 rounded-xl p-4 space-y-3"><div class="flex flex-wrap justify-between gap-2"><b class="text-slate-900">${escapeHtml(plan.label)}</b>${statusLabel}</div><div class="grid sm:grid-cols-2 gap-2 text-sm text-slate-700"><div><b>Talep No:</b> #${Number(row.id)}</div><div><b>Üye ID:</b> ${escapeHtml(String(row.user_id || '').slice(0,8))}…</div><div><b>Gönderen:</b> ${escapeHtml(row.sender_name || '-')}</div><div><b>Telefon:</b> ${escapeHtml(row.sender_phone || '-')}</div><div><b>Tutar:</b> ${Number(row.amount || 0).toLocaleString('tr-TR')} TL</div><div><b>Talep tarihi:</b> ${escapeHtml(created)}</div>${row.membership_id ? `<div><b>Üyelik kaydı:</b> #${Number(row.membership_id)}</div>` : ''}</div>${buttons}</div>`;
         }).join('');
       } catch (error) {
@@ -4748,8 +4748,9 @@ async function loadApprovalRows(kind){
  if(!member){let photos=r.resimurl; if(typeof photos==='string'){try{photos=JSON.parse(photos)}catch{photos=[photos]}} if(Array.isArray(photos)){for(const url of photos.slice(0,8)){if(typeof url==='string'&&/^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(url)){const img=document.createElement('img');img.src=url;img.className='inline-block w-32 h-24 object-contain m-1';img.loading='lazy';card.append(img);}}}}
  for(const [action,label] of [...[['approve','Onayla'],['reject','Reddet'],['suspend','Askıya Al']],...(member&&['approved','rejected','suspended'].includes(r.status)?[['reset','Geri Al']]:[])]){
  const b=document.createElement('button');b.className='border rounded p-2 mr-2 text-sm font-bold';b.textContent=label;
- const selected=member&&({approve:'approved',reject:'rejected',suspend:'suspended'}[action]===r.status);
- if(selected){b.textContent=({approve:'✓ Onaylandı',reject:'✓ Reddedildi',suspend:'✓ Askıda'}[action]);b.style.background=({approve:'#15803d',reject:'#dc2626',suspend:'#b45309'}[action]);b.style.color='#fff';}
+ const state=String(member?r.status:r.onay_durumu||'').trim().toLocaleLowerCase('tr-TR');
+ const selected=({approve:['approved','onaylandi','onaylandı','onaylı'],reject:['rejected','reddedildi','red'],suspend:['suspended','askida','askıda','askiya_alindi','askıya alındı']}[action]||[]).includes(state);
+ if(selected){b.textContent=({approve:'✓ Onaylandı',reject:'✓ Reddedildi',suspend:'✓ Askıda'}[action]);b.style.background='#15803d';b.style.borderColor='#15803d';b.style.color='#fff';}
  b.disabled=selected||(member&&action==='approve'&&!r.email_verified);
  b.onclick=async()=>{if(!confirm(label+' işlemini uygulamak istiyor musunuz?'))return;b.disabled=true;
  const {error}=await supabaseClient.rpc(member?'admin_member_action':'admin_listing_action',member?{p_user_id:r.user_id,p_action:action}:{p_listing_id:r.listing_id,p_action:action});
