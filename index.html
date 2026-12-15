@@ -1142,6 +1142,9 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         }
 
 
+        let spListingsLoading = true;
+        let spListingsError = false;
+        let spListingsFlight = null;
         // Zengin Mock İlan Verileri
         let listingsState = [
             {
@@ -1262,11 +1265,11 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
         // --- INIT & AUTH MANAGEMENT ---
         document.addEventListener('DOMContentLoaded', () => {
+            loadSupabaseListings();
             initAuth();
             loadMemberFavorites();
             loadListingNotifications();
             // Yalnızca sunucudaki ilanlar kullanılır.
-            loadSupabaseListings();
             populatePostCategories();
             renderCategoryTree();
             applyFilters();
@@ -1571,7 +1574,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             loadMemberFavorites();
             loadListingNotifications();
             renderAuthUI();
-            await loadSupabaseListings();
             applyFilters();
         }
         restoreSupabaseSession();
@@ -1587,10 +1589,13 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 currentUser = user ? { id: user.id, email: user.email, fullName: user.user_metadata?.full_name || user.email.split('@')[0] } : null;
                 if (currentUser) localStorage.setItem('shb_user', JSON.stringify(currentUser));
                 else localStorage.removeItem('shb_user');
-                loadMemberFavorites();
-                loadListingNotifications();
-                renderAuthUI();
-                loadSupabaseListings();
+                setTimeout(() => {
+                    loadMemberFavorites();
+                    loadListingNotifications();
+                    renderAuthUI();
+                    if (_event !== "INITIAL_SESSION" && _event !== "TOKEN_REFRESHED") loadSupabaseListings();
+                    else applyFilters();
+                }, 0);
             });
         }
 
@@ -1836,6 +1841,10 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         function renderListings(items) {
             const container = document.getElementById('listingsContainer');
             
+            if (items.length === 0 && (spListingsLoading || spListingsError)) {
+                container.innerHTML = spListingsError ? '<div class="p-8 text-center text-slate-600">İlanlar yüklenemedi. <button class="text-amber-700 font-bold" onclick="loadSupabaseListings()">Tekrar dene</button></div>' : '<div class="p-8 text-center text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-2"></i>İlanlar yükleniyor...</div>';
+                return;
+            }
             if (items.length === 0) {
                 container.innerHTML = `
                     <div class="bg-white rounded-xl p-12 text-center border border-slate-200">
@@ -1854,7 +1863,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     return `
                     <div class="bg-white rounded-xl border ${item.is_vip ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-200'} overflow-hidden shadow-sm hover:shadow-md transition flex flex-col group">
                         <div class="relative h-44 bg-slate-950 cursor-pointer overflow-hidden" onclick="openDetailModal(${item.id})">
-                            <img src="${item.images[0]}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                            <img loading="lazy" decoding="async" src="${item.images[0]}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                             ${item.is_vip ? '<span class="absolute top-2 left-2 badge-vip px-2 py-0.5 rounded text-[10px]">VIP İlan</span>' : ''}
                             ${isOwner ? '<span class="absolute top-2 left-2 bg-amber-400 text-slate-950 px-2 py-0.5 rounded text-[10px] font-black">İlanım</span>' : ''}
                             <button onclick="event.stopPropagation(); toggleFavorite(${item.id})" class="absolute top-2 right-2 bg-slate-900/60 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs">
@@ -1883,7 +1892,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     <div onclick="openDetailModal(${item.id})" class="bg-white rounded-xl border ${item.is_vip ? 'border-amber-400 bg-amber-50/10' : 'border-slate-200'} p-2.5 sm:p-3 shadow-sm hover:shadow-md transition flex gap-3 sm:gap-4 items-center cursor-pointer group">
                         
                         <div class="relative w-24 h-20 sm:w-36 sm:h-24 bg-slate-950 rounded-lg overflow-hidden shrink-0">
-                            <img src="${item.images[0]}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                            <img loading="lazy" decoding="async" src="${item.images[0]}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                             ${item.is_vip ? '<span class="absolute top-1 left-1 badge-vip px-1.5 py-0.2 rounded text-[9px]">VIP</span>' : ''}
                         </div>
 
@@ -2231,12 +2240,18 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             }
         }
 
-        async function loadSupabaseListings() {
-            if (!supabaseClient) return;
+        function loadSupabaseListings() {
+            if (spListingsFlight) return spListingsFlight;
+            spListingsFlight = spFetchListings().finally(() => { spListingsFlight = null; spListingsLoading = false; applyFilters(); });
+            return spListingsFlight;
+        }
+        async function spFetchListings() {
+            spListingsError = false;
+            if (!supabaseClient) { spListingsError = true; return; }
             // Bilgisayarda yalnızca tarayıcıya kaydedilmiş, bu üyeye ait eski ilanları ortak DB'ye taşı.
             // Eski yerel ilanlar otomatik olarak yeniden yüklenmez.
             // Tek sorguda 500 ilan sınırına takılmamak için Supabase'den sayfalı yükle.
-            const pageSize = 500;
+            let pageSize = 24;
             let data = [];
             let from = 0;
             while (true) {
@@ -2246,13 +2261,19 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     .range(from, from + pageSize - 1);
                 if (error) {
                     console.error('İlanlar Supabase’den okunamadı:', error.message);
+                    spListingsError = true;
                     return;
                 }
                 const rows = page || [];
                 data.push(...rows);
+                if (from === 0 && !listingsState.some(x => x._supabase)) spDisplayListings(data);
                 if (rows.length < pageSize) break;
-                from += pageSize;
+                from += rows.length;
+                pageSize = 100;
             }
+            spDisplayListings(data);
+        }
+        function spDisplayListings(data) {
             const remoteItems = data.map(row => {
                 let images = [];
                 if (Array.isArray(row.resimurl)) images = row.resimurl;
@@ -2274,6 +2295,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const remoteIds = new Set(remoteItems.map(x => String(x.id)));
             listingsState = listingsState.filter(x => !x._supabase && !remoteIds.has(String(x.id)));
             listingsState = remoteItems;
+            renderCategoryTree();
             applyFilters();
         }
 
