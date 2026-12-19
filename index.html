@@ -4874,7 +4874,7 @@ for(const cat of cats){if(cat==='Otomobil'||SPECIAL_FIELD_DEFS[cat])continue;
 }
 let category='', selections=[];
 const labels={brand:'Marka',model:'Model',engine:'Motor / Versiyon',package:'Paket / Donanım',year:'Yıl',fuel:'Yakıt',transmission:'Vites',body:'Kasa / Araç tipi',drive:'Çekiş',cc:'Motor hacmi',hp:'Motor gücü',km:'Kilometre',battery:'Batarya',range:'Menzil',charging:'Şarj'};
-const stages=()=>category==='Otomobil'?['brand','model','engine','package','year','fuel','transmission','body','cc','hp','km']:['brand','model','engine','package',...(SPECIAL_FIELD_DEFS[category]||[]).map(x=>x[0]).filter(k=>!['brand','model','engine','package'].includes(k))];
+const stages=()=>['brand','model','engine','package'];
 const norm=v=>normalizeSearchText(String(v||''));
 const value=(item,k)=>{const info=getVehicleInfo(item.description);if(info[k])return info[k];if(k!=='brand'&&k!=='model')return '';const brands=autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});const hay=' '+norm(item.title)+' ';const find=arr=>arr.slice().sort((a,b)=>norm(b).length-norm(a).length).find(v=>hay.includes(' '+norm(v)+' '))||'';const brand=info.brand||find(Object.keys(brands))||(autoLike.includes(category)?getVehicleBrandForListing(item):'');return k==='brand'?brand:find(brands[brand]||[]);};
 const match=(item,keys=selections)=>keys.every(([k,v])=>!v||norm(value(item,k))===norm(v));
@@ -4883,21 +4883,34 @@ function options(k,pool){const unique=new Map();for(const item of pool){const v=
 const oldRender=renderCategoryTree;
 function draw(){oldRender();if(!cats.includes(selectedCategory))return;const root=document.getElementById('categoryTreeContainer');const host=document.createElement('div');host.id='spActiveVehicleFilters';host.className='mt-3 border-t border-slate-200 pt-2';const group=document.getElementById('children-Vas-ta');const activeRow=group&&Array.from(group.children).find(el=>el.tagName==='BUTTON'&&el.querySelector('span > span')?.textContent===selectedCategory);if(activeRow){host.className='ml-3 pl-2 border-l border-slate-200 space-y-1 py-1';activeRow.after(host);}else root.append(host);const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
 const btn=(text,fn)=>{const b=make('button',text,'w-full text-left px-3 py-2 rounded-lg hover:bg-amber-50 text-slate-800 border-b border-slate-100');b.type='button';b.onclick=fn;return b;};
-host.append(btn('‹ Geri',()=>{if(selections.length){selections.pop();draw();applyFilters();}else{selectCategory('Vasıta');document.getElementById('children-Vas-ta')?.classList.remove('hidden');}}));
-const trail=make('nav','','text-[10px] text-amber-800 break-words p-2 flex flex-wrap items-center gap-1');
-trail.setAttribute('aria-label','Arama filtre geçmişi');
-function trailButton(text,title,action){if(trail.childNodes.length)trail.append(make('span','›','text-amber-800'));const b=make('button',text,'text-amber-800 hover:underline focus-visible:underline cursor-pointer');b.type='button';b.title=title;b.setAttribute('aria-label',title);b.onclick=action;trail.append(b);}
-trailButton(category,'Araç kategorisi seçimine dön',()=>{selectCategory('Vasıta');document.getElementById('children-Vas-ta')?.classList.remove('hidden');});
-selections.forEach(([key,val],index)=>trailButton(val||'Hepsi',(labels[key]||key)+' seçimine dön',()=>{selections=selections.slice(0,index);draw();applyFilters();}));
-host.append(trail);
-const k=stages()[selections.length];if(!k){host.append(make('div','Filtreler tamamlandı','font-bold p-2'));return;}
-host.append(make('div',labels[k]+' seçiniz','font-bold p-2 bg-slate-950 text-amber-300 rounded-lg'));
-const choose=v=>{selections.push([k,v]);draw();applyFilters();};const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i));host.append(btn('Hepsi ('+pool.length+')',()=>choose('')));
-const opts=options(k,pool);const search=make('input','','w-full border rounded-lg p-2 my-1');search.placeholder='Listede ara';host.append(search);const list=make('div','','max-h-80 overflow-y-auto');host.append(list);const fill=()=>{list.replaceChildren();opts.filter(v=>norm(v).includes(norm(search.value))).forEach(v=>list.append(btn(v+' ('+pool.filter(i=>norm(value(i,k))===norm(v)).length+') ›',()=>choose(v))));};search.oninput=fill;fill();}
+let parent=host;
+for(const [index,[key,val]] of selections.entries()){
+ const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i,selections.slice(0,index+1)));
+ parent.append(btn((val||'Hepsi')+' ('+pool.length+')',()=>{selections=selections.slice(0,index);draw();renderDetails();applyFilters();}));
+ const nested=make('div','','ml-3 pl-2 border-l border-slate-200');parent.append(nested);parent=nested;
+}
+const k=stages()[selections.length];if(!k)return;
+const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i));
+const choose=v=>{selections.push([k,v]);draw();renderDetails();applyFilters();};
+parent.append(make('div',labels[k],'text-xs font-semibold text-slate-500 px-2'));
+parent.append(btn('Hepsi ('+pool.length+')',()=>choose('')));
+for(const v of options(k,pool))parent.append(btn(v+' ('+pool.filter(i=>norm(value(i,k))===norm(v)).length+') ›',()=>choose(v)));
+}
+
 renderCategoryTree=draw;
 const oldSelect=selectCategory;selectCategory=function(cat){category=cat;selections=[];oldSelect(cat);};
 const oldReset=resetAllFilters;resetAllFilters=function(){category='';selections=[];oldReset();};
-window.spVehicleMatch=item=>!cats.includes(selectedCategory)||match(item);
+const detailFields=[['year','Yıl','range'],['fuel','Yakıt / Motor tipi'],['transmission','Vites'],['condition','Araç durumu'],['km','KM','range'],['body','Kasa tipi'],['hp','Motor gücü','range'],['range','Menzil','range'],['charging','Hızlı şarj süresi'],['cc','Motor hacmi','range'],['drive','Çekiş'],['color','Renk'],['warranty','Servis garantisi'],['heavy','Ağır hasar kaydı'],['plate','Plaka / Uyruk'],['seller','Kimden'],['swap','Takaslı'],['date','İlan tarihi','date'],['media','Fotoğraf / Video'],['damage','Boyalı / Değişen parça']];
+const extraLabels={color:'Renk',warranty:'Servis Garantisi',heavy:'Ağır Hasar Kaydı',plate:'Plaka / Uyruk',seller:'Kimden',swap:'Takaslı'};
+function detailValue(i,k){if(k==='condition')return i.condition||'';if(k==='date')return String(i.created_at||'').slice(0,10);if(k==='media')return i.images?.length?'Fotoğraflı':'';if(k==='damage')return '';if(extraLabels[k])return String(i.description||'').split('\n').find(l=>l.startsWith(extraLabels[k]+':'))?.split(':').slice(1).join(':').trim()||'';return value(i,k);}
+const detailState={};
+const num=v=>parseFloat(String(v).replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.'));
+function detailMatch(i){return detailFields.every(([k,l,t])=>{const v=detailState[k];if(!v||!v.some(Boolean))return true;const x=detailValue(i,k);if(!x)return false;if(t==='range'){const n=num(x);return Number.isFinite(n)&&(!v[0]||n>=Number(v[0]))&&(!v[1]||n<=Number(v[1]));}if(t==='date')return (!v[0]||x>=v[0])&&(!v[1]||x<=v[1]);return v.includes(x);});}
+function renderDetails(){const price=document.getElementById('filterMinPrice')?.parentElement?.parentElement;if(!price)return;let host=document.getElementById('spVehicleDetails');if(!host){host=document.createElement('div');host.id='spVehicleDetails';host.className='space-y-3';price.after(host);}const active=cats.includes(selectedCategory);host.hidden=!active;document.getElementById('filterCondition').parentElement.hidden=active;if(!active)return;host.replaceChildren();const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,selectedCategory)&&match(i));for(const [k,label,t] of detailFields){const box=document.createElement('div');box.className='border-b border-slate-100 pb-2';const title=document.createElement('div');title.className='text-xs font-bold mb-1';title.textContent=label;box.append(title);const vals=[...new Set(pool.map(i=>detailValue(i,k)).filter(Boolean))];if(!vals.length){const hint=document.createElement('span');hint.className='text-[10px] text-slate-400';hint.textContent='İlanlarda bilgi yok';box.append(hint);}else if(t==='range'||t==='date'){const row=document.createElement('div');row.className='flex gap-1';for(let n=0;n<2;n++){const input=document.createElement('input');input.type=t==='date'?'date':'number';input.placeholder=n?'Maks':'Min';input.className='w-1/2 min-w-0 border rounded p-1 text-xs';input.value=detailState[k]?.[n]||'';input.oninput=()=>{(detailState[k]??=['',''])[n]=input.value;};row.append(input);}box.append(row);}else for(const v of vals){const lab=document.createElement('label');lab.className='flex gap-2 text-xs py-1';const input=document.createElement('input');input.type='checkbox';input.checked=detailState[k]?.includes(v)||false;input.onchange=()=>{detailState[k]=input.checked?[...(detailState[k]||[]),v]:(detailState[k]||[]).filter(x=>x!==v);};lab.append(input,document.createTextNode(v));box.append(lab);}host.append(box);}const go=document.createElement('button');go.type='button';go.className='w-full bg-slate-950 text-amber-300 rounded-lg p-2 font-bold';go.textContent='Ara';go.onclick=()=>applyFilters();host.append(go);}
+const baseDraw=renderCategoryTree;renderCategoryTree=function(){baseDraw();renderDetails();};
+const baseSelect=selectCategory;selectCategory=function(cat){Object.keys(detailState).forEach(k=>delete detailState[k]);baseSelect(cat);};
+const baseReset=resetAllFilters;resetAllFilters=function(){Object.keys(detailState).forEach(k=>delete detailState[k]);baseReset();};
+window.spVehicleMatch=item=>!cats.includes(selectedCategory)||(match(item)&&detailMatch(item));
 // Mevcut filtre kutularını kaldırmadan gizle; eski işlevlerle uyumluluk korunur.
 const style=document.createElement('style');style.textContent='#vehicleBrandFilterBox,#vehicleModelFilterBox{display:none!important}';document.head.append(style);
 })();
