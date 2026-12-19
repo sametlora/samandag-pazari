@@ -1136,9 +1136,15 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         ];
         const categoryParentByChild = {};
         categoriesData.forEach(cat => (cat.children || []).forEach(child => { categoryParentByChild[child] = cat.id; }));
+        function spIsPublicListing(item) {
+            return !!item._supabase && item.durum === 'yayinda' && item.onay_durumu === 'onaylandi';
+        }
+        function spMatchesCategory(item, categoryId) {
+            return categoryId === 'all' || (categoryId === 'Otomobil' ? isAutomobileListing(item) :
+                item.category === categoryId || (categoriesData.find(c => c.id === categoryId)?.children || []).includes(item.category));
+        }
         function getCategoryCount(categoryId) {
-            return listingsState.filter(item => item.category === categoryId ||
-                (categoriesData.find(c => c.id === categoryId)?.children || []).includes(item.category)).length;
+            return listingsState.filter(item => spIsPublicListing(item) && spMatchesCategory(item, categoryId)).length;
         }
 
 
@@ -1613,11 +1619,11 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                             ${cat.children?.length ? `onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" aria-expanded="false" aria-controls="${groupId}"` : `onclick="selectCategory(${JSON.stringify(cat.id).replace(/"/g, '&quot;')})"`}
                             class="flex-1 min-w-0 flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${active || childSelected ? 'bg-amber-50 text-amber-900 font-bold' : 'hover:bg-slate-100 text-slate-700'}">
                             <span class="flex items-center space-x-2.5 min-w-0"><i class="fa-solid ${cat.icon} w-4 text-center"></i><span class="text-left">${cat.name}</span></span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded ${active ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-500'} font-semibold">${cat.id === 'all' ? listingsState.length : getCategoryCount(cat.id)}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded ${active ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-500'} font-semibold">${getCategoryCount(cat.id)}</span>
                         </button>
                         ${cat.children?.length ? `<button type="button" aria-label="${cat.name} alt kategorilerini aç/kapat" aria-controls="${groupId}" onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" class="px-2 py-2 text-slate-500 hover:text-amber-600" title="Alt kategoriler"><i class="fa-solid fa-chevron-down"></i></button>` : ''}
                     </div>
-                    ${cat.children?.length ? `<div id="${groupId}" class="${childSelected ? '' : 'hidden'} ml-4 pl-2 border-l border-slate-200 space-y-0.5 py-1">${cat.children.map(child => `<button type="button" onclick="selectCategory(${JSON.stringify(child).replace(/"/g, '&quot;')})" class="w-full text-left px-2 py-1.5 rounded-md ${selectedCategory === child ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-600 hover:bg-slate-100'}">${child}</button>`).join('')}</div>` : ''}`;
+                    ${cat.children?.length ? `<div id="${groupId}" class="${childSelected ? '' : 'hidden'} ml-4 pl-2 border-l border-slate-200 space-y-0.5 py-1">${cat.children.map(child => `<button type="button" onclick="selectCategory(${JSON.stringify(child).replace(/"/g, '&quot;')})" class="w-full text-left px-2 py-1.5 rounded-md ${selectedCategory === child ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-600 hover:bg-slate-100'}"><span class="flex items-center justify-between gap-2"><span>${child}</span><span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${getCategoryCount(child)}</span></span></button>`).join('')}</div>` : ''}`;
                 return parentRow;
             }).join('');
         }
@@ -1752,17 +1758,14 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
             let filtered = listingsState.filter(item => {
                 // Arşivlenen veya silinen ilanlar genel vitrine hiçbir koşulda çıkmaz.
-                if (!item._supabase || item.durum !== 'yayinda' || item.onay_durumu !== 'onaylandi') return false;
+                if (!spIsPublicListing(item)) return false;
                 const publicationStatus = String(item?.durum || '').toLocaleLowerCase('tr-TR').trim();
                 const hiddenStatuses = ['pasif', 'silindi', 'silinmiş', 'yayından kaldırıldı', 'yayindan kaldirildi', 'arsiv', 'arşiv'];
                 if (hiddenStatuses.some(value => publicationStatus === value || publicationStatus.includes(value))) return false;
                 const selectedParent = categoryParentByChild[selectedCategory];
                 const selectedCatObj = categoriesData.find(c => c.id === selectedCategory);
                 // Otomobil seçilince otomobil ilanlarını göster; eski genel Vasıta kayıtlarını da destekle.
-                const matchCategory = selectedCategory === 'all' ||
-                    (selectedCategory === 'Otomobil' ? isAutomobileListing(item) :
-                    (item.category === selectedCategory ||
-                    (!selectedParent && selectedCatObj && (selectedCatObj.children || []).includes(item.category))));
+                const matchCategory = spMatchesCategory(item, selectedCategory);
                 const matchSearch = matchesSearch(item, searchQuery);
                 const matchLocation = location === 'all' || item.location === location;
                 const itemCity = getListingCity(item);
@@ -4883,7 +4886,7 @@ if(k==='engine'&&brand&&model){const spec=autoLike.includes(category)?VEHICLE_MO
 if(k==='package'&&brand&&model)list=autoLike.includes(category)?(VEHICLE_PACKAGE_SUGGESTIONS[brand]||[]):(SPECIAL_VEHICLE_PACKAGES[category]||[]);
 if(k==='year')list=Array.from({length:58},(_,i)=>String(2027-i));
 if(['fuel','transmission','body','drive','charging'].includes(k))list=category==='Otomobil'?({fuel:['Benzin','Dizel','LPG','Benzin & LPG','Hibrit','Plug-in Hibrit','Elektrik'],transmission:['Manuel','Otomatik','Yarı Otomatik','CVT','Çift Kavramalı'],body:['Sedan','Hatchback','Station Wagon','Coupe','Cabrio','SUV','Pickup','Roadster','Fastback','MPV']}[k]||[]):extraVehicleFieldOptions(category,k);
-const actual=listingsState.filter(i=>(i.category===category||(category==='Otomobil'&&isAutomobileListing(i)))&&i.durum==='yayinda'&&i.onay_durumu==='onaylandi'&&match(i)).map(i=>value(i,k));
+const actual=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i)).map(i=>value(i,k));
 return [...new Set([...list,...actual].filter(Boolean))].sort((a,b)=>k==='year'?Number(b)-Number(a):String(a).localeCompare(String(b),'tr',{numeric:true}));}
 const oldRender=renderCategoryTree;
 function draw(){const host=document.getElementById('categoryTreeContainer');if(!cats.includes(selectedCategory)){oldRender();return;}host.replaceChildren();const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
@@ -4892,8 +4895,8 @@ host.append(btn('‹ Geri',()=>{if(selections.length){selections.pop();draw();ap
 host.append(make('div',[category,...selections.map(x=>x[1]||'Hepsi')].join(' › '),'text-[10px] text-amber-800 break-words p-2'));
 const k=stages()[selections.length];if(!k){host.append(make('div','Filtreler tamamlandı','font-bold p-2'));return;}
 host.append(make('div',labels[k]+' seçiniz','font-bold p-2 bg-slate-950 text-amber-300 rounded-lg'));
-const choose=v=>{selections.push([k,v]);draw();applyFilters();};host.append(btn('Hepsi',()=>choose('')));
-const opts=options(k);const search=make('input','','w-full border rounded-lg p-2 my-1');search.placeholder='Listede ara';host.append(search);const list=make('div','','max-h-80 overflow-y-auto');host.append(list);const fill=()=>{list.replaceChildren();opts.filter(v=>norm(v).includes(norm(search.value))).forEach(v=>list.append(btn(v+' ›',()=>choose(v))));};search.oninput=fill;fill();}
+const choose=v=>{selections.push([k,v]);draw();applyFilters();};const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i));host.append(btn('Hepsi ('+pool.length+')',()=>choose('')));
+const opts=options(k);const search=make('input','','w-full border rounded-lg p-2 my-1');search.placeholder='Listede ara';host.append(search);const list=make('div','','max-h-80 overflow-y-auto');host.append(list);const fill=()=>{list.replaceChildren();opts.filter(v=>norm(v).includes(norm(search.value))).forEach(v=>list.append(btn(v+' ('+pool.filter(i=>norm(value(i,k))===norm(v)).length+') ›',()=>choose(v))));};search.oninput=fill;fill();}
 renderCategoryTree=draw;
 const oldSelect=selectCategory;selectCategory=function(cat){category=cat;selections=[];oldSelect(cat);};
 const oldReset=resetAllFilters;resetAllFilters=function(){category='';selections=[];oldReset();};
