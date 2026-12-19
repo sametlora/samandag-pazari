@@ -4892,7 +4892,12 @@ const oldRender=renderCategoryTree;
 function draw(){const host=document.getElementById('categoryTreeContainer');if(!cats.includes(selectedCategory)){oldRender();return;}host.replaceChildren();const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
 const btn=(text,fn)=>{const b=make('button',text,'w-full text-left px-3 py-2 rounded-lg hover:bg-amber-50 text-slate-800 border-b border-slate-100');b.type='button';b.onclick=fn;return b;};
 host.append(btn('‹ Geri',()=>{if(selections.length){selections.pop();draw();applyFilters();}else{selectCategory('Vasıta');document.getElementById('children-Vas-ta')?.classList.remove('hidden');}}));
-host.append(make('div',[category,...selections.map(x=>x[1]||'Hepsi')].join(' › '),'text-[10px] text-amber-800 break-words p-2'));
+const trail=make('nav','','text-[10px] text-amber-800 break-words p-2 flex flex-wrap items-center gap-1');
+trail.setAttribute('aria-label','Arama filtre geçmişi');
+function trailButton(text,title,action){if(trail.childNodes.length)trail.append(make('span','›','text-amber-800'));const b=make('button',text,'text-amber-800 hover:underline focus-visible:underline cursor-pointer');b.type='button';b.title=title;b.setAttribute('aria-label',title);b.onclick=action;trail.append(b);}
+trailButton(category,'Araç kategorisi seçimine dön',()=>{selectCategory('Vasıta');document.getElementById('children-Vas-ta')?.classList.remove('hidden');});
+selections.forEach(([key,val],index)=>trailButton(val||'Hepsi',(labels[key]||key)+' seçimine dön',()=>{selections=selections.slice(0,index);draw();applyFilters();}));
+host.append(trail);
 const k=stages()[selections.length];if(!k){host.append(make('div','Filtreler tamamlandı','font-bold p-2'));return;}
 host.append(make('div',labels[k]+' seçiniz','font-bold p-2 bg-slate-950 text-amber-300 rounded-lg'));
 const choose=v=>{selections.push([k,v]);draw();applyFilters();};const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i));host.append(btn('Hepsi ('+pool.length+')',()=>choose('')));
