@@ -4876,7 +4876,22 @@ let category='', selections=[];
 const labels={brand:'Marka',model:'Model',engine:'Motor / Versiyon',package:'Paket / Donanım',year:'Yıl',fuel:'Yakıt',transmission:'Vites',body:'Kasa / Araç tipi',drive:'Çekiş',cc:'Motor hacmi',hp:'Motor gücü',km:'Kilometre',battery:'Batarya',range:'Menzil',charging:'Şarj'};
 const stages=()=>['brand','model','engine','package'];
 const norm=v=>normalizeSearchText(String(v||''));
-const value=(item,k)=>{const info=getVehicleInfo(item.description);if(info[k])return info[k];if(k!=='brand'&&k!=='model')return '';const brands=autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});const hay=' '+norm(item.title)+' ';const find=arr=>arr.slice().sort((a,b)=>norm(b).length-norm(a).length).find(v=>hay.includes(' '+norm(v)+' '))||'';const brand=info.brand||find(Object.keys(brands))||(autoLike.includes(category)?getVehicleBrandForListing(item):'');return k==='brand'?brand:find(brands[brand]||[]);};
+const value=(item,k)=>{
+ const info=getVehicleInfo(item.description);if(String(info[k]||'').trim())return info[k];
+ const brands=autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});
+ const hay=' '+norm(item.title)+' ';
+ const find=arr=>arr.slice().sort((a,b)=>norm(b).length-norm(a).length).find(v=>norm(v)&&hay.includes(' '+norm(v)+' '))||'';
+ const brand=info.brand||find(Object.keys(brands))||(autoLike.includes(category)?getVehicleBrandForListing(item):'');
+ const canonical=Object.keys(brands).find(b=>norm(b)===norm(brand))||brand;
+ if(k==='brand')return brand;
+ if(k==='model')return find(brands[canonical]||[]);
+ if(autoLike.includes(category)){
+  const key=Object.keys(VEHICLE_COMMON_ENGINES).find(b=>norm(b)===norm(brand))||brand;
+  if(k==='engine')return find(VEHICLE_COMMON_ENGINES[key]||[]);
+  if(k==='package')return find(VEHICLE_PACKAGE_SUGGESTIONS[key]||[]);
+ }
+ return '';
+};
 const match=(item,keys=selections)=>keys.every(([k,v])=>!v||norm(value(item,k))===norm(v));
 const catalog=()=>autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});
 function options(k,pool){const unique=new Map();for(const item of pool){const v=value(item,k);const key=norm(v);if(key&&!unique.has(key))unique.set(key,String(v));}return [...unique.values()].sort((a,b)=>k==='year'?Number(b)-Number(a):a.localeCompare(b,'tr',{numeric:true}));}
