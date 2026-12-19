@@ -4877,11 +4877,16 @@ const labels={brand:'Marka',model:'Model',engine:'Motor / Versiyon',package:'Pak
 const stages=()=>['brand','model','engine','package'];
 const norm=v=>normalizeSearchText(String(v||''));
 const value=(item,k)=>{
- const info=getVehicleInfo(item.description);if(String(info[k]||'').trim())return info[k];
+ const info=getVehicleInfo(item.description);
+ const valid=v=>String(v||'').trim()&&!['hepsi','belirtilmedi','seciniz','diger','-'].includes(norm(v));
+ const aliases={brand:['Marka'],model:['Model','Seri','Araç Modeli'],engine:['Motor','Motor / Versiyon','Motor Tipi'],package:['Paket','Donanım','Paket / Donanım']};
+ const description=String(item.description||'');
+ const saved=key=>{if(valid(info[key]))return info[key];for(const line of description.split(/\r?\n/)){const pos=line.indexOf(':');if(pos<0)continue;if((aliases[key]||[]).some(a=>norm(a)===norm(line.slice(0,pos)))){const v=line.slice(pos+1).trim();if(valid(v))return v;}}return '';};
+ const direct=saved(k);if(direct)return direct;
  const brands=autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});
- const hay=' '+norm(item.title)+' ';
- const find=arr=>arr.slice().sort((a,b)=>norm(b).length-norm(a).length).find(v=>norm(v)&&hay.includes(' '+norm(v)+' '))||'';
- const brand=info.brand||find(Object.keys(brands))||(autoLike.includes(category)?getVehicleBrandForListing(item):'');
+ const haystacks=[item.title,description].map(t=>' '+norm(t)+' ');
+ const find=arr=>arr.slice().sort((a,b)=>norm(b).length-norm(a).length).find(v=>norm(v)&&haystacks.some(h=>h.includes(' '+norm(v)+' ')))||'';
+ const brand=saved('brand')||find(Object.keys(brands))||(autoLike.includes(category)?getVehicleBrandForListing(item):'');
  const canonical=Object.keys(brands).find(b=>norm(b)===norm(brand))||brand;
  if(k==='brand')return brand;
  if(k==='model')return find(brands[canonical]||[]);
@@ -4906,7 +4911,7 @@ for(const [index,[key,val]] of selections.entries()){
 }
 const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i));
 const last=selections.length?stages().indexOf(selections[selections.length-1][0]):-1;
-const k=stages().slice(last+1).find(key=>options(key,pool).length);if(!k)return;
+const k=stages().slice(last+1).find(key=>options(key,pool).length);if(!k){if(last<stages().length-1&&pool.length)parent.append(make('div','İlanlarda sonraki araç bilgisi kayıtlı değil.','text-xs text-slate-500 px-2 py-1'));return;}
 const choose=v=>{selections.push([k,v]);draw();renderDetails();applyFilters();};
 
 
