@@ -4886,14 +4886,15 @@ const btn=(text,fn)=>{const b=make('button',text,'w-full text-left px-3 py-2 rou
 let parent=host;
 for(const [index,[key,val]] of selections.entries()){
  const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i,selections.slice(0,index+1)));
- parent.append(btn((val||'Hepsi')+' ('+pool.length+')',()=>{selections=selections.slice(0,index);draw();renderDetails();applyFilters();}));
+ parent.append(btn(val+' ('+pool.length+')',()=>{selections=selections.slice(0,index);draw();renderDetails();applyFilters();}));
  const nested=make('div','','ml-3 pl-2 border-l border-slate-200');parent.append(nested);parent=nested;
 }
-const k=stages()[selections.length];if(!k)return;
 const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i));
+const last=selections.length?stages().indexOf(selections[selections.length-1][0]):-1;
+const k=stages().slice(last+1).find(key=>options(key,pool).length);if(!k)return;
 const choose=v=>{selections.push([k,v]);draw();renderDetails();applyFilters();};
 parent.append(make('div',labels[k],'text-xs font-semibold text-slate-500 px-2'));
-parent.append(btn('Hepsi ('+pool.length+')',()=>choose('')));
+
 for(const v of options(k,pool))parent.append(btn(v+' ('+pool.filter(i=>norm(value(i,k))===norm(v)).length+') ›',()=>choose(v)));
 }
 
