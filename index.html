@@ -4893,7 +4893,7 @@ const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,cat
 const last=selections.length?stages().indexOf(selections[selections.length-1][0]):-1;
 const k=stages().slice(last+1).find(key=>options(key,pool).length);if(!k)return;
 const choose=v=>{selections.push([k,v]);draw();renderDetails();applyFilters();};
-parent.append(make('div',labels[k],'text-xs font-semibold text-slate-500 px-2'));
+if(k!=='brand') parent.append(make('div',labels[k],'text-xs font-semibold text-slate-500 px-2'));
 
 for(const v of options(k,pool))parent.append(btn(v+' ('+pool.filter(i=>norm(value(i,k))===norm(v)).length+') ›',()=>choose(v)));
 }
