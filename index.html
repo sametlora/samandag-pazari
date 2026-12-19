@@ -1609,7 +1609,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         // --- 2. KATEGORİ & FİLTRELEME ---
         function renderCategoryTree() {
             const container = document.getElementById('categoryTreeContainer');
-            container.innerHTML = categoriesData.map(cat => {
+            container.innerHTML = categoriesData.filter(cat => cat.id === "all" || getCategoryCount(cat.id) > 0).map(cat => {
                 const active = selectedCategory === cat.id;
                 const childSelected = (cat.children || []).includes(selectedCategory);
                 const groupId = 'children-' + cat.id.replace(/[^a-zA-Z0-9]/g, '-');
@@ -1623,7 +1623,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         </button>
                         ${cat.children?.length ? `<button type="button" aria-label="${cat.name} alt kategorilerini aç/kapat" aria-controls="${groupId}" onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" class="px-2 py-2 text-slate-500 hover:text-amber-600" title="Alt kategoriler"><i class="fa-solid fa-chevron-down"></i></button>` : ''}
                     </div>
-                    ${cat.children?.length ? `<div id="${groupId}" class="${childSelected ? '' : 'hidden'} ml-4 pl-2 border-l border-slate-200 space-y-0.5 py-1">${cat.children.map(child => `<button type="button" onclick="selectCategory(${JSON.stringify(child).replace(/"/g, '&quot;')})" class="w-full text-left px-2 py-1.5 rounded-md ${selectedCategory === child ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-600 hover:bg-slate-100'}"><span class="flex items-center justify-between gap-2"><span>${child}</span><span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${getCategoryCount(child)}</span></span></button>`).join('')}</div>` : ''}`;
+                    ${cat.children?.length ? `<div id="${groupId}" class="${childSelected ? '' : 'hidden'} ml-4 pl-2 border-l border-slate-200 space-y-0.5 py-1">${cat.children.filter(child => getCategoryCount(child) > 0).map(child => `<button type="button" onclick="selectCategory(${JSON.stringify(child).replace(/"/g, '&quot;')})" class="w-full text-left px-2 py-1.5 rounded-md ${selectedCategory === child ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-600 hover:bg-slate-100'}"><span class="flex items-center justify-between gap-2"><span>${child}</span><span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${getCategoryCount(child)}</span></span></button>`).join('')}</div>` : ''}`;
                 return parentRow;
             }).join('');
         }
@@ -4879,15 +4879,7 @@ const norm=v=>normalizeSearchText(String(v||''));
 const value=(item,k)=>{const info=getVehicleInfo(item.description);return k==='brand'?(info.brand||getVehicleBrandForListing(item)):info[k]||'';};
 const match=(item,keys=selections)=>keys.every(([k,v])=>!v||norm(value(item,k))===norm(v));
 const catalog=()=>autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});
-function options(k){const brand=selections.find(x=>x[0]==='brand')?.[1],model=selections.find(x=>x[0]==='model')?.[1];const c=catalog();let list=[];
-if(k==='brand')list=category==='Otomobil'?VEHICLE_BRANDS:Object.keys(c);
-if(k==='model')list=brand?(c[brand]||[]):Object.values(c).flat();
-if(k==='engine'&&brand&&model){const spec=autoLike.includes(category)?VEHICLE_MODEL_ESTIMATES[norm(brand)+'|'+norm(model)]:SPECIAL_VEHICLE_ESTIMATES[category]?.[norm(brand)+'|'+norm(model)];if(spec?.engine)list=[spec.engine];if(brand==='BMW'&&model==='5 Serisi')list=['520i','520d','530i','530d'];}
-if(k==='package'&&brand&&model)list=autoLike.includes(category)?(VEHICLE_PACKAGE_SUGGESTIONS[brand]||[]):(SPECIAL_VEHICLE_PACKAGES[category]||[]);
-if(k==='year')list=Array.from({length:58},(_,i)=>String(2027-i));
-if(['fuel','transmission','body','drive','charging'].includes(k))list=category==='Otomobil'?({fuel:['Benzin','Dizel','LPG','Benzin & LPG','Hibrit','Plug-in Hibrit','Elektrik'],transmission:['Manuel','Otomatik','Yarı Otomatik','CVT','Çift Kavramalı'],body:['Sedan','Hatchback','Station Wagon','Coupe','Cabrio','SUV','Pickup','Roadster','Fastback','MPV']}[k]||[]):extraVehicleFieldOptions(category,k);
-const actual=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i)).map(i=>value(i,k));
-return [...new Set([...list,...actual].filter(Boolean))].sort((a,b)=>k==='year'?Number(b)-Number(a):String(a).localeCompare(String(b),'tr',{numeric:true}));}
+function options(k,pool){const unique=new Map();for(const item of pool){const v=value(item,k);const key=norm(v);if(key&&!unique.has(key))unique.set(key,String(v));}return [...unique.values()].sort((a,b)=>k==='year'?Number(b)-Number(a):a.localeCompare(b,'tr',{numeric:true}));}
 const oldRender=renderCategoryTree;
 function draw(){const host=document.getElementById('categoryTreeContainer');if(!cats.includes(selectedCategory)){oldRender();return;}host.replaceChildren();const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
 const btn=(text,fn)=>{const b=make('button',text,'w-full text-left px-3 py-2 rounded-lg hover:bg-amber-50 text-slate-800 border-b border-slate-100');b.type='button';b.onclick=fn;return b;};
@@ -4901,7 +4893,7 @@ host.append(trail);
 const k=stages()[selections.length];if(!k){host.append(make('div','Filtreler tamamlandı','font-bold p-2'));return;}
 host.append(make('div',labels[k]+' seçiniz','font-bold p-2 bg-slate-950 text-amber-300 rounded-lg'));
 const choose=v=>{selections.push([k,v]);draw();applyFilters();};const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i));host.append(btn('Hepsi ('+pool.length+')',()=>choose('')));
-const opts=options(k);const search=make('input','','w-full border rounded-lg p-2 my-1');search.placeholder='Listede ara';host.append(search);const list=make('div','','max-h-80 overflow-y-auto');host.append(list);const fill=()=>{list.replaceChildren();opts.filter(v=>norm(v).includes(norm(search.value))).forEach(v=>list.append(btn(v+' ('+pool.filter(i=>norm(value(i,k))===norm(v)).length+') ›',()=>choose(v))));};search.oninput=fill;fill();}
+const opts=options(k,pool);const search=make('input','','w-full border rounded-lg p-2 my-1');search.placeholder='Listede ara';host.append(search);const list=make('div','','max-h-80 overflow-y-auto');host.append(list);const fill=()=>{list.replaceChildren();opts.filter(v=>norm(v).includes(norm(search.value))).forEach(v=>list.append(btn(v+' ('+pool.filter(i=>norm(value(i,k))===norm(v)).length+') ›',()=>choose(v))));};search.oninput=fill;fill();}
 renderCategoryTree=draw;
 const oldSelect=selectCategory;selectCategory=function(cat){category=cat;selections=[];oldSelect(cat);};
 const oldReset=resetAllFilters;resetAllFilters=function(){category='';selections=[];oldReset();};
