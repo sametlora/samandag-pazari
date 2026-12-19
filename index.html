@@ -188,7 +188,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             <!-- Geniş Masaüstü Arama Barı: üst menüden ayrı satırda tam genişlik -->
             <div class="hidden md:block w-full pb-3">
                 <div class="relative w-full">
-                    <input type="text" id="headerSearchInput" onkeyup="handleHeaderSearch(event)" placeholder="Ürün ara… (harf farkları ve yazım hataları tolere edilir)" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg pl-10 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition">
+                    <input type="text" id="headerSearchInput" onkeyup="handleHeaderSearch(event)" placeholder="İlan, marka veya model ara..." class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg pl-10 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-4 text-slate-400 text-sm"></i>
                     <button onclick="executeSearch()" class="absolute right-1 top-1 bottom-1 bg-amber-400 text-slate-950 text-xs font-bold px-4 rounded hover:bg-amber-300 transition">
                         Ara
@@ -199,7 +199,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             <!-- Mobil Arama Barı -->
             <div class="block md:hidden pb-3">
                 <div class="relative">
-                    <input type="text" id="headerSearchInputMobile" onkeyup="handleHeaderSearch(event)" placeholder="Ürün ara… (yakın kelimeler de bulunur)" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg pl-9 pr-16 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-amber-400">
+                    <input type="text" id="headerSearchInputMobile" onkeyup="handleHeaderSearch(event)" placeholder="İlan, marka veya model ara..." class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg pl-9 pr-16 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-amber-400">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
                     <button onclick="executeSearch()" class="absolute right-1 top-1 bottom-1 bg-amber-400 text-slate-950 text-xs font-bold px-2.5 rounded">Ara</button>
                 </div>
