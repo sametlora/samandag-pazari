@@ -4889,18 +4889,20 @@ const match=(item,keys=selections)=>keys.every(([k,v])=>!v||norm(value(item,k))=
 const catalog=()=>autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});
 function options(k,pool){const unique=new Map();for(const item of pool){const v=value(item,k);const key=norm(v);if(key&&!unique.has(key))unique.set(key,String(v));}return [...unique.values()].sort((a,b)=>k==='year'?Number(b)-Number(a):a.localeCompare(b,'tr',{numeric:true}));}
 const oldRender=renderCategoryTree;
-function draw(){oldRender();if(!cats.includes(selectedCategory))return;const root=document.getElementById('categoryTreeContainer');const host=document.createElement('div');host.id='spActiveVehicleFilters';host.className='mt-3 border-t border-slate-200 pt-2';const group=document.getElementById('children-Vas-ta');const activeRow=group&&Array.from(group.children).find(el=>el.tagName==='BUTTON'&&el.querySelector('span > span')?.textContent===selectedCategory);if(activeRow){host.className='ml-3 pl-2 border-l border-slate-200 space-y-1 py-1';Array.from(group.children).forEach(el=>{if(el.tagName==='BUTTON'&&el!==activeRow)el.remove();});activeRow.after(host);const parentButton=group.previousElementSibling?.querySelector('button');if(parentButton){parentButton.onclick=()=>{selectCategory('Vasıta');const g=document.getElementById('children-Vas-ta');if(g){g.classList.remove('hidden');document.querySelectorAll('[aria-controls="children-Vas-ta"]').forEach(b=>b.setAttribute('aria-expanded','true'));}};parentButton.setAttribute('aria-expanded','true');}}else root.append(host);const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
+function draw(){oldRender();if(!cats.includes(selectedCategory))return;const root=document.getElementById('categoryTreeContainer');const host=document.createElement('div');host.id='spActiveVehicleFilters';host.className='mt-3 border-t border-slate-200 pt-2';const group=document.getElementById('children-Vas-ta');const activeRow=group&&Array.from(group.children).find(el=>el.tagName==='BUTTON'&&el.querySelector('span > span')?.textContent===selectedCategory);if(activeRow){host.className='ml-3 pl-2 border-l border-slate-200 space-y-1 py-1';Array.from(group.children).forEach(el=>{if(el.tagName==='BUTTON'&&el!==activeRow)el.remove();});activeRow.after(host);activeRow.onclick=()=>{selectCategory(selectedCategory);};const parentButton=group.previousElementSibling?.querySelector('button');if(parentButton){parentButton.onclick=()=>{selectCategory('Vasıta');const g=document.getElementById('children-Vas-ta');if(g){g.classList.remove('hidden');document.querySelectorAll('[aria-controls="children-Vas-ta"]').forEach(b=>b.setAttribute('aria-expanded','true'));}};parentButton.setAttribute('aria-expanded','true');}}else root.append(host);const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
 const btn=(text,fn)=>{const b=make('button',text,'w-full text-left px-3 py-2 rounded-lg hover:bg-amber-50 text-slate-800 border-b border-slate-100');b.type='button';b.onclick=fn;return b;};
+const path=selections.map(pair=>pair.slice());
+const navigate=next=>{category=selectedCategory;selections=next.map(pair=>pair.slice());Object.keys(detailState).forEach(k=>delete detailState[k]);draw();renderDetails();applyFilters();};
 let parent=host;
-for(const [index,[key,val]] of selections.entries()){
+for(const [index,[key,val]] of path.entries()){ 
  const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i,selections.slice(0,index+1)));
- parent.append(btn(val+' ('+pool.length+')',()=>{selections=selections.slice(0,index+1);draw();renderDetails();applyFilters();}));
+ parent.append(btn(val+' ('+pool.length+')',()=>navigate(path.slice(0,index+1))));
  const nested=make('div','','ml-3 pl-2 border-l border-slate-200');parent.append(nested);parent=nested;
 }
 const pool=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category)&&match(i));
 const last=selections.length?stages().indexOf(selections[selections.length-1][0]):-1;
 const k=stages().slice(last+1).find(key=>options(key,pool).length);if(!k){if(last<stages().length-1&&pool.length)parent.append(make('div','İlanlarda sonraki araç bilgisi kayıtlı değil.','text-xs text-slate-500 px-2 py-1'));return;}
-const choose=v=>{selections.push([k,v]);draw();renderDetails();applyFilters();};
+const choose=v=>navigate([...path,[k,v]]);
 
 
 for(const v of options(k,pool))parent.append(btn(v+' ('+pool.filter(i=>norm(value(i,k))===norm(v)).length+') ›',()=>choose(v)));
