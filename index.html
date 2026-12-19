@@ -3894,6 +3894,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             if (rejectedWords.some(word => durum.includes(word) || approval.includes(word))) {
                 return { key: 'rejected', label: 'Reddedilmiş / İptal', className: 'bg-slate-100 text-slate-700 border-slate-200' };
             }
+            if (item?._supabase && durum === 'aktif') return {key:'removed',label:'Yeniden onaya gönderilmeli',className:'bg-amber-100 text-amber-800'};
             const activeWords = ['aktif', 'yayında', 'yayinda', 'published', 'active', 'onaylandı', 'onaylandi', 'approved'];
             if (activeWords.some(word => durum.includes(word) || approval.includes(word))) {
                 return { key: 'active', label: 'Yayında', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
@@ -3948,7 +3949,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     <div class="border-t border-amber-200 pt-2"><b class="text-slate-800">Gelen mesajlar</b>${stats.messageRows?.length ? stats.messageRows.map(m => `<div class="mt-1 rounded bg-white p-2"><div class="text-slate-500 mb-1">${escapeHtml(m.created_at ? new Date(m.created_at).toLocaleString('tr-TR') : 'Tarih yok')}</div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.content || '')}</div></div>`).join('') : '<p class="mt-1 text-slate-500">Bu ilana henüz mesaj gelmemiş.</p>'}</div>
                     ${!stats.loaded ? `<p class="text-red-700 font-semibold">İstatistikler alınamadı. Supabase tablo izinlerini ve SQL kurulumunu kontrol edin.</p>` : '<p class="text-emerald-700 font-semibold">İstatistikler güncel.</p>'}
                 </div>` : '';
-                const actionButton = status.key === 'deleted'
+                const actionButton = status.key === 'pending' ? '<span class="text-xs text-amber-700">Onay bekliyor</span>' : status.key === 'deleted'
                     ? `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>`
                     : `${isActive ? `<button onclick='setMyListingPublication(${idArg}, "remove")' class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold">Yayından Kaldır</button>` : `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>`}<button onclick='setMyListingPublication(${idArg}, "delete")' class="px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-[10px] font-bold">Silinenlere Taşı</button>`;
                 return `<article class="border border-slate-200 rounded-xl p-3 flex gap-3 items-center bg-white hover:border-amber-300 transition">
@@ -4028,31 +4029,18 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         async function setMyListingPublication(id, action) {
             if (!currentUser) { openAuthModal(); return; }
             const item = myListingsRows.find(x => String(x.id) === String(id));
-            if (!item) return;
-            const nextStatus = action === 'restore' ? 'aktif' : action === 'delete' ? 'silindi' : 'pasif';
-            const question = action === 'restore'
-                ? 'Bu ilanı tekrar yayına almak istiyor musunuz?'
-                : action === 'delete'
-                    ? 'Bu ilanı Silinenler bölümüne taşımak istiyor musunuz? İlan kalıcı olarak silinmeyecek.'
-                    : 'Bu ilanı yayından kaldırmak istiyor musunuz? İlan arşivde saklanacak.';
-            if (!confirm(question)) return;
+            if (!item || !['restore','remove','delete'].includes(action)) return;
+            const question = action === 'restore' ? 'İlanı yeniden yayınlanması için yönetici onayına göndermek istiyor musunuz?' : 'İlanı yayından kaldırmak istiyor musunuz?';
+            if (!await spAuthDialog(question, true)) return;
             try {
-                if (supabaseClient && item._supabase) {
-                    const { error } = await supabaseClient.from('ilantable').update({ durum: nextStatus })
-                        .eq('id', item.id).eq('user_id', currentUser.id);
-                    if (error) throw error;
-                }
-                item.durum = nextStatus;
-                myListingsRows = myListingsRows.map(x => String(x.id) === String(id) ? { ...x, durum: nextStatus } : x);
-                listingsState = listingsState.map(x => String(x.id) === String(id) ? { ...x, durum: nextStatus } : x);
-                saveUserListings();
-                applyFilters();
-                renderMyListings();
-                alert(action === 'restore' ? 'İlan tekrar yayına alındı.' : action === 'delete' ? 'İlan Silinenler bölümüne taşındı. Kalıcı olarak silinmedi.' : 'İlan yayından kaldırıldı ve arşive taşındı.');
-            } catch (error) {
-                console.error('İlan yayın durumu değiştirilemedi:', error);
-                alert('İlan durumu değiştirilemedi: ' + (error.message || 'Bir hata oluştu.'));
-            }
+                if (!supabaseClient || !item._supabase) throw new Error('Veritabanı bağlantısı gerekli.');
+                const {error} = await supabaseClient.rpc('sp_request_listing_publication', {p_listing_id: item.id, p_action: action});
+                if (error) throw error;
+                if (spListingsFlight) await spListingsFlight;
+                await loadSupabaseListings();
+                await openMyListingsPage();
+                await spAuthDialog(action === 'restore' ? 'İlan yönetici onayına gönderildi.' : 'İlan yayından kaldırıldı.');
+            } catch(error) { await spAuthDialog('İşlem yapılamadı: ' + error.message); }
         }
 
         async function openMyListingsPage() {
