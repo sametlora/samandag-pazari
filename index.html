@@ -1609,7 +1609,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         // --- 2. KATEGORİ & FİLTRELEME ---
         function renderCategoryTree() {
             const container = document.getElementById('categoryTreeContainer');
-            container.innerHTML = categoriesData.filter(cat => cat.id === "all" || getCategoryCount(cat.id) > 0).map(cat => {
+            container.innerHTML = categoriesData.map(cat => {
                 const active = selectedCategory === cat.id;
                 const childSelected = (cat.children || []).includes(selectedCategory);
                 const groupId = 'children-' + cat.id.replace(/[^a-zA-Z0-9]/g, '-');
