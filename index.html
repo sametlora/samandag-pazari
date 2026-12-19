@@ -1630,7 +1630,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         function toggleCategoryChildren(categoryId) {
             const id = 'children-' + categoryId.replace(/[^a-zA-Z0-9]/g, '-');
             const el = document.getElementById(id);
-            if (el) el.classList.toggle('hidden');
+            if (el) { el.classList.toggle('hidden'); document.querySelectorAll('[aria-controls="'+id+'"]').forEach(button => button.setAttribute('aria-expanded', String(!el.classList.contains('hidden')))); }
         }
         function selectCategory(catId) {
             selectedCategory = catId;
@@ -4881,7 +4881,7 @@ const match=(item,keys=selections)=>keys.every(([k,v])=>!v||norm(value(item,k))=
 const catalog=()=>autoLike.includes(category)?VEHICLE_MODEL_CATALOG:(SPECIAL_VEHICLE_MODELS[category]||{});
 function options(k,pool){const unique=new Map();for(const item of pool){const v=value(item,k);const key=norm(v);if(key&&!unique.has(key))unique.set(key,String(v));}return [...unique.values()].sort((a,b)=>k==='year'?Number(b)-Number(a):a.localeCompare(b,'tr',{numeric:true}));}
 const oldRender=renderCategoryTree;
-function draw(){const host=document.getElementById('categoryTreeContainer');if(!cats.includes(selectedCategory)){oldRender();return;}host.replaceChildren();const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
+function draw(){oldRender();if(!cats.includes(selectedCategory))return;const root=document.getElementById('categoryTreeContainer');const host=document.createElement('div');host.id='spActiveVehicleFilters';host.className='mt-3 border-t border-slate-200 pt-2';root.append(host);const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
 const btn=(text,fn)=>{const b=make('button',text,'w-full text-left px-3 py-2 rounded-lg hover:bg-amber-50 text-slate-800 border-b border-slate-100');b.type='button';b.onclick=fn;return b;};
 host.append(btn('‹ Geri',()=>{if(selections.length){selections.pop();draw();applyFilters();}else{selectCategory('Vasıta');document.getElementById('children-Vas-ta')?.classList.remove('hidden');}}));
 const trail=make('nav','','text-[10px] text-amber-800 break-words p-2 flex flex-wrap items-center gap-1');
