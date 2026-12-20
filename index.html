@@ -2218,6 +2218,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         changed = true;
                         continue;
                     }
+                    stage('İlan sunucuya gönderiliyor…');
                     const { data, error } = await supabaseClient.rpc('ilan_ekle', {
                         p_baslik: String(item.title || 'İlan'),
                         p_fiyat: Number(item.price || 0),
@@ -3372,7 +3373,13 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         async function handlePostFormSubmit(e) {
             e.preventDefault();
             const submitButton = document.querySelector('#newPostForm button[type="submit"]');
-            if (submitButton && submitButton.disabled) return;
+            if (window.spSubmitting) return;
+            window.spSubmitting = true;
+            if(submitButton) submitButton.disabled=true;
+            const spStatus=document.getElementById("spSubmitStatus");
+            const stage=t=>{if(spStatus)spStatus.textContent=t;};
+            try {
+            stage("İlan bilgileri kontrol ediliyor…");
             const editId = document.getElementById('editPostId').value;
             const title = document.getElementById('postTitle').value.trim();
             const category = document.getElementById('postCategory').value;
@@ -3424,10 +3431,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             };
 
             if (!currentUser) { alert('İlan vermek veya düzenlemek için giriş yapmalısınız.'); openAuthModal(); return; }
-            if (!await checkMemberApproval()) return;
+            stage("Üye onayı kontrol ediliyor…");
+            if (!await checkMemberApproval()) {stage("Üye onayı kontrolü başarısız.");return;}
             if (!editId && typeof ensureMembershipCanPost === 'function') {
+                stage("Üyelik kontrol ediliyor…");
                 const membershipAllowed = await ensureMembershipCanPost();
-                if (!membershipAllowed) return;
+                if (!membershipAllowed) {stage("Üyelik kontrolü tamamlanamadı.");return;}
             }
             const dbImages = JSON.stringify(imgArray);
             if (editId) {
@@ -3452,10 +3461,11 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         p_baslik: title, p_fiyat: price, p_aciklama: description, p_kategori: category,
                         p_mahalle: location, p_telefon: phone, p_resimurl: dbImages
                     });
-                    if (error) { alert('İlan yayınlanamadı: ' + error.message); return; }
+                    if (error) { stage('İlan gönderilemedi: '+error.message); alert('İlan yayınlanamadı: ' + error.message); return; }
                     const newId = data;
                     listingsState.unshift({ id: newId, user_id: currentUser.id, _supabase: true, ...listingData, date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), is_vip: false });
-                    await loadSupabaseListings();
+                    if (window.spDraftPublished) await window.spDraftPublished();
+                    try { await loadSupabaseListings(); } catch(err) { console.error(err); }
                     alert('İlanınız yönetici onayına gönderildi.');
                 } else {
                     const newListing = { id: Date.now(), user_id: currentUser.id, ...listingData, date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), is_vip: false };
@@ -3467,6 +3477,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             if (window.spDraftPublished) await window.spDraftPublished();
             closePostFormModal();
             applyFilters();
+            } catch(err) { console.error(err); stage("İşlem hatası: "+(err.message||err)); alert("İşlem tamamlanamadı: "+(err.message||err)); } finally { window.spSubmitting=false; if(submitButton)submitButton.disabled=false; }
         }
 
         // --- 7. PAKET ALACAK OLANLARA IBAN & HAVALE/EFT ---
@@ -5042,5 +5053,7 @@ const oldAuth=renderAuthUI;renderAuthUI=function(){const r=oldAuth.apply(this,ar
 window.spDraftPublished=async function(){if(!active||!owner)return;const key=owner;active=false;await queue;try{await op('readwrite',key,null);}catch{status.textContent='Yayınlandı ancak yerel taslak silinemedi.';}};
 })();
 
+</script><script>
+(()=>{const f=document.getElementById('newPostForm');const b=f.querySelector('button[type=submit]');const status=document.createElement('p');status.id='spSubmitStatus';status.className='text-sm text-red-700';status.setAttribute('role','status');b.parentElement.before(status);f.addEventListener('invalid',e=>{const el=e.target;const label=el.labels?.[0]?.textContent||el.parentElement.querySelector('label')?.textContent||el.id;status.textContent='Eksik veya hatalı alan: '+label+' — '+el.validationMessage;if(el.getClientRects().length)el.scrollIntoView({block:'center'});},true);})();
 </script></body>
 </html>
