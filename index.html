@@ -3456,6 +3456,10 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 const membershipAllowed = await spChooseListingPlan();
                 if (!membershipAllowed) {stage("Üyelik kontrolü tamamlanamadı.");return;}
             }
+            stage('Fotoğraflar hazırlanıyor…');
+            if(supabaseClient && currentUser){
+                try { const converted=[]; for(const src of imgArray){if(!/^data:image\//i.test(src)){converted.push(src);continue;}const blob=await (await fetch(src)).blob();const ext=blob.type==='image/webp'?'webp':blob.type==='image/png'?'png':'jpg';const path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;const {error}=await supabaseClient.storage.from('ilan-fotograflari').upload(path,blob,{contentType:blob.type,upsert:false,cacheControl:'3600'});if(error)throw error;converted.push(supabaseClient.storage.from('ilan-fotograflari').getPublicUrl(path).data.publicUrl);}imgArray=converted;listingData.images=converted; } catch(e){stage('Fotoğraf deposu kullanılamadı: '+(e.message||e));alert('Fotoğraf deposu hazır değil veya yükleme başarısız. Taslağınız korunuyor.');return;}
+            }
             const dbImages = JSON.stringify(imgArray);
             if (editId) {
                 const idx = listingsState.findIndex(item => String(item.id) === String(editId));
@@ -4824,7 +4828,7 @@ async function checkMemberApproval(){
  if(error || data!==true){alert(error?'Üye onayı kontrol edilemedi.':'Hesabınız yönetici onayı bekliyor veya aktif değil.');return false;}
  return true;
 }
-function closeApprovalDashboard(){document.getElementById('approvalDashboard').classList.add('hidden');document.getElementById('approvalRows').replaceChildren();}
+function closeApprovalDashboard(){document.getElementById('approvalDashboard').classList.add('hidden');const h=document.getElementById('approvalRows');h.spController?.abort();h.spRequestId=(h.spRequestId||0)+1;h.replaceChildren();}
 async function openApprovalDashboard(){
  if(!currentUser || !supabaseClient)return;
  const {data,error}=await supabaseClient.rpc('admin_is_authorized');
@@ -4832,15 +4836,18 @@ async function openApprovalDashboard(){
  document.getElementById('approvalDashboard').classList.remove('hidden');
  await loadApprovalRows('members');
 }
-async function loadApprovalRows(kind){
+async function loadApprovalRows(kind,page=0){
  const host=document.getElementById('approvalRows');
- const requestId = (host.spRequestId || 0) + 1; host.spRequestId = requestId;
+ if(host.spController && host.spKind===kind && host.spPage===page)return;
+ host.spController?.abort();
+ const requestId = (host.spRequestId || 0) + 1; host.spRequestId = requestId; host.spKind=kind;host.spPage=page;
  host.textContent='Yükleniyor…';
  let timer;
  try {
  const member=kind==='members';
- const controller = new AbortController();
- const {data,error}=await Promise.race([supabaseClient.rpc(member?'admin_list_members':'admin_list_listings').abortSignal(controller.signal),new Promise((_,reject)=>{timer=setTimeout(()=>{reject(new Error('Sunucu 15 saniye içinde yanıt vermedi.'));controller.abort();},15000);})]);
+ const controller = new AbortController();host.spController=controller;
+ const query=supabaseClient.rpc(member?'admin_list_members':'admin_list_listings').select(member?'user_id,email,full_name,phone,status,registered_at,email_verified,listing_count':'listing_id,user_id,full_name,email,baslik,fiyat,kategori,aciklama,telefon,durum,onay_durumu,created_at').range(page*20,page*20+19);
+ const {data,error}=await Promise.race([query.abortSignal(controller.signal),new Promise((_,reject)=>{timer=setTimeout(()=>{reject(new Error('Sunucu 15 saniye içinde yanıt vermedi.'));controller.abort();},15000);})]);
  if(host.spRequestId!==requestId)return;
  if(error)throw error;
  host.replaceChildren();
@@ -4849,7 +4856,8 @@ async function loadApprovalRows(kind){
  const card=document.createElement('div');card.className='border rounded-xl p-3 space-y-2';
  const fields=member?{ 'Ad soyad':r.full_name,'E-posta':r.email,'Telefon':r.phone,'Durum':({pending:'Onay bekliyor',approved:'✓ Onaylı Üye',rejected:'Reddedildi',suspended:'Askıda'}[r.status]||r.status),'E-posta doğrulaması':r.email_verified?'Evet':'Hayır','Kayıt tarihi':r.registered_at,'İlan sayısı':r.listing_count }:{'İlan':r.baslik,'Üye':r.full_name,'E-posta':r.email,'Telefon':r.telefon,'Fiyat':r.fiyat,'Kategori':r.kategori,'Açıklama':r.aciklama,'Yayın durumu':r.durum,'Onay durumu':r.onay_durumu};
  for(const [k,v] of Object.entries(fields)){const line=document.createElement('div');line.className='text-sm whitespace-pre-wrap break-words';line.textContent=k+': '+(v??'—');card.append(line);}
- if(!member){let photos=r.resimurl; if(typeof photos==='string'){try{photos=JSON.parse(photos)}catch{photos=[photos]}} if(Array.isArray(photos)){for(const url of photos.slice(0,25)){if(typeof url==='string'&&/^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(url)){const img=document.createElement('img');img.src=url;img.className='inline-block w-32 h-24 object-contain m-1';img.loading='lazy';card.append(img);}}}}
+ if(!member){const photoButton=document.createElement('button');photoButton.type='button';photoButton.className='border rounded p-2 text-sm';photoButton.textContent='Fotoğrafları göster';const photoHost=document.createElement('div');card.append(photoButton,photoHost);photoButton.onclick=async()=>{if(photoHost.childNodes.length){photoHost.replaceChildren();photoButton.textContent='Fotoğrafları göster';return;}photoButton.disabled=true;photoButton.textContent='Yükleniyor…';try{const {data,error}=await supabaseClient.rpc('admin_list_listings').select('resimurl').eq('listing_id',r.listing_id).single();if(error)throw error;let photos=data.resimurl;if(typeof photos==='string'){try{photos=JSON.parse(photos)}catch{photos=[photos]}}for(const url of Array.isArray(photos)?photos.slice(0,25):[]){if(typeof url==='string'&&/^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(url)){const img=document.createElement('img');img.src=url;img.loading='lazy';img.className='inline-block w-32 h-24 object-contain m-1';photoHost.append(img);}}if(!photoHost.childNodes.length)photoHost.textContent='Fotoğraf yok.';photoButton.textContent='Fotoğrafları gizle';}catch(e){photoButton.textContent='Fotoğrafları tekrar yükle';alert(e.message||String(e));}finally{photoButton.disabled=false;}};}
+
  for(const [action,label] of [...[['approve','Onayla'],['reject','Reddet'],['suspend','Askıya Al']],...(member&&['approved','rejected','suspended'].includes(r.status)?[['reset','Geri Al']]:[])]){
  const b=document.createElement('button');b.className='border rounded p-2 mr-2 text-sm font-bold';b.textContent=label;
  const state=String(member?r.status:r.onay_durumu||'').trim().toLocaleLowerCase('tr-TR');
@@ -4858,16 +4866,17 @@ async function loadApprovalRows(kind){
  b.disabled=selected||(member&&action==='approve'&&!r.email_verified);
  b.onclick=async()=>{if(!confirm(label+' işlemini uygulamak istiyor musunuz?'))return;b.disabled=true;
  const {error}=await supabaseClient.rpc(member?'admin_member_action':'admin_listing_action',member?{p_user_id:r.user_id,p_action:action}:{p_listing_id:r.listing_id,p_action:action});
- if(error){alert(error.message);b.disabled=false;return;}await loadApprovalRows(kind);await loadSupabaseListings();};
+ if(error){alert(error.message);b.disabled=false;return;}await loadApprovalRows(kind,page);await loadSupabaseListings();};
  card.append(b);}
  host.append(card);
  }
+ const nav=document.createElement('div');nav.className='flex gap-2';for(const [label,next,disabled] of [['Önceki',page-1,page===0],['Sonraki',page+1,data.length<20]]){const b=document.createElement('button');b.type='button';b.className='border rounded p-2';b.textContent=label;b.disabled=disabled;b.onclick=()=>loadApprovalRows(kind,next);nav.append(b);}host.append(nav);
  } catch(err) {
  if(host.spRequestId!==requestId)return;
  host.replaceChildren();
  const msg=document.createElement('p');msg.className='text-red-700 text-sm';msg.textContent='Yönetim kayıtları yüklenemedi: '+(err.message||String(err));host.append(msg);
- const retry=document.createElement('button');retry.type='button';retry.className='shb-yellow-btn p-2 rounded';retry.textContent='Tekrar dene';retry.onclick=()=>loadApprovalRows(kind);host.append(retry);
- } finally {clearTimeout(timer);}
+ const retry=document.createElement('button');retry.type='button';retry.className='shb-yellow-btn p-2 rounded';retry.textContent='Tekrar dene';retry.onclick=()=>loadApprovalRows(kind,page);host.append(retry);
+ } finally {clearTimeout(timer);if(host.spRequestId===requestId)host.spController=null;}
 }
 
 </script>
