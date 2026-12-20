@@ -992,12 +992,14 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             <div class="p-3 sm:p-5 overflow-y-auto flex-1">
                 <div class="grid grid-cols-2 gap-3 mb-4">
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="text-[11px] text-emerald-700 font-bold">YAYINDA</div><div id="myListingsActiveCount" class="text-2xl font-black text-emerald-800">0</div></div>
-                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><div class="text-[11px] text-amber-700 font-bold">KALDIRILAN / SİLİNEN</div><div id="myListingsInactiveCount" class="text-2xl font-black text-amber-800">0</div></div>
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><div class="text-[11px] text-amber-700 font-bold">YAYINDAN KALDIRILAN</div><div id="myListingsInactiveCount" class="text-2xl font-black text-amber-800">0</div></div>
                 </div>
                 <div class="flex flex-wrap gap-2 mb-4">
                     <button id="myListingsTabAll" onclick="setMyListingsTab('all')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-950 text-white">Tüm İlanlar</button>
                     <button id="myListingsTabActive" onclick="setMyListingsTab('active')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Yayındaki İlanlar</button>
-                    <button id="myListingsTabInactive" onclick="setMyListingsTab('inactive')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Kaldırılan / Silinen</button>
+                    <button id="myListingsTabInactive" onclick="setMyListingsTab('inactive')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Yayından Kaldırılanlar</button>
+                    <button id="myListingsTabPending" onclick="setMyListingsTab('pending')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Onay Bekleyenler</button>
+                    <button id="myListingsTabDeleted" onclick="setMyListingsTab('deleted')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Silinen İlanlar</button>
                     <button onclick="openMyListingsPage()" class="ml-auto px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-rotate mr-1"></i> Yenile</button>
                 </div>
                 <div id="myListingsContent" class="space-y-3"><p class="text-sm text-slate-500 text-center py-8">İlanlar yükleniyor...</p></div>
@@ -2116,7 +2118,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         async function triggerDeleteListing() {
             if (!activeModalListing || !currentUser) return;
             const item = activeModalListing;
-            if (!confirm('Bu ilan yayından kaldırılacak ve İlanlarım > Kaldırılan / Silinen bölümünde saklanacak. Devam edilsin mi?')) return;
+            if (!confirm('Bu ilan yayından kaldırılacak ve İlanlarım > Yayından Kaldırılanlar bölümünde saklanacak. Devam edilsin mi?')) return;
             try {
                 if (supabaseClient && item._supabase) {
                     const { error } = await supabaseClient.from('ilantable')
@@ -4002,7 +4004,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
         function setMyListingsTab(tab) {
             myListingsTab = tab;
-            ['all', 'active', 'inactive'].forEach(key => {
+            ['all', 'active', 'inactive', 'pending', 'deleted'].forEach(key => {
                 const button = document.getElementById('myListingsTab' + key.charAt(0).toUpperCase() + key.slice(1));
                 if (!button) return;
                 button.className = key === tab
@@ -4016,12 +4018,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const container = document.getElementById('myListingsContent');
             if (!container) return;
             const active = myListingsRows.filter(item => getMyListingStatus(item).key === 'active');
-            const inactive = myListingsRows.filter(item => getMyListingStatus(item).key !== 'active');
+            const inactive = myListingsRows.filter(item => !['active','pending','deleted'].includes(getMyListingStatus(item).key));
             document.getElementById('myListingsActiveCount').textContent = active.length;
             document.getElementById('myListingsInactiveCount').textContent = inactive.length;
-            const shown = myListingsTab === 'active' ? active : myListingsTab === 'inactive' ? inactive : myListingsRows;
+            const shown = myListingsTab === 'active' ? active : myListingsTab === 'inactive' ? inactive : myListingsTab === 'pending' || myListingsTab === 'deleted' ? myListingsRows.filter(item => getMyListingStatus(item).key === myListingsTab) : myListingsRows.filter(item => getMyListingStatus(item).key !== 'deleted');
             if (!shown.length) {
-                container.innerHTML = `<div class="text-center py-10 text-slate-500"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p class="text-sm font-semibold">${myListingsTab === 'active' ? 'Yayında ilanınız bulunmuyor.' : myListingsTab === 'inactive' ? 'Yayında olmayan ilanınız bulunmuyor.' : 'Henüz ilanınız bulunmuyor.'}</p></div>`;
+                container.innerHTML = `<div class="text-center py-10 text-slate-500"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p class="text-sm font-semibold">${myListingsTab === 'active' ? 'Yayında ilanınız bulunmuyor.' : myListingsTab === 'inactive' ? 'Yayından kaldırılan ilanınız bulunmuyor.' : myListingsTab === 'deleted' ? 'Silinen ilanınız bulunmuyor.' : myListingsTab === 'pending' ? 'Onay bekleyen ilanınız bulunmuyor.' : 'Henüz ilanınız bulunmuyor.'}</p></div>`;
                 return;
             }
             container.innerHTML = shown.map(item => {
@@ -4044,9 +4046,9 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     <div class="border-t border-amber-200 pt-2"><b class="text-slate-800">Gelen mesajlar</b>${stats.messageRows?.length ? stats.messageRows.map(m => `<div class="mt-1 rounded bg-white p-2"><div class="text-slate-500 mb-1">${escapeHtml(m.created_at ? new Date(m.created_at).toLocaleString('tr-TR') : 'Tarih yok')}</div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.content || '')}</div></div>`).join('') : '<p class="mt-1 text-slate-500">Bu ilana henüz mesaj gelmemiş.</p>'}</div>
                     ${!stats.loaded ? `<p class="text-red-700 font-semibold">İstatistikler alınamadı. Supabase tablo izinlerini ve SQL kurulumunu kontrol edin.</p>` : '<p class="text-emerald-700 font-semibold">İstatistikler güncel.</p>'}
                 </div>` : '';
-                const actionButton = status.key === 'pending' ? '<span class="text-xs text-amber-700">Onay bekliyor</span>' : status.key === 'deleted'
-                    ? `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>`
-                    : `${isActive ? `<button onclick='setMyListingPublication(${idArg}, "remove")' class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold">Yayından Kaldır</button>` : `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>`}<button onclick='setMyListingPublication(${idArg}, "delete")' class="px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-[10px] font-bold">Silinenlere Taşı</button>`;
+                const actionButton = status.key === 'deleted'
+                    ? `<button onclick='setMyListingPublication(${idArg}, "recover")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-bold">Geri Yükle</button><button onclick='setMyListingPublication(${idArg}, "permanent")' class="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[10px] font-bold">Kalıcı Olarak Sil</button>`
+                    : `${isActive ? `<button onclick='setMyListingPublication(${idArg}, "remove")' class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold">Yayından Kaldır</button>` : status.key === 'removed' ? `<button onclick='setMyListingPublication(${idArg}, "restore")' class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-bold">Tekrar Yayınla</button>` : ''}<button onclick='setMyListingPublication(${idArg}, "delete")' class="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-700 text-[10px] font-bold">Sil</button>`;
                 return `<article class="border border-slate-200 rounded-xl p-3 flex gap-3 items-center bg-white hover:border-amber-300 transition">
                     <img src="${escapeHtml(imageUrl)}" alt="${safeTitle}" class="w-20 h-16 sm:w-28 sm:h-20 object-cover rounded-lg bg-slate-100 shrink-0" onerror="this.src='${DEFAULT_POST_IMAGE}'">
                     <div class="min-w-0 flex-1">
@@ -4065,7 +4067,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     </div>
                     <div class="flex flex-col gap-1 shrink-0">
                         <button onclick='openMyListingDetail(${idArg})' class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Detay</button>
-                        <button onclick='editMyListing(${idArg})' class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-bold">Düzenle</button>
+                        ${status.key === 'deleted' ? '' : `<button onclick='editMyListing(${idArg})' class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-bold">Düzenle</button>`}
                         ${actionButton}
                     </div>
                 </article>`;
@@ -4124,29 +4126,30 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         async function setMyListingPublication(id, action) {
             if (!currentUser) { openAuthModal(); return; }
             const item = myListingsRows.find(x => String(x.id) === String(id));
-            if (!item || !['restore','remove','delete'].includes(action)) return;
-            const question = action === 'restore' ? 'İlanı yeniden yayınlanması için yönetici onayına göndermek istiyor musunuz?' : 'İlanı yayından kaldırmak istiyor musunuz?';
+            if (!item || !['restore','remove','delete','recover','permanent'].includes(action)) return;
+            const question = {restore:'İlanı yönetici onayına göndermek istiyor musunuz?',remove:'İlanı yayından kaldırmak istiyor musunuz?',delete:'İlanı Silinen İlanlar bölümüne taşımak istiyor musunuz?',recover:'İlanı yayından kaldırılanlara geri yüklemek istiyor musunuz?',permanent:'İlanı kalıcı olarak silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.'}[action];
             if (!await spAuthDialog(question, true)) return;
             try {
                 if (!supabaseClient || !item._supabase) throw new Error('Veritabanı bağlantısı gerekli.');
-                const {error} = await supabaseClient.rpc('sp_request_listing_publication', {p_listing_id: item.id, p_action: action});
+                const {error} = action === 'permanent' ? await supabaseClient.rpc('sp_permanent_delete_listing', {p_listing_id: item.id}) : await supabaseClient.rpc('sp_request_listing_publication', {p_listing_id: item.id, p_action: action});
                 if (error) throw error;
                 if (spListingsFlight) await spListingsFlight;
                 await loadSupabaseListings();
-                await openMyListingsPage();
-                await spAuthDialog(action === 'restore' ? 'İlan yönetici onayına gönderildi.' : 'İlan yayından kaldırıldı.');
+                await openMyListingsPage(action === 'delete' || action === 'permanent' ? 'deleted' : action === 'restore' ? 'pending' : 'inactive');
+                await spAuthDialog({restore:'İlan yönetici onayına gönderildi.',remove:'İlan yayından kaldırıldı.',delete:'İlan silinenlere taşındı.',recover:'İlan geri yüklendi.',permanent:'İlan kalıcı olarak silindi.'}[action]);
             } catch(error) { await spAuthDialog('İşlem yapılamadı: ' + error.message); }
         }
 
-        async function openMyListingsPage() {
+        async function openMyListingsPage(tab = 'all') {
             if (!currentUser) { openAuthModal(); return; }
             const modal = document.getElementById('myListingsModal');
             document.getElementById('myListingsMemberName').textContent = currentUser.fullName || currentUser.email || 'İlanlarım';
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.getElementById('myListingsContent').innerHTML = '<p class="text-sm text-slate-500 text-center py-8"><i class="fa-solid fa-spinner fa-spin mr-2"></i>İlanlarınız yükleniyor...</p>';
-            myListingsTab = 'all';
-            setMyListingsTab('all');
+            myListingsRows = [];
+            setMyListingsTab(tab);
+            document.getElementById('myListingsContent').textContent = 'İlanlarınız yükleniyor...';
             try {
                 if (supabaseClient) {
                     const { data, error } = await supabaseClient.from('ilantable')
@@ -4203,7 +4206,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
         function editMyListing(id) {
             const item = myListingsRows.find(x => String(x.id) === String(id));
-            if (!item) return;
+            if (!item || getMyListingStatus(item).key === 'deleted') return;
             closeMyListingsPage();
             openPostFormModal(item);
         }
