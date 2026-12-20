@@ -3435,7 +3435,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             if (!await checkMemberApproval()) {stage("Üye onayı kontrolü başarısız.");return;}
             if (!editId && typeof ensureMembershipCanPost === 'function') {
                 stage("Üyelik kontrol ediliyor…");
-                const membershipAllowed = await ensureMembershipCanPost();
+                const membershipAllowed = await spChooseListingPlan();
                 if (!membershipAllowed) {stage("Üyelik kontrolü tamamlanamadı.");return;}
             }
             const dbImages = JSON.stringify(imgArray);
@@ -5055,5 +5055,20 @@ window.spDraftPublished=async function(){if(!active||!owner)return;const key=own
 
 </script><script>
 (()=>{const f=document.getElementById('newPostForm');const b=f.querySelector('button[type=submit]');const status=document.createElement('p');status.id='spSubmitStatus';status.className='text-sm text-red-700';status.setAttribute('role','status');b.parentElement.before(status);f.addEventListener('invalid',e=>{const el=e.target;const label=el.labels?.[0]?.textContent||el.parentElement.querySelector('label')?.textContent||el.id;status.textContent='Eksik veya hatalı alan: '+label+' — '+el.validationMessage;if(el.getClientRects().length)el.scrollIntoView({block:'center'});},true);})();
+</script><style>
+#spPlanDialog{border:0;border-radius:8px;padding:24px;width:min(900px,95vw);max-height:90vh;overflow:auto;color:#263238;background:#f8f8f8;box-shadow:0 12px 60px #0005}#spPlanDialog::backdrop{background:#0009}.sp-plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}.sp-plan-card{display:block;background:white;border:1px solid #ddd;padding:18px;text-align:center;cursor:pointer;border-radius:5px}.sp-plan-card:has(input:checked){border:2px solid #43b99b}.sp-plan-card:has(input:disabled){opacity:.55;cursor:default}.sp-plan-card strong{display:block;font-size:21px;margin:12px 0}.sp-plan-card b{display:block;font-size:28px;margin:12px 0}.sp-plan-card small{display:block;background:#91edd1;padding:7px;margin:-18px -18px 14px}.sp-plan-card p{font-size:13px;line-height:1.6}@media(max-width:600px){.sp-plan-grid{grid-template-columns:1fr}}
+</style><dialog id="spPlanDialog"><h2 class="font-bold text-lg">Avantajlı İlan Teklifi</h2><p id="spPlanInfo" class="text-sm mt-2"></p><div class="sp-plan-grid"><label class="sp-plan-card"><small>Tavsiye Edilen</small><input type="radio" name="spOffer" value="free"><strong>Standart İlan</strong><b id="spFreePrice">0 TL</b><p id="spFreeDesc">İlk 30 gün ücretsiz üyelik.</p></label><label class="sp-plan-card"><input type="radio" name="spOffer" value="monthly"><strong>1 Aylık Paket</strong><b>99 TL</b><p>30 günlük ücretli üyelik</p></label><label class="sp-plan-card"><input type="radio" name="spOffer" value="quarterly"><strong>3 Aylık Paket</strong><b>249 TL</b><p>90 günlük ücretli üyelik</p></label></div><div class="flex justify-end gap-3"><button type="button" id="spPlanCancel" class="border rounded px-4 py-2">Geri dön</button><button type="button" id="spPlanContinue" class="bg-blue-600 text-white rounded px-4 py-2">Devam Et</button></div></dialog><script>
+async function spChooseListingPlan(){
+ const uid=currentUser?.id;if(!uid||!supabaseClient)return false;
+ const {data,error}=await supabaseClient.from('memberships').select('plan_id,status,starts_at,ends_at').eq('user_id',uid);if(error)throw error;
+ const now=Date.now(),active=data.some(r=>r.status==='active'&&Date.parse(r.starts_at)<=now&&Date.parse(r.ends_at)>now),trialUsed=data.some(r=>r.plan_id==='trial');
+ const d=document.getElementById('spPlanDialog'),free=d.querySelector('[value=free]');free.disabled=!active&&trialUsed;free.checked=!free.disabled;d.querySelector('[value=monthly]').checked=free.disabled;
+ document.getElementById('spFreePrice').textContent=active?'Mevcut üyelik':'0 TL';document.getElementById('spFreeDesc').textContent=active?'Aktif üyeliğinizle devam edin.':trialUsed?'Ücretsiz hakkınız kullanılmıştır.':'İlk ilan yayınlandığında başlayan 30 günlük ücretsiz üyelik.';
+ document.getElementById('spPlanInfo').textContent='Doping hizmetleri üyelikten ayrıdır. Ücretli paketler ödeme onayından sonra etkinleşir.';
+ const choice=await new Promise(resolve=>{let result=null;d.onclose=()=>resolve(result);document.getElementById('spPlanCancel').onclick=()=>d.close();document.getElementById('spPlanContinue').onclick=()=>{result=d.querySelector('input:checked')?.value;d.close();};d.showModal();});
+ if(!choice||currentUser?.id!==uid)return false;
+ if(choice==='free')return await ensureMembershipCanPost();
+ await openMemberSubscriptionModal();selectMembershipPlan(choice);return false;
+}
 </script></body>
 </html>
