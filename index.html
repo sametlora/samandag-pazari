@@ -1283,6 +1283,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 try { listingNotificationsState = JSON.parse(localStorage.getItem(notificationsStorageKey()) || '[]'); if (!Array.isArray(listingNotificationsState)) listingNotificationsState = []; } catch (_) { listingNotificationsState = []; }
             }
             updateListingNotificationBadge();
+            if (document.getElementById("listingNotificationsModal")?.classList.contains("flex")) renderListingNotifications();
         }
         let currentModalImageIndex = 0;
         let activeModalListing = null;
@@ -3894,35 +3895,41 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             } catch (err) { console.warn('Favori ilan bildirimi oluşturulamadı:', err); }
         }
 
+        let listingNotificationTab = "unread";
         async function openListingNotifications() {
             if (!currentUser) { alert('Bildirimleri görmek için giriş yapın.'); openAuthModal(); return; }
+            listingNotificationTab = "unread";
             await loadListingNotifications();
+            renderListingNotifications();
+            const modal = document.getElementById("listingNotificationsModal");
+            modal.classList.remove("hidden"); modal.classList.add("flex");
+        }
+        function setListingNotificationTab(tab) { listingNotificationTab = tab; renderListingNotifications(); }
+        function renderListingNotifications() {
             const list = document.getElementById('listingNotificationsList');
-            if (!listingNotificationsState.length) {
-                list.innerHTML = '<p class="text-sm text-slate-500 text-center py-8">Henüz favori ilan bildiriminiz yok.</p>';
+            const rows = listingNotificationsState.map((n,index)=>({n,index})).filter(({n})=>listingNotificationTab === "history" ? n.read : !n.read);
+            for (const tab of ["unread","history"]) { const b=document.getElementById("listingNoteTab_"+tab); b.classList.toggle("bg-amber-100",tab===listingNotificationTab); b.setAttribute("aria-pressed",String(tab===listingNotificationTab)); }
+            if (!rows.length) {
+                list.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">${listingNotificationTab === "history" ? "Bildirim geçmişiniz boş." : "Okunmamış bildiriminiz yok."}</p>`;
             } else {
-                list.innerHTML = listingNotificationsState.map((n, index) => {
+                list.innerHTML = rows.map(({n, index}) => {
                     const safeTitle = escapeMessageHtml(n.title || 'Favori ilanınız güncellendi');
                     const safeMessage = escapeMessageHtml(n.message || 'İlan bilgilerinde değişiklik yapıldı.');
                     const hasListing = n.listing_id !== null && n.listing_id !== undefined && String(n.listing_id) !== '';
-                    return `<article role="button" tabindex="0"
-                        onclick="openNotificationListing(${index})"
-                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotificationListing(${index})}"
+                    return `<article ${hasListing ? `role="button" tabindex="0" onclick="openNotificationListing(${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotificationListing(${index})}"` : ""}
                         class="border ${n.read ? 'border-slate-200 bg-white' : 'border-amber-400 bg-amber-50'} rounded-xl p-3 mb-2 ${hasListing ? 'cursor-pointer hover:border-amber-600 hover:shadow-sm' : ''}">
                         <div class="flex items-start gap-2">
                           <span class="text-amber-600 mt-0.5"><i class="fa-solid fa-bell"></i></span>
                           <div class="min-w-0 flex-1">
                             <p class="text-sm font-bold text-slate-900">${safeTitle}</p>
                             <p class="text-sm text-slate-700 mt-1">${safeMessage}</p>
-                            <p class="text-xs text-amber-700 mt-2 font-semibold">${hasListing ? 'İlanı görmek için tıklayın' : 'Bu eski bildirimin ilan bağlantısı bulunmuyor'}</p>
+                            ${hasListing ? '<p class="text-xs text-amber-700 mt-2 font-semibold">İlanı görmek için tıklayın</p>' : ""}
                             <p class="text-xs text-slate-500 mt-1">${n.created_at ? new Date(n.created_at).toLocaleString('tr-TR') : ''}</p>
                           </div>
                         </div>
                     </article>`;
                 }).join('');
             }
-            const modal = document.getElementById('listingNotificationsModal');
-            modal.classList.remove('hidden'); modal.classList.add('flex');
         }
 
         async function openNotificationListing(index) {
@@ -3955,7 +3962,11 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 listingNotificationsState = listingNotificationsState.map(n => ({...n, read: true}));
                 localStorage.setItem(notificationsStorageKey(), JSON.stringify(listingNotificationsState));
             }
-            await loadListingNotifications(); await openListingNotifications();
+            listingNotificationsState = listingNotificationsState.map(n => ({...n, read:true}));
+            listingNotificationTab = "unread";
+            updateListingNotificationBadge(); renderListingNotifications();
+            await loadListingNotifications();
+            updateListingNotificationBadge(); renderListingNotifications();
         }
 
         // Üyenin ilanlarını, herkese açık listeden bağımsız olarak kendi user_id bilgisiyle getirir.
@@ -4281,7 +4292,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
     <div id="listingNotificationsModal" class="fixed inset-0 bg-black/70 z-[70] hidden items-center justify-center p-3" onclick="if(event.target===this) closeListingNotifications()">
       <div class="bg-white w-full max-w-xl max-h-[80vh] rounded-2xl overflow-hidden flex flex-col border border-amber-400">
-        <div class="bg-slate-950 text-white p-4 flex items-center justify-between"><h3 class="font-extrabold text-amber-400">Favori İlan Bildirimleri</h3><button onclick="closeListingNotifications()" class="text-white text-xl">×</button></div>
+        <div class="bg-slate-950 text-white p-4 flex items-center justify-between"><h3 class="font-extrabold text-amber-400">Bildirimler</h3><button onclick="closeListingNotifications()" class="text-white text-xl">×</button></div>
+        <div class="flex gap-2 p-3 border-b"><button id="listingNoteTab_unread" onclick="setListingNotificationTab('unread')" class="rounded-lg px-3 py-2 text-sm font-bold">Okunmamış</button><button id="listingNoteTab_history" onclick="setListingNotificationTab('history')" class="rounded-lg px-3 py-2 text-sm font-bold">Geçmiş</button></div>
         <div id="listingNotificationsList" class="p-4 overflow-y-auto space-y-3"></div>
         <div class="p-3 border-t flex justify-end"><button onclick="markListingNotificationsRead()" class="bg-amber-400 text-slate-950 font-bold rounded-lg px-4 py-2 text-sm">Tümünü okundu yap</button></div>
       </div>
