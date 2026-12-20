@@ -1242,9 +1242,19 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         let listingNotificationsState = [];
         function favoritesStorageKey() { return 'shb_favs_user_' + (currentUser?.id || 'guest'); }
         function notificationsStorageKey(userId = currentUser?.id || 'guest') { return 'shb_listing_notifications_' + userId; }
-        async function loadMemberFavorites() {
+        function loadMemberFavorites() {
+            const key = currentUser?.id || 'guest';
+            const flights = loadMemberFavorites.flights ||= new Map();
+            if (flights.has(key)) return flights.get(key);
+            const task = loadMemberFavoritesImpl().finally(() => flights.delete(key));
+            flights.set(key, task);
+            return task;
+        }
+        async function loadMemberFavoritesImpl() {
             if (supabaseClient && currentUser) {
-                const { data, error } = await supabaseClient.from('favorites').select('ilan_id').eq('user_id', currentUser.id);
+                const uid = currentUser.id;
+                const { data, error } = await supabaseClient.from('favorites').select('ilan_id').eq('user_id', uid);
+                if (currentUser?.id !== uid) return;
                 if (!error) favoritesState = (data || []).map(row => String(row.ilan_id));
                 else { console.error('Favoriler Supabase’den okunamadı:', error.message); favoritesState = []; }
             } else {
@@ -1252,9 +1262,19 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             }
             updateFavBadge(); applyFilters();
         }
-        async function loadListingNotifications() {
+        function loadListingNotifications() {
+            const key = currentUser?.id || 'guest';
+            const flights = loadListingNotifications.flights ||= new Map();
+            if (flights.has(key)) return flights.get(key);
+            const task = loadListingNotificationsImpl().finally(() => flights.delete(key));
+            flights.set(key, task);
+            return task;
+        }
+        async function loadListingNotificationsImpl() {
             if (supabaseClient && currentUser) {
-                const { data, error } = await supabaseClient.from('notifications').select('id,user_id,ilan_id,baslik,mesaj,tip,okundu,created_at').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(100);
+                const uid = currentUser.id;
+                const { data, error } = await supabaseClient.from('notifications').select('id,user_id,ilan_id,baslik,mesaj,tip,okundu,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(100);
+                if (currentUser?.id !== uid) return;
                 if (!error) listingNotificationsState = (data || []).map(n => ({ id:n.id, listing_id:n.ilan_id, title:n.baslik, message:n.mesaj, type:n.tip, read:!!n.okundu, created_at:n.created_at }));
                 else { console.error('Bildirimler Supabase’den okunamadı:', error.message); listingNotificationsState = []; }
             } else {
@@ -1276,15 +1296,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         document.addEventListener('DOMContentLoaded', () => {
             spRestorePublicListings();
             loadSupabaseListings();
-            initAuth();
-            loadMemberFavorites();
-            loadListingNotifications();
+
             // Yalnızca sunucudaki ilanlar kullanılır.
             populatePostCategories();
             renderCategoryTree();
             applyFilters();
             updateFavBadge();
-            updateUnreadMessageBadge();
             const zoomContainer = document.getElementById('zoomContainer');
             if (zoomContainer) zoomContainer.addEventListener('wheel', (event) => {
                 const modal = document.getElementById('fullscreenGalleryModal');
@@ -1586,11 +1603,13 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             renderAuthUI();
             applyFilters();
         }
-        restoreSupabaseSession();
-        window.addEventListener('focus', () => { if (currentUser) { loadListingNotifications(); loadMemberFavorites(); } });
+        // INITIAL_SESSION is handled by onAuthStateChange.
+        window.addEventListener('focus', () => { if (currentUser && document.visibilityState === 'visible') { loadListingNotifications(); loadMemberFavorites(); } });
         setInterval(() => { if (currentUser && document.visibilityState === 'visible') loadListingNotifications(); }, 15000);
         if (supabaseClient) {
             supabaseClient.auth.onAuthStateChange((_event, session) => {
+                if (_event === 'TOKEN_REFRESHED') return;
+                if (_event === 'SIGNED_IN' && session?.user?.id === currentUser?.id) return;
                 if (_event === 'PASSWORD_RECOVERY') {
                     document.getElementById('authModal').classList.remove('hidden');
                     showAuthPanel('newPasswordForm');
@@ -2263,7 +2282,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             }
         }
 
-        const spPublicCacheKey = 'sp_public_listings_v1';
+        const spPublicCacheKey = 'sp_public_listings_v2';
         function spRestorePublicListings() {
             try {
                 const cached = JSON.parse(sessionStorage.getItem(spPublicCacheKey) || 'null');
@@ -2297,6 +2316,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             while (true) {
                 const { data: page, error } = await supabaseClient.from('ilantable')
                     .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until')
+                    .eq('durum', 'yayinda')
+                    .eq('onay_durumu', 'onaylandi')
                     .order('created_at', { ascending: false })
                     .range(from, from + pageSize - 1);
                 if (error) {
@@ -3463,7 +3484,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const dbImages = JSON.stringify(imgArray);
             if (editId) {
                 const idx = listingsState.findIndex(item => String(item.id) === String(editId));
-                const existingItem = idx >= 0 ? listingsState[idx] : null;
+                const existingItem = idx >= 0 ? listingsState[idx] : myListingsRows.find(x => String(x.id) === String(editId));
                 if (supabaseClient && existingItem && existingItem._supabase) {
                     const { error } = await supabaseClient.from('ilantable').update({
                         baslik: title, fiyat: price, aciklama: description, kategori: category,
@@ -3655,8 +3676,16 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             }
         }
 
-        async function updateUnreadMessageBadge() {
-            const badge = document.getElementById('unreadMessageBadge');
+        function updateUnreadMessageBadge() {
+            const key = currentUser?.id || 'guest';
+            const flights = updateUnreadMessageBadge.flights ||= new Map();
+            if (flights.has(key)) return flights.get(key);
+            const task = updateUnreadMessageBadgeImpl().finally(() => flights.delete(key));
+            flights.set(key, task);
+            return task;
+        }
+        async function updateUnreadMessageBadgeImpl() {
+            let badge = document.getElementById('unreadMessageBadge');
             if (!badge) return;
             if (!supabaseClient || !currentUser) {
                 badge.classList.add('hidden');
@@ -3664,12 +3693,16 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 return;
             }
             try {
+                const uid = currentUser.id;
                 const { count, error } = await supabaseClient
                     .from('messages')
                     .select('id', { count: 'exact', head: true })
                     .eq('recipient_id', currentUser.id)
                     .eq('is_read', false);
                 if (error) throw error;
+                if (currentUser?.id !== uid) return;
+                badge = document.getElementById('unreadMessageBadge');
+                if (!badge) return;
                 const unreadCount = count || 0;
                 badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
                 if (unreadCount > 0) {
@@ -4305,7 +4338,15 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 </div>
 
 <script>
-async function refreshAdminButton() {
+function refreshAdminButton() {
+            const key = currentUser?.id || 'guest';
+            const flights = refreshAdminButton.flights ||= new Map();
+            if (flights.has(key)) return flights.get(key);
+            const task = refreshAdminButtonImpl().finally(() => flights.delete(key));
+            flights.set(key, task);
+            return task;
+        }
+        async function refreshAdminButtonImpl() {
     const container = document.getElementById('authNavContainer');
     if (!container) return;
 
@@ -4316,8 +4357,9 @@ async function refreshAdminButton() {
     if (!currentUser || !supabaseClient) return;
 
     try {
+        const uid = currentUser.id;
         const { data, error } = await supabaseClient.rpc('admin_is_authorized');
-        if (error || data !== true) return;
+        if (currentUser?.id !== uid || error || data !== true) return;
 
         // renderAuthUI ve DOMContentLoaded aynı anda çağırabilir.
         // RPC yanıtları geldikten sonra tekrar kontrol ederek çift butonu önle.
@@ -4438,9 +4480,7 @@ async function adminDopingAction(orderId, action) {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    refreshAdminButton();
-});
+// Admin button is refreshed by renderAuthUI.
     </script>
 
     <!-- BÖLÜM 11B | ÜYELİK DURUMU VE YENİLEME -->
