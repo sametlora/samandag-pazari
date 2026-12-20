@@ -133,6 +133,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="theme-color" content="#0b1220">
+<style>#postImagePreview .sp-photo-target{outline:3px solid #438aca;outline-offset:-3px}</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
@@ -2471,11 +2472,18 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             renderPostImagePreviews();
         }
 
+        function spMovePostPhoto(from, to) {
+            if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || from < 0 || to < 0 || from >= selectedPostImages.length || to >= selectedPostImages.length) return;
+            const photo = selectedPostImages.splice(from, 1)[0];
+            selectedPostImages.splice(to, 0, photo);
+            renderPostImagePreviews();
+        }
         function renderPostImagePreviews() {
             const container = document.getElementById('postImagePreview');
             const status = document.getElementById('postImageStatus');
             if (!container) return;
             container.innerHTML = '';
+            let dragging = null;
             selectedPostImages.forEach((src, index) => {
                 const card = document.createElement('div');
                 card.className = 'relative overflow-hidden rounded-lg border border-slate-200 bg-white';
@@ -2493,10 +2501,30 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 remove.setAttribute('aria-label', `Fotoğraf ${index + 1} sil`);
                 remove.addEventListener('click', () => removePostImage(index));
                 const cover = document.createElement('button'); cover.type='button'; cover.className='text-xs p-1 w-full'; cover.textContent=index===0?'Kapak fotoğrafı':'Kapak yap'; cover.onclick=()=>{selectedPostImages.unshift(selectedPostImages.splice(index,1)[0]);renderPostImagePreviews();}; card.append(img, number, remove, cover);
+                card.draggable = true;
+                card.style.cursor = 'grab';
+                img.draggable = false;
+                card.addEventListener('dragstart', e => { dragging = index; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(index)); card.style.opacity = '.5'; });
+                card.addEventListener('dragend', () => { dragging = null; card.style.opacity = ''; container.querySelectorAll('.sp-photo-target').forEach(el => el.classList.remove('sp-photo-target')); });
+                card.addEventListener('dragover', e => { if (dragging === null) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; card.classList.add('sp-photo-target'); });
+                card.addEventListener('dragleave', () => card.classList.remove('sp-photo-target'));
+                card.addEventListener('drop', e => { if (dragging === null) return; e.preventDefault(); e.stopPropagation(); const from = dragging; dragging = null; spMovePostPhoto(from, index); });
+                const controls = document.createElement('div');
+                controls.className = 'flex items-center justify-between border-t border-slate-200 px-1 py-1 gap-1';
+                for (const [delta, label, symbol] of [[-1,'Öne taşı','←'],[1,'Arkaya taşı','→']]) {
+                    const btn = document.createElement('button'); btn.type = 'button'; btn.draggable = false;
+                    btn.className = 'px-3 py-1 rounded bg-slate-100 text-slate-800 disabled:opacity-30';
+                    btn.textContent = symbol; btn.title = label; btn.setAttribute('aria-label', `${index+1}. fotoğrafı ${label.toLowerCase()}`);
+                    btn.disabled = index+delta < 0 || index+delta >= selectedPostImages.length;
+                    btn.onclick = () => spMovePostPhoto(index,index+delta); controls.appendChild(btn);
+                    if (delta === -1) { const caption = document.createElement('span'); caption.className = 'text-[10px] text-slate-600'; caption.textContent = index===0?'Vitrin':'Sırala'; controls.appendChild(caption); }
+                }
+                card.appendChild(controls);
+                if(index===0) {card.style.borderColor='#d97706'; card.style.borderWidth='2px'; cover.textContent='Vitrin / Kapak fotoğrafı';}
                 container.appendChild(card);
             });
             if (status && !status.textContent.includes('hazırlanıyor')) {
-                status.textContent = selectedPostImages.length ? `Toplam ${selectedPostImages.length}/${MAX_POST_IMAGES} fotoğraf. Silmek için fotoğrafın üzerindeki Sil düğmesine basın.` : 'Henüz fotoğraf seçilmedi.';
+                status.textContent = selectedPostImages.length ? `Toplam ${selectedPostImages.length}/${MAX_POST_IMAGES} fotoğraf. Sürükleyerek veya oklarla sıralayın. İlk fotoğraf vitrinde görünür.` : 'Henüz fotoğraf seçilmedi.';
             }
         }
 
