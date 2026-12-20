@@ -4834,10 +4834,15 @@ async function openApprovalDashboard(){
 }
 async function loadApprovalRows(kind){
  const host=document.getElementById('approvalRows');
+ const requestId = (host.spRequestId || 0) + 1; host.spRequestId = requestId;
  host.textContent='Yükleniyor…';
+ let timer;
+ try {
  const member=kind==='members';
- const {data,error}=await supabaseClient.rpc(member?'admin_list_members':'admin_list_listings');
- if(error){host.textContent=error.message;return;}
+ const controller = new AbortController();
+ const {data,error}=await Promise.race([supabaseClient.rpc(member?'admin_list_members':'admin_list_listings').abortSignal(controller.signal),new Promise((_,reject)=>{timer=setTimeout(()=>{reject(new Error('Sunucu 15 saniye içinde yanıt vermedi.'));controller.abort();},15000);})]);
+ if(host.spRequestId!==requestId)return;
+ if(error)throw error;
  host.replaceChildren();
  if(!data?.length){host.textContent='Kayıt bulunamadı.';return;}
  for(const r of data){
@@ -4857,7 +4862,14 @@ async function loadApprovalRows(kind){
  card.append(b);}
  host.append(card);
  }
+ } catch(err) {
+ if(host.spRequestId!==requestId)return;
+ host.replaceChildren();
+ const msg=document.createElement('p');msg.className='text-red-700 text-sm';msg.textContent='Yönetim kayıtları yüklenemedi: '+(err.message||String(err));host.append(msg);
+ const retry=document.createElement('button');retry.type='button';retry.className='shb-yellow-btn p-2 rounded';retry.textContent='Tekrar dene';retry.onclick=()=>loadApprovalRows(kind);host.append(retry);
+ } finally {clearTimeout(timer);}
 }
+
 </script>
 
 
