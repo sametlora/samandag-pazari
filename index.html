@@ -1611,7 +1611,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         if (supabaseClient) {
             supabaseClient.auth.onAuthStateChange((_event, session) => {
                 if (_event === 'TOKEN_REFRESHED') return;
-                if (_event === 'SIGNED_IN' && session?.user?.id === currentUser?.id) return;
+                if (_event === 'SIGNED_IN' && session?.user?.id === currentUser?.id && document.getElementById('spHeaderLogout')) { setTimeout(()=>refreshAdminButton(),0); return; }
                 if (_event === 'PASSWORD_RECOVERY') {
                     document.getElementById('authModal').classList.remove('hidden');
                     showAuthPanel('newPasswordForm');
@@ -4341,46 +4341,19 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 </div>
 
 <script>
-function refreshAdminButton() {
-            const key = currentUser?.id || 'guest';
-            const flights = refreshAdminButton.flights ||= new Map();
-            if (flights.has(key)) return flights.get(key);
-            const task = refreshAdminButtonImpl().finally(() => flights.delete(key));
-            flights.set(key, task);
-            return task;
-        }
-        async function refreshAdminButtonImpl() {
-    const container = document.getElementById('authNavContainer');
-    if (!container) return;
-
-    // Önce varsa eski yönetim butonunu kaldır.
-    const existing = document.getElementById('adminPanelButton');
-    if (existing) existing.remove();
-
-    if (!currentUser || !supabaseClient) return;
-
-    try {
-        const uid = currentUser.id;
-        const { data, error } = await supabaseClient.rpc('admin_is_authorized');
-        if (currentUser?.id !== uid || error || data !== true) return;
-
-        // renderAuthUI ve DOMContentLoaded aynı anda çağırabilir.
-        // RPC yanıtları geldikten sonra tekrar kontrol ederek çift butonu önle.
-        if (!currentUser || !supabaseClient) return;
-        if (document.getElementById('adminPanelButton')) return;
-
-        const button = document.createElement('button');
-        button.id = 'adminPanelButton';
-        button.type = 'button';
-        button.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3 py-2 rounded-lg';
-        button.innerHTML = '<i class="fa-solid fa-shield-halved mr-1"></i> Yönetim';
-        button.addEventListener('click', openApprovalDashboard);
-        const logoutButton = container.querySelector('button[onclick="handleLogout()"]');
-        if (!logoutButton) return;
-        logoutButton.parentElement.insertBefore(button, logoutButton);
-    } catch (error) {
-        console.error('Yönetici kontrolü yapılamadı:', error);
-    }
+let spAdminCheckSequence = 0;
+async function refreshAdminButton() {
+ const seq=++spAdminCheckSequence, uid=currentUser?.id;
+ if(!uid || !supabaseClient){document.getElementById('adminPanelButton')?.remove();return;}
+ try {
+ const {data,error}=await supabaseClient.rpc('admin_is_authorized');
+ if(seq!==spAdminCheckSequence || currentUser?.id!==uid)return;
+ if(error){console.error('Yönetici kontrolü:',error);return;}
+ if(data!==true){document.getElementById('adminPanelButton')?.remove();return;}
+ const logout=document.getElementById('spHeaderLogout');
+ if(!logout || document.getElementById('adminPanelButton'))return;
+ const button=document.createElement('button');button.id='adminPanelButton';button.type='button';button.className='bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3 py-2 rounded-lg';button.innerHTML='<i class="fa-solid fa-shield-halved mr-1"></i> Yönetim';button.addEventListener('click',openApprovalDashboard);logout.before(button);
+ }catch(e){console.error(e);}
 }
 
 async function openAdminDopingPanel() {
@@ -5156,5 +5129,25 @@ async function spChooseListingPlan(){
  if(choice==='free')return await ensureMembershipCanPost();
  await openMemberSubscriptionModal();selectMembershipPlan(choice);return false;
 }
+</script><script>
+(()=>{
+let uid=null, channel=null, generation=0, enabled=false, audio=null, seen=new Set(), unread=0, items=[], box=null, last=0;
+function stop(){generation++;if(channel) supabaseClient.removeChannel(channel);channel=null;uid=null;enabled=false;seen.clear();items=[];unread=0;last=0;box?.remove();box=null;window.speechSynthesis?.cancel();}
+function speak(msg){if(!enabled)return;try{if(audio?.state==='running'){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.setValueAtTime(.15,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.25);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.25);}}catch(e){}try{const u=new SpeechSynthesisUtterance(msg);u.lang='tr-TR';speechSynthesis.speak(u);}catch(e){}}
+function draw(){if(!box)return;box.querySelector('[data-count]').textContent='🔔 Bildirimler ('+unread+')';const list=box.querySelector('[data-list]');list.replaceChildren();for(const r of items){const p=document.createElement('p');p.style.cssText='padding:8px;border-bottom:1px solid #ddd';p.textContent=r.title+' — '+r.message+' · '+new Date(r.created_at).toLocaleString('tr-TR');list.append(p);}}
+function receive(r,live){if(seen.has(r.id))return;seen.add(r.id);last=Math.max(last,Number(r.id));items.unshift(r);items.sort((a,b)=>Number(b.id)-Number(a.id));items=items.slice(0,50);if(live){unread++;speak(r.title);}draw();}
+function mount(){box=document.createElement('div');box.style.cssText='position:fixed;bottom:16px;right:16px;z-index:9998;background:#171717;color:#fff;padding:10px;border:1px solid #d4af37;border-radius:12px;max-width:calc(100vw - 32px);font-size:13px';box.innerHTML='<button type="button" data-count>🔔 Bildirimler (0)</button> <button type="button" data-sound style="color:#facc15">Sesi aç</button><div data-list hidden style="width:320px;max-width:75vw;max-height:45vh;overflow:auto;margin-top:8px"></div>';document.body.append(box);box.querySelector('[data-count]').onclick=()=>{const l=box.querySelector('[data-list]');l.hidden=!l.hidden;if(!l.hidden){unread=0;draw();}};box.querySelector('[data-sound]').onclick=async()=>{enabled=!enabled;box.querySelector('[data-sound]').textContent=enabled?'Sesi kapat':'Sesi aç';if(enabled){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();await audio.resume();}catch(e){}speak('Yönetici sesli bildirimleri açık.');}else window.speechSynthesis?.cancel();};}
+async function start(session){const id=session?.user?.id;if(id===uid)return;stop();spActivityLoaded=false;if(!id)return;const g=generation;const {data,error}=await supabaseClient.rpc('admin_is_authorized');if(g!==generation||error||data!==true)return;uid=id;mount();const pending=[];let ready=false;channel=supabaseClient.channel('admin-activity-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_activity_notifications'},p=>{if(g!==generation)return;if(!ready)pending.push(p.new);else receive(p.new,true);}).subscribe(async status=>{if(status!=='SUBSCRIBED'||g!==generation)return;const initial=!ready && !spActivityLoaded;let q=supabaseClient.from('admin_activity_notifications').select('id,title,message,created_at').order('id',{ascending:false}).limit(50);if(!initial)q=q.gt('id',last);const {data,error}=await q;if(g!==generation)return;if(!error)for(const r of (data||[]).reverse())receive(r,!initial);ready=true;spActivityLoaded=true;for(const r of pending.splice(0))receive(r,true);});}
+if(supabaseClient){
+ let polling=false;
+ async function sync(){if(polling)return;polling=true;try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;const session=data.session;await start(session);if(!uid||uid!==session?.user?.id)return;const g=generation;const {data:rows,error:e}=await supabaseClient.from('admin_activity_notifications').select('id,title,message,created_at').order('id',{ascending:false}).limit(50);if(e)throw e;if(g!==generation)return;const previous=last;for(const r of (rows||[]).reverse())receive(r,Number(r.id)>previous&&previous>0 || previous===0&&spActivityLoaded);spActivityLoaded=true;}catch(e){console.error('Bildirim kontrolü:',e);}finally{polling=false;}}
+ let spActivityLoaded=false;
+ supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='TOKEN_REFRESHED')return;setTimeout(()=>{if(!session){stop();spActivityLoaded=false;}sync();},0);});
+ function boot(){restoreSupabaseSession().catch(console.error);sync();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ setInterval(sync,5000);window.addEventListener('focus',()=>{sync();refreshAdminButton();});
+}
+})();
+
 </script></body>
 </html>
