@@ -5209,5 +5209,127 @@ async function voicePoll(){if(voiceBusy||!currentUser||!db())return;voiceBusy=tr
 setInterval(voicePoll,15000);
 })();
 </script>
+<style>
+#newPostForm .sp-wizard-off{display:none!important}
+#spPostSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px;padding:0}
+#spPostSteps span{border-radius:8px;background:#f1f5f9;color:#475569;text-align:center;padding:8px 3px;font-size:11px;font-weight:700}
+#spPostSteps span[aria-current="step"]{background:#171717;color:#facc15}
+#spPostSteps span.sp-step-done{background:#fef3c7;color:#92400e}
+#spPostStepTitle{font-weight:800;font-size:15px;color:#1e293b}
+#spPostReview{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:14px;overflow-wrap:anywhere}
+#spPostReview p{font-size:13px;margin:6px 0}
+#spPostReview strong{color:#334155}
+#spPostReview .sp-review-description{white-space:pre-wrap}
+#spWizardBack,#spWizardContinue{padding:9px 15px;border-radius:8px;font-size:12px;font-weight:700}
+#spWizardBack{border:1px solid #cbd5e1;color:#334155;background:white}#spWizardContinue{background:#facc15;color:#171717}
+@media(max-width:480px){#spPostSteps span{font-size:10px;padding:6px 2px}}
+</style>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const form=$('newPostForm'),modal=$('postFormModal'),category=$('postCategory'),btn=form?.querySelector('button[type=submit]');
+  if(!form||!modal||!category||!btn)return;
+  const grid=category.parentElement.parentElement, footer=btn.parentElement;
+  const directChild=el=>{while(el&&el.parentElement!==grid)el=el.parentElement;return el||null;};
+  const sections=new Map();
+  const assign=(id,step)=>{const el=directChild($(id));if(el)sections.set(el,step);};
+  Array.from(grid.children).forEach(el=>sections.set(el,2));
+  assign('postCategory',1);
+  assign('postImageFiles',3);
+  assign('vehicleDamageSection',3);
+  assign('postParamGuvende',4);
+  const rules=$('spRules')?.parentElement;
+  if(rules)sections.set(rules,4);
+  const make=(tag,id,text)=>{const e=document.createElement(tag);if(id)e.id=id;if(text)e.textContent=text;return e;};
+  const heading=make('h4','spPostStepTitle'),bar=make('div','spPostSteps');
+  const names=['Kategori','İlan bilgileri','Fotoğraf ve durum','Önizleme'];
+  const pills=names.map((name,i)=>{const s=make('span',null,(i+1)+'. '+name);bar.append(s);return s;});
+  grid.before(bar,heading);
+  const review=make('div','spPostReview');grid.after(review);sections.set(review,4);
+  const back=make('button','spWizardBack','Geri'),next=make('button','spWizardContinue','Devam Et');
+  back.type='button';next.type='button';footer.prepend(back);footer.insertBefore(next,btn);
+  let step=1;
+  const v=id=>$(id)?.value?.trim()||'';
+  const visibleForCategory=field=>!field.closest('#vehicleInfoSection.hidden,#specialVehicleInfoSection.hidden,#spExtraVehicle[hidden],#vehicleDamageSection.hidden');
+  const stepFor=field=>{for(const [el,n] of sections)if(el.contains(field))return n;return 4;};
+  const fieldName=field=>field.labels?.[0]?.textContent?.trim()||field.parentElement.querySelector('label')?.textContent?.trim()||'Zorunlu alan';
+  function addRow(label,value){
+    if(value===''||value==null)return;
+    const p=make('p'),b=make('strong',null,label+': '),span=make('span',null,String(value));
+    p.append(b,span);review.append(p);
+  }
+  function fillReview(){
+    review.replaceChildren();
+    addRow('Kategori',v('postCategory'));
+    addRow('Başlık',v('postTitle'));
+    addRow('Fiyat',v('postPrice')?Number(v('postPrice')).toLocaleString('tr-TR')+' TL':'');
+    addRow('Konum',v('postLocation'));addRow('Ürün durumu',v('postCondition'));
+    if(isVehicleCategory(v('postCategory'))){
+      const auto=v('postCategory')==='Otomobil';
+      const get=(a,b)=>v(auto?a:b);
+      addRow('Marka',get('postVehicleBrand','postExtra_brand'));
+      addRow('Model',get('postVehicleModel','postExtra_model'));
+      addRow('Yıl',get('postVehicleYear','postExtra_year'));
+      addRow('Paket',get('postVehiclePackage','postExtra_package'));
+      addRow('Motor',get('postVehicleEngine','postExtra_engine'));
+      addRow('Kilometre',get('postVehicleKm','postExtra_km'));
+    }
+    addRow('Fotoğraf',String((Array.isArray(selectedPostImages)?selectedPostImages.length:0)+v('postImageUrls').split(',').filter(u=>/^https?:\/\//i.test(u.trim())).length));
+    if(v('postDescription')){const desc=make('p',null,v('postDescription'));desc.className='sp-review-description';review.append(desc);}
+    const note=make('p',null,'Bilgileri kontrol edin. Değişiklik için Geri düğmesini kullanabilirsiniz.');
+    note.className='text-slate-500';review.append(note);
+  }
+  function show(n,scroll=true){
+    step=Math.max(1,Math.min(4,n));
+    sections.forEach((s,el)=>el.classList.toggle('sp-wizard-off',s!==step));
+    btn.classList.toggle('sp-wizard-off',step!==4);
+    next.classList.toggle('sp-wizard-off',step===4);back.classList.toggle('sp-wizard-off',step===1);
+    pills.forEach((pill,i)=>{pill.toggleAttribute('aria-current',i+1===step);if(i+1===step)pill.setAttribute('aria-current','step');pill.classList.toggle('sp-step-done',i+1<step);});
+    heading.textContent=names[step-1];
+    if(step===4)fillReview();
+    if(scroll)form.scrollTop=0;
+  }
+  function errorFor(field,message){
+    show(stepFor(field));const status=$('spSubmitStatus');
+    if(status)status.textContent=message;
+    field.focus();if(field.getClientRects().length)field.scrollIntoView({block:'nearest'});
+  }
+  function validate(n){
+    for(const field of Array.from(form.elements)){
+      if(stepFor(field)!==n||!visibleForCategory(field)||!field.willValidate)continue;
+      if(!field.validity.valid){errorFor(field,fieldName(field)+' — '+field.validationMessage);field.reportValidity();return false;}
+    }
+    if(n===3&&(v('postCategory')==='Otomobil'||v('postCategory')==='Vasıta')){
+      const missing=Array.from($('vehicleDamageSection').querySelectorAll('.vehicle-damage-select')).find(sel=>!sel.value);
+      if(missing){errorFor(missing,'Lütfen tüm araç parçalarının boya/değişen durumunu seçin.');return false;}
+    }
+    return true;
+  }
+  function advance(){
+    if(window.spSubmitting||!validate(step))return;
+    const status=$('spSubmitStatus');if(status)status.textContent='';
+    show(step+1);
+  }
+  next.onclick=advance;back.onclick=()=>{if(!window.spSubmitting)show(step-1);};
+  // Existing field validation and backend remain; make validation step-aware to avoid hidden-field focus errors.
+  form.noValidate=true;
+  form.addEventListener('submit',e=>{
+    if(step!==4){e.preventDefault();e.stopImmediatePropagation();advance();return;}
+    for(let i=1;i<=4;i++)if(!validate(i)){e.preventDefault();e.stopImmediatePropagation();return;}
+  },true);
+  const previousOpen=openPostFormModal;
+  openPostFormModal=async function(item){
+    const alreadyOpen=!modal.classList.contains('hidden');
+    const result=await previousOpen.apply(this,arguments);
+    if(!alreadyOpen&&!modal.classList.contains('hidden')){
+      const status=$('spSubmitStatus');if(status)status.textContent='';
+      // A resumed or existing listing already has its category.
+      show(category.value?2:1);
+    }
+    return result;
+  };
+  show(1,false);
+})();
+</script>
 </body>
 </html>
