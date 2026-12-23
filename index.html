@@ -1773,6 +1773,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             updateVehicleBrandFilter();
             updateVehicleModelFilter();
             updateCityFilter();
+            if(window.spRefreshCategoryFilters)window.spRefreshCategoryFilters();
+            if(window.spRefreshVehicleSellerFilter)window.spRefreshVehicleSellerFilter();
 
             let filtered = listingsState.filter(item => {
                 // Arşivlenen veya silinen ilanlar genel vitrine hiçbir koşulda çıkmaz.
@@ -1796,7 +1798,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 const matchVehicleBrand = !selectedVehicleBrand || getVehicleBrandForListing(item) === selectedVehicleBrand;
                 const matchVehicleModel = !selectedVehicleModel || normalizeSearchText(vehicleInfo.model) === normalizeSearchText(selectedVehicleModel);
 
-                return (!window.spVehicleMatch || window.spVehicleMatch(item)) && matchCategory && matchSearch && matchLocation && matchCity && matchPrice && matchCondition && matchMy && matchAcil && matchVehicleBrand && matchVehicleModel;
+                return (!window.spVehicleMatch || window.spVehicleMatch(item)) && (!window.spCategoryFilterMatch || window.spCategoryFilterMatch(item)) && matchCategory && matchSearch && matchLocation && matchCity && matchPrice && matchCondition && matchMy && matchAcil && matchVehicleBrand && matchVehicleModel;
             });
 
             if (searchQuery && sortBy !== 'priceAsc' && sortBy !== 'priceDesc') {
@@ -5100,7 +5102,7 @@ const extra=document.createElement('div');extra.className='sm:col-span-2 grid gr
 const oldOpen=openPostFormModal;openPostFormModal=function(item){oldOpen(item);update();for(const [k,a] of Object.entries(spExtraFields))$('spExtra_'+k).value=String(item?.description||'').split('\n').find(x=>x.startsWith(a[0]+': '))?.slice(a[0].length+2)||'';};
 for(const [id,vs] of [['postVehicleFuel',['Benzin (Hibrit)','Benzin (Hafif Hibrit)','Benzin (LPG)','Dizel (Hafif Hibrit)']],['postVehicleBody',['Hatchback 3 kapı','Hatchback 5 kapı']]])for(const v of vs)$(id).append(new Option(v,v));
 const table=document.createElement('table');table.id='spDamageTable';table.innerHTML='<thead><tr><th>Parça</th><th>Orijinal</th><th>Lokal Boyalı</th><th>Boyalı</th><th>Değişen</th><th>Detay</th></tr></thead>';const selects=[...$('vehicleDamageSection').querySelectorAll('.vehicle-damage-select')];for(const [i,sel] of selects.entries()){const tr=table.insertRow();tr.insertCell().textContent=sel.dataset.damagePart;for(const [j,v] of ['Orijinal','Lokal Boyalı','Boyalı','Değişen'].entries()){const r=document.createElement('input');r.type='radio';r.name='spDamage'+i;r.value=v;r.style.accentColor=['#999','#ff983f','#438aca','#f15b40'][j];r.onchange=()=>{sel.value=v;syncDamageMapPart(sel);};tr.insertCell().append(r);}const b=document.createElement('button');b.type='button';b.textContent='✎';b.onclick=()=>{const note=[...$('vehicleDamageSection').querySelectorAll('.vehicle-damage-note')].find(n=>n.dataset.damagePart===sel.dataset.damagePart)||$('vehicleDamageSection').querySelectorAll('.vehicle-damage-note')[i];if(note){const v=prompt('Parça açıklaması',note.value);if(v!==null)note.value=v;}};tr.insertCell().append(b);}$('vehicleDamageSection').append(table);const all=document.createElement('button');all.type='button';all.textContent='Aracımın boyanan ya da değişen parçası yok.';all.onclick=()=>{selects.forEach(s=>{s.value='Orijinal';syncDamageMapPart(s);});};table.after(all);const oldSync=syncDamageMapPart;syncDamageMapPart=function(sel){oldSync(sel);const i=selects.indexOf(sel);if(i>=0)table.querySelectorAll('input[name="spDamage'+i+'"]').forEach(r=>r.checked=r.value===sel.value);};
-const bar=document.createElement('div');bar.className='flex flex-wrap gap-1';for(const v of ['Tümü','Sahibinden','Galeriden','Yetkili Bayiden']){const b=document.createElement('button');b.type='button';b.className='border bg-slate-100 px-3 py-2 text-xs text-blue-900';b.textContent=v;b.onclick=()=>{seller=v;bar.querySelectorAll('button').forEach(x=>x.style.borderTop=x===b?'3px solid #438aca':'');applyFilters();};bar.append(b);}let seller='Tümü';$('currentCategoryTitle').parentElement.before(bar);const oldMatch=window.spVehicleMatch;window.spVehicleMatch=i=>(!oldMatch||oldMatch(i))&&(seller==='Tümü'||String(i.description||'').split('\n').includes('Kimden: '+seller));
+const bar=document.createElement('div');bar.className='flex flex-wrap gap-1';for(const v of ['Tümü','Sahibinden','Galeriden','Yetkili Bayiden']){const b=document.createElement('button');b.type='button';b.className='border bg-slate-100 px-3 py-2 text-xs text-blue-900';b.textContent=v;b.onclick=()=>{seller=v;bar.querySelectorAll('button').forEach(x=>x.style.borderTop=x===b?'3px solid #438aca':'');applyFilters();};bar.append(b);}let seller='Tümü';$('currentCategoryTitle').parentElement.before(bar);const oldMatch=window.spVehicleMatch;window.spVehicleMatch=i=>(!oldMatch||oldMatch(i))&&(!isVehicleCategory(selectedCategory)||seller==='Tümü'||String(i.description||'').split('\n').includes('Kimden: '+seller));window.spRefreshVehicleSellerFilter=()=>{const visible=isVehicleCategory(selectedCategory);bar.style.display=visible?'flex':'none';if(!visible){seller='Tümü';bar.querySelectorAll('button').forEach(x=>x.style.borderTop='');}};window.spRefreshVehicleSellerFilter();
 const rules=document.createElement('label');rules.className='block text-xs';rules.innerHTML='<input type="checkbox" required id="spRules"> İlan verme kurallarını okudum, kabul ediyorum.';$('newPostForm').querySelector('button[type=submit]').parentElement.before(rules);
 })();</script><script>
 (()=>{
@@ -5381,6 +5383,83 @@ setInterval(voicePoll,15000);
     }
     return result;
   };
+const filterPanel=make('section');filterPanel.id='spCategoryFilters';filterPanel.hidden=true;
+  const filterHeading=make('p','Kategoriye özel filtreler','text-[11px] font-bold text-slate-700 mb-2');
+  const filterGrid=make('div',undefined,'space-y-3');filterPanel.append(filterHeading,filterGrid);
+  const filterCondition=$('filterCondition');filterCondition.parentElement.after(filterPanel);
+  const filterSelectClass='w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs';
+  let lastFilterCategory='',filterSignature='',activeFilters=new Map();
+  const rootAreaFields=new Set(['gross','area']);
+  function filterKey(key,category){return category==='Emlak'&&rootAreaFields.has(key)?'propertyArea':key;}
+  function normalized(v){return normalizeSearchText(String(v||''));}
+  function extractFilterRows(item,category){
+    return parse(item.description,item.category).values.map(r=>({...r,key:filterKey(r.key,category)}));
+  }
+  function filterDefinitions(category){
+    const defs=new Map();
+    if(!category||category==='all'||isVehicleCategory(category))return defs;
+    const candidates=listingsState.filter(i=>spIsPublicListing(i)&&spMatchesCategory(i,category));
+    for(const item of candidates){
+      const model=schema(item.category);if(!model)continue;
+      for(const row of parse(item.description,item.category).values){
+        const field=model.fields.find(f=>f.key===row.key);if(!field||['lot'].includes(field.key))continue;
+        const key=filterKey(row.key,category);
+        if(!defs.has(key))defs.set(key,{key,label:key==='propertyArea'?'Alan (m²)':field.label,type:field.type==='number'?'number':'select',values:new Map()});
+        const d=defs.get(key);
+        if(d.type==='number'){const n=Number(row.value);if(Number.isFinite(n)&&n>=0)d.values.set(String(n),n);}
+        else {const norm=normalized(row.value);if(norm&&!d.values.has(norm))d.values.set(norm,row.value);}
+      }
+    }
+    for(const [key,d] of defs)if(!d.values.size)defs.delete(key);
+    return defs;
+  }
+  function refreshCategoryFilters(){
+    const category=selectedCategory||'all';
+    if(category!==lastFilterCategory){lastFilterCategory=category;activeFilters.clear();filterSignature='';}
+    const defs=filterDefinitions(category);
+    filterPanel.hidden=defs.size===0;filterPanel.style.display=defs.size?'':'none';
+    for(const key of activeFilters.keys())if(!defs.has(key))activeFilters.delete(key);
+    const signature=JSON.stringify([category,Array.from(defs.values()).map(d=>[d.key,d.type,Array.from(d.values.entries()).sort()])]);
+    if(signature===filterSignature)return;
+    filterSignature=signature;filterGrid.replaceChildren();
+    for(const d of defs.values()){
+      const box=make('div'),label=make('label',d.label,'block text-[11px] font-bold text-slate-700 mb-1');
+      box.append(label);
+      if(d.type==='number'){
+        const state=activeFilters.get(d.key)||{type:'number',min:'',max:''};
+        activeFilters.set(d.key,state);
+        const range=make('div',undefined,'grid grid-cols-2 gap-2');
+        for(const edge of ['min','max']){
+          const el=make('input',undefined,filterSelectClass);el.type='number';el.min='0';el.step='any';el.placeholder=edge==='min'?'En az':'En çok';el.setAttribute('aria-label',d.label+' '+el.placeholder);el.value=state[edge];
+          el.addEventListener('change',()=>{state[edge]=el.value;applyFilters();});range.append(el);
+        }
+        box.append(range);
+      }else{
+        const el=make('select',undefined,filterSelectClass);el.setAttribute('aria-label',d.label);
+        el.append(new Option('Farketmez',''));
+        Array.from(d.values.entries()).sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'tr')).forEach(([key,value])=>el.append(new Option(value,key)));
+        const prev=activeFilters.get(d.key)?.value||'';
+        const state={type:'select',value:d.values.has(prev)?prev:''};activeFilters.set(d.key,state);el.value=state.value;
+        el.addEventListener('change',()=>{state.value=el.value;applyFilters();});box.append(el);
+      }
+      filterGrid.append(box);
+    }
+  }
+  window.spRefreshCategoryFilters=refreshCategoryFilters;
+  window.spCategoryFilterMatch=item=>{
+    if(!activeFilters.size)return true;
+    const rows=extractFilterRows(item,lastFilterCategory);
+    for(const [key,state] of activeFilters){
+      if(state.type==='select'&&state.value){
+        if(!rows.some(r=>r.key===key&&normalized(r.value)===state.value))return false;
+      }else if(state.type==='number'&&(state.min!==''||state.max!=='')){
+        const min=state.min===''?-Infinity:Number(state.min),max=state.max===''?Infinity:Number(state.max);
+        if(!rows.some(r=>{const x=Number(r.value);return r.key===key&&Number.isFinite(x)&&x>=min&&x<=max;}))return false;
+      }
+    }
+    return true;
+  };
+  refreshCategoryFilters();
   syncPicker();syncFields(canonical.value);
 })();
 </script>
