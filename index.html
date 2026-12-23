@@ -3363,6 +3363,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         function toggleVehicleDamageFields() {
             const selectedPostCategory = document.getElementById('postCategory')?.value || '';
             spSyncExtraVehicleVisibility(selectedPostCategory);
+            if (window.spSyncCategoryFields) window.spSyncCategoryFields(selectedPostCategory);
             const isAutomobile = selectedPostCategory === 'Otomobil';
             const legacyVehicle = selectedPostCategory === 'Vasıta';
             const section = document.getElementById('vehicleDamageSection');
@@ -3442,6 +3443,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const phone = document.getElementById('postPhone').value.trim();
             const seller = document.getElementById('postSeller').value.trim();
             const rawDescription = document.getElementById('postDescription').value.trim();
+            const categoryDescription = window.spSerializeCategoryDescription ? window.spSerializeCategoryDescription(rawDescription, category) : rawDescription;
             const vehicleBrand = category === 'Otomobil' ? document.getElementById('postVehicleBrand').value : '';
             const vehicleModel = category === 'Otomobil' ? document.getElementById('postVehicleModel').value.trim() : '';
             const vehicleYear = category === 'Otomobil' ? document.getElementById('postVehicleYear').value : '';
@@ -3462,7 +3464,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 if (!extra.brand || !extra.model) { alert('Lütfen araç markasını ve modelini seçin.'); return; }
                 vehicleInfoText = VEHICLE_INFO_MARKER + `Araç Türü: ${category}\nMarka: ${extra.brand}\nModel: ${extra.model}\nYıl: ${extra.year}\nPaket: ${extra.package}\nMotor: ${extra.engine}\nMotor Hacmi: ${extra.cc}\nMotor Gücü: ${extra.hp}\nYakıt: ${extra.fuel}\nŞanzıman: ${extra.transmission}\nKasa: ${extra.body}\nKilometre: ${extra.km}\nBatarya: ${extra.battery}\nMenzil: ${extra.range}\nÇekiş: ${extra.drive}\nŞarj: ${extra.charging}`;
             }
-            const description = getVehicleDamageDescription(rawDescription + vehicleInfoText + (isVehicleCategory(category)?spExtraVehicleText():''), category);
+            const description = getVehicleDamageDescription(categoryDescription + vehicleInfoText + (isVehicleCategory(category)?spExtraVehicleText():''), category);
             if (description === null) return;
             const urlsInput = document.getElementById('postImageUrls').value;
             const paramGuvende = document.getElementById('postParamGuvende').checked;
@@ -5210,6 +5212,192 @@ setInterval(voicePoll,15000);
 })();
 </script>
 <style>
+#postCategory[hidden],#spCategoryFields[hidden]{display:none!important}
+#spCategoryPicker{display:grid;gap:12px}
+#spCategoryPicker label,#spCategoryFields label{display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:5px}
+#spCategoryFields{border:1px solid #f6d365;border-radius:12px;background:#fffdf4;padding:14px}
+#spCategoryFields h4{font-size:14px;font-weight:800;color:#172033;margin-bottom:12px}
+#spCategoryFieldsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+#spCategoryDetails[hidden]{display:none!important}
+#spCategoryDetails{margin-top:14px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden}
+#spCategoryDetails h4{font-size:13px;font-weight:800;padding:9px;background:#f8fafc}
+#spCategoryDetails dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 9px;border-top:1px solid #e2e8f0;font-size:12px;overflow-wrap:anywhere}
+#spCategoryDetails dt{color:#475569;flex:1}#spCategoryDetails dd{font-weight:600;text-align:right;flex:1}
+</style>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const canonical=$('postCategory'),form=$('newPostForm');
+  if(!canonical||!form)return;
+  const group=canonical.parentElement,grid=group.parentElement,cats=categoriesData.filter(c=>c.id!=='all');
+  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+  const picker=make('div');picker.id='spCategoryPicker';
+  const inputClass=canonical.className;
+  const label1=make('label','Ana kategori *');label1.htmlFor='spMainCategory';
+  const root=make('select',undefined,inputClass);root.id='spMainCategory';root.required=true;
+  root.append(new Option('Ana kategori seçiniz',''));cats.forEach(cat=>root.append(new Option(cat.name,cat.id)));
+  const row1=make('div');row1.append(label1,root);
+  const label2=make('label','Alt kategori *');label2.htmlFor='spSubCategory';
+  const sub=make('select',undefined,inputClass);sub.id='spSubCategory';sub.required=true;sub.disabled=true;
+  sub.append(new Option('Önce ana kategori seçiniz',''));
+  const row2=make('div');row2.append(label2,sub);
+  picker.append(row1,row2);group.insertBefore(picker,canonical);
+  const oldLabel=group.querySelector('label:not([for])');if(oldLabel){oldLabel.hidden=true;oldLabel.style.display='none';}
+  canonical.hidden=true;canonical.required=false;
+  const rootOf=category=>cats.find(c=>c.id===category||(c.children||[]).includes(category));
+  function fillSub(rootId,selected=''){
+    const cat=cats.find(c=>c.id===rootId);
+    sub.replaceChildren(new Option(cat?'Alt kategori seçiniz':'Önce ana kategori seçiniz',''));
+    if(!cat){sub.disabled=true;return;}
+    const leaves=cat.children||[];
+    if(!leaves.length||selected===cat.id)sub.append(new Option(cat.name+' (genel)',cat.id));
+    leaves.forEach(v=>sub.append(new Option(v,v)));
+    sub.disabled=false;
+    if(!leaves.length)sub.value=cat.id;
+    else if(Array.from(sub.options).some(o=>o.value===selected))sub.value=selected;
+  }
+  function setCategory(value){
+    if(value&&!Array.from(canonical.options).some(o=>o.value===value))canonical.append(new Option(value,value));
+    if(canonical.value!==value){canonical.value=value;canonical.dispatchEvent(new Event('change',{bubbles:true}));}
+  }
+  function syncPicker(){
+    const chosen=canonical.value,cat=rootOf(chosen);
+    root.value=cat?.id||(cats.some(c=>c.id===root.value)?root.value:'');
+    fillSub(root.value,chosen);
+    if(!chosen&&sub.value)setCategory(sub.value);
+  }
+  root.addEventListener('change',()=>{fillSub(root.value);setCategory(sub.value||'');});
+  sub.addEventListener('change',()=>setCategory(sub.value));
+
+  // These fields are deliberately independent of the vehicle catalogue and current listing rows.
+  const select=(key,label,choices)=>({key,label,type:'select',choices});
+  const string=(key,label,placeholder='')=>({key,label,type:'text',placeholder});
+  const num=(key,label,placeholder='',step='1')=>({key,label,type:'number',placeholder,step});
+  const offer=select('offer','İlan tipi',['Satılık','Kiralık']);
+  const gross=num('gross','Brüt m²','Örn: 120','0.01');
+  const net=num('net','Net m²','Örn: 100','0.01');
+  const age=num('age','Bina yaşı','Örn: 5');
+  const floor=string('floor','Bulunduğu kat','Örn: Zemin, 3, Bodrum');
+  const totalFloors=num('totalFloors','Binadaki kat sayısı','Örn: 5');
+  const heating=select('heating','Isıtma',['Yok','Soba','Klima','Doğalgaz (Kombi)','Merkezi','Yerden Isıtma','Isı Pompası','Diğer']);
+  const furnished=select('furnished','Eşyalı',['Evet','Hayır']);
+  const rooms=select('rooms','Oda sayısı',['1+0','1+1','2+0','2+1','2+2','3+1','3+2','4+1','4+2','5+1','5+2','6+ ve üzeri','Diğer']);
+  const brand=string('brand','Marka','Marka yazınız');
+  const model=string('model','Model','Model yazınız');
+  const warranty=select('warranty','Garanti durumu',['Devam ediyor','Sona erdi','Yok','Bilmiyorum']);
+  const capacity=string('capacity','Depolama kapasitesi','Örn: 128 GB, 1 TB');
+  const memory=string('memory','RAM','Örn: 8 GB');
+  const color=select('color','Renk',['Siyah','Beyaz','Gri','Mavi','Kırmızı','Yeşil','Kahverengi','Bej','Sarı','Turuncu','Pembe','Mor','Lacivert','Çok renkli','Diğer']);
+  const size=select('size','Beden',['XXS','XS','S','M','L','XL','XXL','3XL','4XL','5XL','Standart','Diğer']);
+  const shoe=select('shoeSize','Ayakkabı numarası',Array.from({length:37},(_,i)=>String(15+i)).concat('Diğer'));
+  const electron=new Set(['Bilgisayar','Cep Telefonu & Aksesuar','Fotoğraf & Kamera','Ev Elektroniği','Elektrikli Ev Aletleri','Teknik Elektronik','Oyunculara Özel','Yepyeni Teknolojik Cihazlar']);
+  function schema(category){
+    const cat=rootOf(category);
+    if(cat?.id==='Emlak'){
+      if(category==='Arsa')return {title:'Arsa bilgileri',fields:[offer,num('area','Alan (m²)','Örn: 500','0.01'),select('zoning','İmar durumu',['Konut','Ticari','Sanayi','Tarla','Bahçe','Plansız','Diğer']),string('lot','Ada / parsel','Varsa ada ve parsel')]};
+      if(category==='Konut'||category==='Emlak')return {title:'Emlak bilgileri',fields:[offer,gross,net,rooms,age,floor,totalFloors,heating,furnished]};
+      return {title:'Emlak bilgileri',fields:[offer,gross,net,age,floor,totalFloors,heating]};
+    }
+    if(electron.has(category)){
+      const fields=[brand,model,warranty];
+      if(['Bilgisayar','Cep Telefonu & Aksesuar','Oyunculara Özel','Yepyeni Teknolojik Cihazlar'].includes(category))fields.push(capacity,memory);
+      return {title:'Elektronik bilgileri',fields};
+    }
+    if(cat?.id==='Giyim'||category==='Giyim & Aksesuar'){
+      const fields=[brand,color];
+      if(category==='Ayakkabı')fields.push(shoe);
+      else if(!['Çanta','Aksesuar'].includes(category))fields.push(size);
+      return {title:'Giyim bilgileri',fields};
+    }
+    return null;
+  }
+  const section=make('section');section.id='spCategoryFields';section.className='sm:col-span-2';section.hidden=true;
+  const title=make('h4'),fieldsGrid=make('div');fieldsGrid.id='spCategoryFieldsGrid';
+  section.append(title,fieldsGrid);
+  const vehicleExtra=$('spExtraVehicle')||$('vehicleInfoSection');vehicleExtra.after(section);
+  let renderedCategory=null;
+  function syncFields(category=canonical.value){
+    if(renderedCategory===category)return;
+    renderedCategory=category;
+    fieldsGrid.replaceChildren();
+    const type=schema(category);section.hidden=!type;
+    if(!type)return;
+    title.textContent=type.title;
+    for(const field of type.fields){
+      const outer=make('div'),label=make('label',field.label);
+      const id='spCategoryField_'+field.key;label.htmlFor=id;
+      const control=make(field.type==='select'?'select':'input',undefined,'w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs');
+      control.id=id;
+      if(field.type==='select'){control.append(new Option('Seçiniz',''));field.choices.forEach(v=>control.append(new Option(v,v)));}
+      else{control.type=field.type;control.placeholder=field.placeholder;if(field.type==='number'){control.min='0';control.step=field.step;}else control.maxLength=120;}
+      outer.append(label,control);fieldsGrid.append(outer);
+    }
+  }
+  const header='--- İlan Özellikleri ---\n',marker='\n\n'+header;
+  function parse(description,category){
+    const text=String(description||'');const type=schema(category);let pos=text.lastIndexOf(marker),offset=marker.length;if(pos<0&&text.startsWith(header)){pos=0;offset=header.length;}
+    if(!type||pos<0)return {base:text,values:[]};
+    const byLabel=new Map(type.fields.map(f=>[f.label,f]));
+    const rows=text.slice(pos+offset).split('\n').filter(Boolean);
+    if(!rows.length)return {base:text,values:[]};
+    const values=[];
+    for(const row of rows){
+      const split=row.indexOf(': ');if(split<0)return {base:text,values:[]};
+      const field=byLabel.get(row.slice(0,split));
+      if(!field)return {base:text,values:[]};
+      values.push({key:field.key,label:field.label,value:row.slice(split+2)});
+    }
+    return {base:text.slice(0,pos),values};
+  }
+  function values(category=canonical.value){
+    const type=schema(category);if(!type)return [];
+    return type.fields.map(f=>({key:f.key,label:f.label,value:String($('spCategoryField_'+f.key)?.value||'').trim().replace(/[\r\n]+/g,' ')})).filter(f=>f.value);
+  }
+  window.spSyncCategoryFields=syncFields;
+  window.spReadCategoryFieldValues=values;
+  window.spSerializeCategoryDescription=(description,category)=>{
+    const base=parse(description,category).base;
+    const rows=values(category);
+    return rows.length?base+marker+rows.map(row=>row.label+': '+row.value).join('\n'):base;
+  };
+  window.spCategorySchema=schema;
+  const prevOpen=openPostFormModal;
+  openPostFormModal=async function(item){
+    const result=await prevOpen.apply(this,arguments);
+    const modal=$('postFormModal');if(modal?.classList.contains('hidden'))return result;
+    syncPicker();syncFields(canonical.value);
+    if(item){
+      const parsed=parse(item.description,canonical.value);
+      if(parsed.values.length){
+        $('postDescription').value=parsed.base;
+        parsed.values.forEach(row=>{const field=$('spCategoryField_'+row.key);if(field){
+          if(field.tagName==='SELECT'&&!Array.from(field.options).some(v=>v.value===row.value))field.append(new Option(row.value+' (mevcut kayıt)',row.value));
+          field.value=row.value;
+        }});
+      }
+    }
+    return result;
+  };
+  const modalDescription=$('modalDescription'),detail=make('section');detail.id='spCategoryDetails';detail.hidden=true;
+  modalDescription.after(detail);
+  const prevDetail=openDetailModal;
+  openDetailModal=function(id){
+    const result=prevDetail.apply(this,arguments);
+    detail.replaceChildren();detail.hidden=true;
+    const item=activeModalListing;if(!item||String(item.id)!==String(id))return result;
+    const parsed=parse(item.description,item.category);
+    if(parsed.values.length){
+      modalDescription.textContent=parsed.base.trim();
+      const h=make('h4',schema(item.category)?.title||'İlan özellikleri'),dl=make('dl');
+      parsed.values.forEach(row=>{const pair=make('div');pair.append(make('dt',row.label),make('dd',row.value));dl.append(pair);});
+      detail.append(h,dl);detail.hidden=false;
+    }
+    return result;
+  };
+  syncPicker();syncFields(canonical.value);
+})();
+</script>
+<style>
 #newPostForm .sp-wizard-off{display:none!important}
 #spPostSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px;padding:0}
 #spPostSteps span{border-radius:8px;background:#f1f5f9;color:#475569;text-align:center;padding:8px 3px;font-size:11px;font-weight:700}
@@ -5274,6 +5462,7 @@ setInterval(voicePoll,15000);
       addRow('Motor',get('postVehicleEngine','postExtra_engine'));
       addRow('Kilometre',get('postVehicleKm','postExtra_km'));
     }
+    if(window.spReadCategoryFieldValues)window.spReadCategoryFieldValues().forEach(row=>addRow(row.label,row.value));
     addRow('Fotoğraf',String((Array.isArray(selectedPostImages)?selectedPostImages.length:0)+v('postImageUrls').split(',').filter(u=>/^https?:\/\//i.test(u.trim())).length));
     if(v('postDescription')){const desc=make('p',null,v('postDescription'));desc.className='sp-review-description';review.append(desc);}
     const note=make('p',null,'Bilgileri kontrol edin. Değişiklik için Geri düğmesini kullanabilirsiniz.');
