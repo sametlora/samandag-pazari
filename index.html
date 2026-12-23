@@ -5101,7 +5101,7 @@ for(const id of ['postLocation','filterLocation']){const el=$(id);for(const [g,m
 const extra=document.createElement('div');extra.className='sm:col-span-2 grid grid-cols-2 gap-3';extra.id='spExtraVehicle';extra.hidden=true;for(const [k,a] of Object.entries(spExtraFields)){const l=document.createElement('label');l.textContent=a[0];const sel=document.createElement('select');sel.id='spExtra_'+k;sel.className='w-full border p-2 text-xs';sel.append(new Option('Seçiniz',''));a.slice(1).forEach(v=>sel.append(new Option(v,v)));l.append(sel);extra.append(l);}$('vehicleInfoSection').after(extra);const update=()=>spSyncExtraVehicleVisibility();$('postCategory').addEventListener('change',update);update();
 const oldOpen=openPostFormModal;openPostFormModal=function(item){oldOpen(item);update();for(const [k,a] of Object.entries(spExtraFields))$('spExtra_'+k).value=String(item?.description||'').split('\n').find(x=>x.startsWith(a[0]+': '))?.slice(a[0].length+2)||'';};
 for(const [id,vs] of [['postVehicleFuel',['Benzin (Hibrit)','Benzin (Hafif Hibrit)','Benzin (LPG)','Dizel (Hafif Hibrit)']],['postVehicleBody',['Hatchback 3 kapı','Hatchback 5 kapı']]])for(const v of vs)$(id).append(new Option(v,v));
-const table=document.createElement('table');table.id='spDamageTable';table.innerHTML='<thead><tr><th>Parça</th><th>Orijinal</th><th>Lokal Boyalı</th><th>Boyalı</th><th>Değişen</th><th>Detay</th></tr></thead>';const selects=[...$('vehicleDamageSection').querySelectorAll('.vehicle-damage-select')];for(const [i,sel] of selects.entries()){const tr=table.insertRow();tr.insertCell().textContent=sel.dataset.damagePart;for(const [j,v] of ['Orijinal','Lokal Boyalı','Boyalı','Değişen'].entries()){const r=document.createElement('input');r.type='radio';r.name='spDamage'+i;r.value=v;r.style.accentColor=['#999','#ff983f','#438aca','#f15b40'][j];r.onchange=()=>{sel.value=v;syncDamageMapPart(sel);};tr.insertCell().append(r);}const b=document.createElement('button');b.type='button';b.textContent='✎';b.onclick=()=>{const note=[...$('vehicleDamageSection').querySelectorAll('.vehicle-damage-note')].find(n=>n.dataset.damagePart===sel.dataset.damagePart)||$('vehicleDamageSection').querySelectorAll('.vehicle-damage-note')[i];if(note){const v=prompt('Parça açıklaması',note.value);if(v!==null)note.value=v;}};tr.insertCell().append(b);}$('vehicleDamageSection').append(table);const all=document.createElement('button');all.type='button';all.textContent='Aracımın boyanan ya da değişen parçası yok.';all.onclick=()=>{selects.forEach(s=>{s.value='Orijinal';syncDamageMapPart(s);});};table.after(all);const oldSync=syncDamageMapPart;syncDamageMapPart=function(sel){oldSync(sel);const i=selects.indexOf(sel);if(i>=0)table.querySelectorAll('input[name="spDamage'+i+'"]').forEach(r=>r.checked=r.value===sel.value);};
+const table=document.createElement('table');table.id='spDamageTable';table.innerHTML='<thead><tr><th>Parça</th><th>Orijinal</th><th>Lokal Boyalı</th><th>Boyalı</th><th>Değişen</th><th>Detay</th></tr></thead>';const selects=[...$('vehicleDamageSection').querySelectorAll('.vehicle-damage-select')];for(const [i,sel] of selects.entries()){const tr=table.insertRow();tr.insertCell().textContent=sel.dataset.damagePart;for(const [j,v] of ['Orijinal','Lokal Boyalı','Boyalı','Değişen'].entries()){const r=document.createElement('input');r.type='radio';r.name='spDamage'+i;r.value=v;r.setAttribute('aria-label',sel.dataset.damagePart+' — '+v);r.style.accentColor=['#999','#ff983f','#438aca','#f15b40'][j];r.onchange=()=>{sel.value=v;syncDamageMapPart(sel);};tr.insertCell().append(r);}const b=document.createElement('button');b.type='button';b.textContent='✎';b.onclick=()=>{const note=[...$('vehicleDamageSection').querySelectorAll('.vehicle-damage-note')].find(n=>n.dataset.damagePart===sel.dataset.damagePart)||$('vehicleDamageSection').querySelectorAll('.vehicle-damage-note')[i];if(note){const v=prompt('Parça açıklaması',note.value);if(v!==null)note.value=v;}};tr.insertCell().append(b);}const damageCard=$('vehicleDamageMap').parentElement;const damageLayout=damageCard.parentElement;damageLayout.id='spDamageLayout';const damageControls=document.createElement('div');damageControls.id='spDamageControls';damageControls.className='bg-white rounded-lg border border-slate-200 p-3 min-w-0';const heading=document.createElement('h5');heading.textContent='Parça durumları';heading.className='font-extrabold text-xs text-slate-800 mb-2';const tableWrap=document.createElement('div');tableWrap.id='spDamageTableWrap';tableWrap.append(table);damageControls.append(heading,tableWrap);damageCard.after(damageControls);const all=document.createElement('button');all.type='button';all.textContent='Aracımın boyanan ya da değişen parçası yok.';all.onclick=()=>{selects.forEach(s=>{s.value='Orijinal';syncDamageMapPart(s);});};all.className='w-full mt-3 px-3 py-2 border border-amber-400 rounded-lg text-xs font-bold text-slate-800 bg-amber-50';damageControls.append(all);const oldSync=syncDamageMapPart;syncDamageMapPart=function(sel){oldSync(sel);const i=selects.indexOf(sel);if(i>=0)table.querySelectorAll('input[name="spDamage'+i+'"]').forEach(r=>r.checked=r.value===sel.value);};
 const bar=document.createElement('div');bar.className='flex flex-wrap gap-1';for(const v of ['Tümü','Sahibinden','Galeriden','Yetkili Bayiden']){const b=document.createElement('button');b.type='button';b.className='border bg-slate-100 px-3 py-2 text-xs text-blue-900';b.textContent=v;b.onclick=()=>{seller=v;bar.querySelectorAll('button').forEach(x=>x.style.borderTop=x===b?'3px solid #438aca':'');applyFilters();};bar.append(b);}let seller='Tümü';$('currentCategoryTitle').parentElement.before(bar);const oldMatch=window.spVehicleMatch;window.spVehicleMatch=i=>(!oldMatch||oldMatch(i))&&(!isVehicleCategory(selectedCategory)||seller==='Tümü'||String(i.description||'').split('\n').includes('Kimden: '+seller));window.spRefreshVehicleSellerFilter=()=>{const visible=isVehicleCategory(selectedCategory);bar.style.display=visible?'flex':'none';if(!visible){seller='Tümü';bar.querySelectorAll('button').forEach(x=>x.style.borderTop='');}};window.spRefreshVehicleSellerFilter();
 const rules=document.createElement('label');rules.className='block text-xs';rules.innerHTML='<input type="checkbox" required id="spRules"> İlan verme kurallarını okudum, kabul ediyorum.';$('newPostForm').querySelector('button[type=submit]').parentElement.before(rules);
 })();</script><script>
@@ -5527,6 +5527,9 @@ const filterPanel=make('section');filterPanel.id='spCategoryFilters';filterPanel
       addRow('Paket',get('postVehiclePackage','postExtra_package'));
       addRow('Motor',get('postVehicleEngine','postExtra_engine'));
       addRow('Kilometre',get('postVehicleKm','postExtra_km'));
+      addRow('Çekiş',v('spExtra_drive')||v('postExtra_drive'));
+      addRow('Motor hacmi (cc)',get('postVehicleCc','postExtra_cc'));
+      addRow('Motor gücü (HP)',get('postVehicleHp','postExtra_hp'));
     }
     if(window.spReadCategoryFieldValues)window.spReadCategoryFieldValues().forEach(row=>addRow(row.label,row.value));
     addRow('Fotoğraf',String((Array.isArray(selectedPostImages)?selectedPostImages.length:0)+v('postImageUrls').split(',').filter(u=>/^https?:\/\//i.test(u.trim())).length));
@@ -5583,7 +5586,87 @@ const filterPanel=make('section');filterPanel.id='spCategoryFilters';filterPanel
     }
     return result;
   };
+  document.addEventListener('spVerifiedVehicleUpdated',()=>{if(step===4)fillReview();});
   show(1,false);
+})();
+</script>
+<style>
+#spDamageLayout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px}
+#spDamageControls{min-width:0;max-width:100%}
+#spDamageTableWrap{max-width:100%;overflow-x:auto}
+#spDamageControls #spDamageTable{width:100%;table-layout:fixed;font-size:11px;min-width:0}
+#spDamageControls #spDamageTable th:first-child,#spDamageControls #spDamageTable td:first-child{width:34%;text-align:left;overflow-wrap:anywhere}
+#spDamageControls #spDamageTable th:last-child,#spDamageControls #spDamageTable td:last-child{width:11%}
+#spDamageControls #spDamageTable th,#spDamageControls #spDamageTable td{padding:6px 3px;vertical-align:middle;overflow-wrap:anywhere}
+#spDamageControls #spDamageTable input[type=radio]{width:16px;height:16px;vertical-align:middle;cursor:pointer}
+#spDamageControls #spDamageTable button{padding:5px}
+@media(min-width:768px){#spDamageLayout{grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr)}}
+@media(max-width:400px){#spDamageControls{padding:8px}#spDamageControls #spDamageTable{font-size:10px}#spDamageControls #spDamageTable th,#spDamageControls #spDamageTable td{padding:5px 2px}}
+</style>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const drive=$('spExtra_drive'),category=$('postCategory'),form=$('newPostForm');
+  if(!drive||!category||!form)return;
+  const help=document.createElement('small');help.id='spVerifiedDriveHint';help.className='block text-[11px] text-slate-600 mt-1';help.setAttribute('aria-live','polite');drive.parentElement.append(help);
+  const ids=['postVehicleBrand','postVehicleModel','postVehicleYear','postVehiclePackage','postVehicleEngine'];
+  const values=()=>ids.map(id=>String($(id)?.value||'').trim());
+  const key=()=>JSON.stringify(values());
+  let generation=0,lastKey='',manualRevision=0,autoCategory=false;
+  const manualHint='Doğrulanmış çekiş bilgisi yoksa elle seçiniz.';
+  drive.addEventListener('change',()=>{manualRevision++;if(category.value==='Otomobil')help.textContent='Çekiş elle seçildi.';});
+  function fill(id,value,preserve){
+    if(value===null||value===undefined||String(value).trim()==='')return;
+    const el=$(id);if(!el||(preserve&&el.value))return;
+    const v=String(value);
+    if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===v))el.append(new Option(v,v));
+    el.value=v;
+  }
+  async function lookup(preserve=false){
+    const token=++generation;
+    const isAuto=category.value==='Otomobil';
+    if(!isAuto){if(autoCategory&&!preserve)drive.value='';autoCategory=false;lastKey='';help.textContent='';return;}
+    autoCategory=true;
+    const tuple=values(),tupleKey=JSON.stringify(tuple),manualVersion=manualRevision;
+    if(!preserve&&tupleKey!==lastKey)drive.value='';
+    lastKey=tupleKey;
+    if(tuple.some(x=>!x)||!/^\d{4}$/.test(tuple[2])){
+      help.textContent='Marka, model, yıl, paket ve motor seçilince doğrulanmış çekiş bilgisi aranır.';
+      return;
+    }
+    if(!supabaseClient||!currentUser?.id){help.textContent=manualHint;return;}
+    help.textContent='Doğrulanmış araç eşleşmesi kontrol ediliyor…';
+    try{
+      const {data,error}=await supabaseClient.rpc('sp_lookup_vehicle_specs',{
+        p_brand:tuple[0],p_model:tuple[1],p_year:Number(tuple[2]),p_package:tuple[3],p_engine:tuple[4]
+      });
+      if(token!==generation||category.value!=='Otomobil'||key()!==tupleKey||window.spSubmitting)return;
+      if(error||!Array.isArray(data)||data.length!==1){
+        help.textContent=data?.length>1?'Birden fazla teknik eşleşme var. Çekişi elle seçiniz.':manualHint;
+        return;
+      }
+      const spec=data[0];
+      // Do not replace a value explicitly selected after the lookup started, or an existing saved value on reopening.
+      if(manualVersion===manualRevision&&['Önden Çekiş','Arkadan İtiş','4x4'].includes(spec.drive_type)&&(!preserve||!drive.value)){
+        drive.value=spec.drive_type;help.textContent='Çekiş doğrulanmış araç kaydından otomatik dolduruldu.';
+      }else{help.textContent=drive.value?'Mevcut çekiş seçimi korundu.':manualHint;}
+      fill('postVehicleCc',spec.engine_cc,preserve);
+      fill('postVehicleHp',spec.power_hp,preserve);
+      fill('postVehicleFuel',spec.fuel,preserve);
+      fill('postVehicleTransmission',spec.transmission,preserve);
+      fill('postVehicleBody',spec.body_type,preserve);
+      form.dispatchEvent(new Event('input',{bubbles:true}));
+      document.dispatchEvent(new Event('spVerifiedVehicleUpdated'));
+    }catch(_){if(token===generation&&category.value==='Otomobil'&&key()===tupleKey)help.textContent=manualHint;}
+  }
+  ids.forEach(id=>$(id)?.addEventListener('change',()=>lookup(false)));
+  category.addEventListener('change',()=>lookup(false));
+  const previous=openPostFormModal;
+  openPostFormModal=async function(){
+    const result=await previous.apply(this,arguments);
+    if(!$('postFormModal')?.classList.contains('hidden'))lookup(true);
+    return result;
+  };
 })();
 </script>
 </body>
