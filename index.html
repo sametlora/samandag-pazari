@@ -527,9 +527,9 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 <!-- Detaylı Açıklama Tabı -->
                 <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-2">
                     <h3 class="font-extrabold text-sm text-slate-900 pb-2 border-b border-slate-200">İlan Açıklaması</h3>
-                    <p id="modalDescription" class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                    <div id="modalDescription" class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
                         İlan açıklaması burada yer alır...
-                    </p>
+                    </div>
                 </div>
 
             </div>
@@ -2278,7 +2278,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             }
         }
 
-        const spPublicCacheKey = 'sp_public_listings_v3';
+        const spPublicCacheKey = 'sp_public_listings_v4';
         function spRestorePublicListings() {
             try {
                 const cached = JSON.parse(sessionStorage.getItem(spPublicCacheKey) || 'null');
@@ -2311,7 +2311,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             let from = 0;
             while (true) {
                 const { data: page, error } = await supabaseClient.from('ilantable')
-                    .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until,urun_durumu,is_acil')
+                    .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until,urun_durumu,is_acil,aciklama_bicimli')
                     .eq('durum', 'yayinda')
                     .eq('onay_durumu', 'onaylandi')
                     .order('created_at', { ascending: false })
@@ -2346,7 +2346,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     phone: row.telefon || '', seller: row.user_id === currentUser?.id ? (currentUser.fullName || 'Üyem') : 'Samandağ Pazarı üyesi',
                     date: row.created_at ? new Date(row.created_at).toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' }) : '',
                     images: images.filter(Boolean).slice(0, 25).length ? images.filter(Boolean).slice(0, 25) : [DEFAULT_POST_IMAGE],
-                    description: row.aciklama || '', is_acil: !!row.is_acil, is_vip: !!row.is_vip && (!row.vip_until || new Date(row.vip_until).getTime() > Date.now()), vip_until: row.vip_until || null,
+                    description: row.aciklama || '', richDescription: row.aciklama_bicimli || null, is_acil: !!row.is_acil, is_vip: !!row.is_vip && (!row.vip_until || new Date(row.vip_until).getTime() > Date.now()), vip_until: row.vip_until || null,
                     _supabase: true, created_at: row.created_at, durum: row.durum, onay_durumu: row.onay_durumu
                 };
             });
@@ -3434,6 +3434,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const seller = document.getElementById('postSeller').value.trim();
             const rawDescription = document.getElementById('postDescription').value.trim();
             const categoryDescription = window.spSerializeCategoryDescription ? window.spSerializeCategoryDescription(rawDescription, category) : rawDescription;
+            const richDescription = window.spGetRichDescription ? window.spGetRichDescription(rawDescription) : null;
             const vehicleBrand = category === 'Otomobil' ? document.getElementById('postVehicleBrand').value : '';
             const vehicleModel = category === 'Otomobil' ? document.getElementById('postVehicleModel').value.trim() : '';
             const vehicleYear = category === 'Otomobil' ? document.getElementById('postVehicleYear').value : '';
@@ -3468,7 +3469,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             if (!imgArray.length) imgArray = [DEFAULT_POST_IMAGE];
 
             const listingData = {
-                title, category, price, location, condition, phone, seller, description,
+                title, category, price, location, condition, phone, seller, description, richDescription,
                 images: imgArray,
                 is_acil: acil
             };
@@ -3492,7 +3493,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 if (supabaseClient && existingItem && existingItem._supabase) {
                     const { error } = await supabaseClient.from('ilantable').update({
                         baslik: title, fiyat: price, aciklama: description, kategori: category,
-                        mahalle: location, telefon: phone, resimurl: dbImages, urun_durumu: condition, is_acil: acil
+                        mahalle: location, telefon: phone, resimurl: dbImages, urun_durumu: condition, is_acil: acil, aciklama_bicimli: richDescription
                     }).eq('id', editId).eq('user_id', currentUser.id);
                     if (error) { alert('İlan güncellenemedi: ' + error.message); return; }
                     if (idx !== -1) listingsState[idx] = { ...listingsState[idx], ...listingData, _supabase: true };
@@ -3504,9 +3505,9 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 }
             } else {
                 if (supabaseClient) {
-                    const { data, error } = await supabaseClient.rpc('ilan_ekle_v2', {
+                    const { data, error } = await supabaseClient.rpc('ilan_ekle_v3', {
                         p_baslik: title, p_fiyat: price, p_aciklama: description, p_kategori: category,
-                        p_mahalle: location, p_telefon: phone, p_resimurl: dbImages, p_urun_durumu: condition, p_is_acil: acil
+                        p_mahalle: location, p_telefon: phone, p_resimurl: dbImages, p_urun_durumu: condition, p_is_acil: acil, p_aciklama_bicimli: richDescription
                     });
                     if (error) { stage('İlan gönderilemedi: '+error.message); alert('İlan yayınlanamadı: ' + error.message); return; }
                     const newId = data;
@@ -4165,7 +4166,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             try {
                 if (supabaseClient) {
                     const { data, error } = await supabaseClient.from('ilantable')
-                        .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until,urun_durumu,is_acil')
+                        .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until,urun_durumu,is_acil,aciklama_bicimli')
                         .eq('user_id', currentUser.id)
                         .order('created_at', { ascending: false });
                     if (error) throw error;
@@ -4186,7 +4187,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                             description: row.aciklama || '', _supabase: true
                         };
                         item.user_id = row.user_id; item.durum = row.durum; item.onay_durumu = row.onay_durumu; item.is_vip = !!row.is_vip && (!row.vip_until || new Date(row.vip_until).getTime() > Date.now()); item.vip_until = row.vip_until || null;
-                        item.condition = row.urun_durumu || 'Belirtilmedi'; item.is_acil = !!row.is_acil;
+                        item.condition = row.urun_durumu || 'Belirtilmedi'; item.is_acil = !!row.is_acil; item.richDescription = row.aciklama_bicimli || null;
                         item.seller = item.seller || currentUser.fullName || currentUser.email || 'Üyem';
                         item._supabase = true;
                         return item;
@@ -5512,8 +5513,31 @@ const filterPanel=make('section');filterPanel.id='spCategoryFilters';filterPanel
     const p=make('p'),b=make('strong',null,label+': '),span=make('span',null,String(value));
     p.append(b,span);review.append(p);
   }
+function fillPhotoPreview(){
+    const photos=[...(Array.isArray(selectedPostImages)?selectedPostImages:[]),...v('postImageUrls').split(',').map(x=>x.trim()).filter(u=>/^https?:\/\//i.test(u))]
+      .filter(url=>typeof url==='string'&&(/^(https?:\/\/|data:image\/(?:jpeg|png|webp|gif);base64,)/i.test(url))).slice(0,MAX_POST_IMAGES);
+    const gallery=make('div','spPreviewGallery');
+    if(!photos.length){gallery.append(make('p',null,'Henüz fotoğraf eklenmedi. Fotoğraf ve durum adımından ekleyebilirsiniz.'));review.append(gallery);return 0;}
+    const main=make('img','spPreviewMain');main.alt='İlan fotoğrafı';main.decoding='async';
+    const nav=make('div');nav.className='flex justify-between items-center gap-3 mt-2';
+    const prev=make('button',null,'‹ Önceki'),nextPhoto=make('button',null,'Sonraki ›'),count=make('span');prev.type='button';nextPhoto.type='button';prev.className=nextPhoto.className='sp-preview-arrow';count.className='text-xs font-bold';
+    nav.append(prev,count,nextPhoto);
+    const thumbs=make('div','spPreviewThumbs'),buttons=[];
+    let index=0;
+    const select=i=>{
+      index=Math.max(0,Math.min(photos.length-1,i));main.src=photos[index];main.alt='İlan fotoğrafı '+(index+1);
+      count.textContent=(index+1)+' / '+photos.length;prev.disabled=index===0;nextPhoto.disabled=index===photos.length-1;
+      buttons.forEach((b,j)=>b.setAttribute('aria-current',String(j===index)));
+    };
+    photos.forEach((src,i)=>{
+      const b=make('button');b.type='button';b.setAttribute('aria-label',(i+1)+'. fotoğraf'+(i===0?' (kapak)':''));b.title=i===0?'Kapak fotoğrafı':(i+1)+'. fotoğraf';
+      const img=make('img');img.src=src;img.alt=(i+1)+'. fotoğraf';img.loading='lazy';img.decoding='async';b.append(img);b.onclick=()=>select(i);thumbs.append(b);buttons.push(b);
+    });
+    prev.onclick=()=>select(index-1);nextPhoto.onclick=()=>select(index+1);gallery.append(main,nav,thumbs);review.append(gallery);select(0);return photos.length;
+  }
   function fillReview(){
     review.replaceChildren();
+    const photoCount=fillPhotoPreview();
     addRow('Kategori',v('postCategory'));
     addRow('Başlık',v('postTitle'));
     addRow('Fiyat',v('postPrice')?Number(v('postPrice')).toLocaleString('tr-TR')+' TL':'');
@@ -5530,10 +5554,21 @@ const filterPanel=make('section');filterPanel.id='spCategoryFilters';filterPanel
       addRow('Çekiş',v('spExtra_drive')||v('postExtra_drive'));
       addRow('Motor hacmi (cc)',get('postVehicleCc','postExtra_cc'));
       addRow('Motor gücü (HP)',get('postVehicleHp','postExtra_hp'));
+      addRow('Yakıt',get('postVehicleFuel','postExtra_fuel'));
+      addRow('Vites',get('postVehicleTransmission','postExtra_transmission'));
+      addRow('Kasa tipi',get('postVehicleBody','postExtra_body'));
+      if(typeof spExtraFields!=='undefined')Object.entries(spExtraFields).forEach(([k,def])=>{if(k!=='drive')addRow(def[0],v('spExtra_'+k));});
+      if(v('postCategory')==='Otomobil'||v('postCategory')==='Vasıta'){
+        const damageTitle=make('h4',null,'Boya ve değişen durumu');damageTitle.className='text-sm font-extrabold mt-3';review.append(damageTitle);
+        const damage=make('div','spPreviewDamage');
+        document.querySelectorAll('#vehicleDamageSection .vehicle-damage-select').forEach(field=>{const card=make('div'),part=make('strong',null,field.dataset.damagePart),state=make('span',null,field.value||'Belirtilmedi');if(field.value)state.style.color=damageStatusColor(field.value).stroke;card.append(part,state);damage.append(card);});review.append(damage);
+      }
     }
     if(window.spReadCategoryFieldValues)window.spReadCategoryFieldValues().forEach(row=>addRow(row.label,row.value));
-    addRow('Fotoğraf',String((Array.isArray(selectedPostImages)?selectedPostImages.length:0)+v('postImageUrls').split(',').filter(u=>/^https?:\/\//i.test(u.trim())).length));
-    if(v('postDescription')){const desc=make('p',null,v('postDescription'));desc.className='sp-review-description';review.append(desc);}
+    addRow('Fotoğraf',String(photoCount));
+    addRow('İletişim telefonu',v('postPhone'));
+    if($('postAcil')?.checked)addRow('Acil ilan','Evet');
+    if(v('postDescription')){const h=make('h4',null,'İlan açıklaması');h.className='text-sm font-extrabold border-t pt-3 mt-3';const desc=make('div');desc.className='sp-review-description';if(window.spRenderRichDescription)window.spRenderRichDescription(desc,window.spGetRichDescription?.(v('postDescription')),v('postDescription'));else desc.textContent=v('postDescription');review.append(h,desc);}
     const note=make('p',null,'Bilgileri kontrol edin. Değişiklik için Geri düğmesini kullanabilirsiniz.');
     note.className='text-slate-500';review.append(note);
   }
@@ -5665,6 +5700,199 @@ const filterPanel=make('section');filterPanel.id='spCategoryFilters';filterPanel
   openPostFormModal=async function(){
     const result=await previous.apply(this,arguments);
     if(!$('postFormModal')?.classList.contains('hidden'))lookup(true);
+    return result;
+  };
+})();
+</script>
+<style>
+#postDescription[hidden]{display:none!important}
+#spRichToolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;border:1px solid #cbd5e1;border-bottom:0;border-radius:10px 10px 0 0;background:#f8fafc}
+#spRichToolbar button,#spRichToolbar select{border:1px solid #cbd5e1;background:#fff;color:#1f2937;border-radius:5px;padding:6px 9px;font-size:12px;min-height:32px}
+#spRichToolbar button:hover,#spRichToolbar button:focus-visible{background:#fef3c7;border-color:#eab308}
+#spRichEditor{min-height:180px;max-height:400px;overflow-y:auto;border:1px solid #cbd5e1;border-radius:0 0 10px 10px;padding:12px;background:white;color:#111827;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
+#spRichEditor:focus{border-color:#d4af37;box-shadow:0 0 0 2px #fde68a}
+#spRichEditor:empty::before{content:attr(data-placeholder);color:#94a3b8;pointer-events:none}
+#spRichEditor ul,.sp-rich-render ul{list-style:disc;padding-left:1.4em}
+#spRichEditor ol,.sp-rich-render ol{list-style:decimal;padding-left:1.4em}
+#spRichEditor p,.sp-rich-render p{margin:.35em 0}
+.sp-rich-render{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+#spPreviewGallery{background:#111827;border-radius:10px;padding:8px;margin-bottom:14px;color:white}
+#spPreviewMain{width:100%;height:clamp(180px,43vw,360px);object-fit:contain;display:block;background:#111827;border-radius:8px}
+#spPreviewThumbs{display:flex;overflow:auto;gap:6px;padding:6px 0}
+#spPreviewThumbs button{flex:none;border:2px solid transparent;border-radius:6px;overflow:hidden;padding:0;background:#1f2937;width:78px;height:60px}
+#spPreviewThumbs button[aria-current="true"]{border-color:#facc15}
+#spPreviewThumbs img{display:block;object-fit:cover;width:100%;height:100%}
+.sp-preview-arrow{background:#334155;color:#fff;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700}
+.sp-preview-arrow:disabled{opacity:.4}
+#spPreviewDamage{margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:5px}
+#spPreviewDamage div{background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:6px;font-size:11px;display:flex;flex-direction:column;gap:3px}
+</style>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id),form=$('newPostForm'),plain=$('postDescription');
+  if(!form||!plain)return;
+  const tags=new Set(['p','div','br','b','strong','i','em','u','s','span','ul','ol','li']);
+  const blocked=new Set(['script','style','iframe','object','embed','img','svg','math','video','audio','template','link','meta']);
+  const palette={'#111827':'Siyah','#b91c1c':'Kırmızı','#1d4ed8':'Mavi','#047857':'Yeşil','#a16207':'Altın','#6d28d9':'Mor','#64748b':'Gri'};
+  const sizes=new Set([12,14,16,18,20,24]);
+  const blocks=new Set(['p','div','ul','ol','li']);
+  const normalizedPlain=value=>String(value??'').replace(/\r\n?/g,'\n').trim();
+  function color(value){
+    const raw=String(value||'').trim().toLowerCase();
+    let h=raw;
+    const rgb=raw.match(/^rgb\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\s*\)$/);
+    if(rgb){const nums=rgb.slice(1).map(Number);if(nums.some(n=>n>255))return null;h='#'+nums.map(n=>n.toString(16).padStart(2,'0')).join('');}
+    return Object.hasOwn(palette,h)?h:null;
+  }
+  function boundedStyle(node,source){
+    const c=color(source.color);if(c)node.color=c;
+    const size=Number(source.size);if(sizes.has(size))node.size=size;
+    if(['left','center','right','justify'].includes(source.align))node.align=source.align;
+    if(source.bold===true)node.bold=true;if(source.italic===true)node.italic=true;if(source.underline===true)node.underline=true;
+  }
+  function flatten(nodes){
+    return nodes.map(n=>{
+      if(Object.hasOwn(n,'text'))return n.text;
+      if(n.tag==='br')return '\n';
+      const child=flatten(n.children||[]);
+      return blocks.has(n.tag)?child+'\n':child;
+    }).join('');
+  }
+  function asPlain(nodes){return normalizedPlain(flatten(nodes).replace(/\n{3,}/g,'\n\n'));}
+  function validateNodes(nodes,budget={n:0,text:0},depth=0){
+    if(!Array.isArray(nodes)||depth>20)throw Error('Biçimlendirme sınırı');
+    return nodes.map(n=>{
+      if(++budget.n>2500||!n||typeof n!=='object'||Array.isArray(n))throw Error('Geçersiz biçim');
+      if(Object.hasOwn(n,'text')){
+        if(typeof n.text!=='string'||(budget.text+=n.text.length)>20000)throw Error('Metin sınırı');
+        return {text:n.text};
+      }
+      if(!tags.has(n.tag))throw Error('Geçersiz biçim');
+      const node={tag:n.tag,children:n.tag==='br'?[]:validateNodes(n.children||[],budget,depth+1)};
+      boundedStyle(node,n);return node;
+    });
+  }
+  function parsePayload(payload,expectedPlain){
+    try{
+      const p=typeof payload==='string'?JSON.parse(payload):payload;
+      if(!p||p.v!==1||typeof p.plain!=='string'||p.plain.length>20000||normalizedPlain(p.plain)!==normalizedPlain(expectedPlain))return null;
+      const nodes=validateNodes(p.nodes);
+      if(asPlain(nodes)!==normalizedPlain(p.plain))return null;
+      return {v:1,plain:asPlain(nodes),nodes};
+    }catch(_){return null;}
+  }
+  function renderNodes(target,nodes){
+    for(const n of nodes){
+      if(Object.hasOwn(n,'text')){target.append(document.createTextNode(n.text));continue;}
+      const el=document.createElement(n.tag);
+      if(n.color)el.style.color=n.color;if(n.size)el.style.fontSize=n.size+'px';if(n.align)el.style.textAlign=n.align;
+      if(n.bold)el.style.fontWeight='700';if(n.italic)el.style.fontStyle='italic';if(n.underline)el.style.textDecoration='underline';
+      renderNodes(el,n.children||[]);target.append(el);
+    }
+  }
+  function renderRich(target,payload,expectedPlain){
+    const data=parsePayload(payload,expectedPlain);
+    target.replaceChildren();target.classList.toggle('sp-rich-render',!!data);
+    if(data)renderNodes(target,data.nodes);else target.textContent=normalizedPlain(expectedPlain);
+    return !!data;
+  }
+  window.spRenderRichDescription=renderRich;
+  const holder=plain.parentElement,wrapper=document.createElement('div'),bar=document.createElement('div'),editor=document.createElement('div'),hidden=document.createElement('input'),help=document.createElement('p');
+  bar.id='spRichToolbar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Açıklama biçimlendirme');
+  editor.id='spRichEditor';editor.contentEditable='true';editor.setAttribute('role','textbox');editor.setAttribute('aria-multiline','true');editor.setAttribute('aria-label','Detaylı açıklama');editor.dataset.placeholder='Ürünün özelliklerini ve durumunu yazınız…';
+  hidden.id='spRichDescriptionData';hidden.type='hidden';
+  help.className='text-[11px] text-slate-500 mt-1';help.textContent='Metni seçip biçimlendirin. Dışarıdan yapıştırılan içerik düz metin olarak alınır.';
+  wrapper.append(bar,editor,hidden,help);plain.after(wrapper);plain.hidden=true;
+  const oldLabel=holder.querySelector('label');if(oldLabel)oldLabel.htmlFor='spRichEditor';
+  let savedRange=null;
+  const inEditor=node=>!!node&&(node===editor||editor.contains(node));
+  function saveSelection(){
+    const selection=window.getSelection();
+    if(selection?.rangeCount&&inEditor(selection.anchorNode)&&inEditor(selection.focusNode))savedRange=selection.getRangeAt(0).cloneRange();
+  }
+  document.addEventListener('selectionchange',saveSelection);
+  function focusSelection(){
+    editor.focus();const selection=window.getSelection();if(!selection)return;
+    selection.removeAllRanges();
+    if(savedRange&&inEditor(savedRange.startContainer)&&inEditor(savedRange.endContainer))selection.addRange(savedRange);
+    else {const r=document.createRange();r.selectNodeContents(editor);r.collapse(false);selection.addRange(r);}
+  }
+  function collect(nodes,budget={n:0,text:0},depth=0){
+    if(depth>20)throw Error('Biçimlendirme sınırı');
+    const out=[];
+    for(const el of Array.from(nodes)){
+      if(++budget.n>2500)throw Error('Biçimlendirme sınırı');
+      if(el.nodeType===3){const value=el.nodeValue||'';if((budget.text+=value.length)>20000)throw Error('Metin sınırı');if(value)out.push({text:value});continue;}
+      if(el.nodeType!==1)continue;
+      const rawTag=el.tagName.toLowerCase();if(blocked.has(rawTag))continue;
+      const tag=rawTag==='font'?'span':rawTag==='center'?'div':rawTag;
+      const children=tag==='br'?[]:collect(el.childNodes,budget,depth+1);
+      if(!tags.has(tag)){out.push(...children);continue;}
+      const node={tag,children};
+      const sizeMap={1:12,2:14,3:16,4:18,5:20,6:24,7:24};
+      const st=el.style||{};
+      boundedStyle(node,{color:st.color||el.getAttribute('color'),size:/^\d+px$/.test(st.fontSize||'')?parseInt(st.fontSize,10):sizeMap[el.getAttribute('size')],align:rawTag==='center'?'center':st.textAlign,bold:st.fontWeight==='bold'||Number(st.fontWeight)>=600,italic:st.fontStyle==='italic',underline:String(st.textDecoration||'').includes('underline')});
+      out.push(node);
+    }
+    return out;
+  }
+  function sync(notify=false){
+    try{
+      const nodes=validateNodes(collect(editor.childNodes));const payload={v:1,plain:asPlain(nodes),nodes};
+      plain.value=payload.plain;
+      const json=JSON.stringify(payload);
+      if(new TextEncoder().encode(json).length>90000)throw Error('Biçimlendirme sınırı');
+      hidden.value=payload.plain?json:'';
+      help.textContent='Metni seçip biçimlendirin. Dışarıdan yapıştırılan içerik düz metin olarak alınır.';
+    }catch(_){plain.value=normalizedPlain(editor.innerText||editor.textContent);hidden.value='';help.textContent='Biçimlendirme sınırı aşıldı; açıklamanız düz metin olarak korunacak.';}
+    if(notify)form.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  function runCommand(cmd,arg=null){
+    focusSelection();
+    try{document.execCommand('styleWithCSS',false,true);document.execCommand(cmd,false,arg);}catch(_){help.textContent='Bu cihazda seçilen biçimlendirme desteklenmeyebilir.';}
+    saveSelection();sync(true);
+  }
+  for(const [caption,cmd,label] of [['B','bold','Kalın'],['İ','italic','İtalik'],['A̲','underline','Altı çizili'],['• Liste','insertUnorderedList','Madde işaretli liste'],['1. Liste','insertOrderedList','Numaralı liste'],['Sola','justifyLeft','Sola hizala'],['Ortala','justifyCenter','Ortala'],['Sağa','justifyRight','Sağa hizala'],['Temizle','removeFormat','Biçimi temizle']]){
+    const button=document.createElement('button');button.type='button';button.textContent=caption;button.title=label;button.setAttribute('aria-label',label);
+    button.addEventListener('mousedown',e=>e.preventDefault());button.addEventListener('click',()=>runCommand(cmd));bar.append(button);
+  }
+  const colorSelect=document.createElement('select');colorSelect.setAttribute('aria-label','Yazı rengi');colorSelect.append(new Option('Yazı rengi',''));
+  for(const [hex,label] of Object.entries(palette))colorSelect.append(new Option(label,hex));
+  colorSelect.addEventListener('change',()=>{if(colorSelect.value)runCommand('foreColor',colorSelect.value);colorSelect.value='';});bar.append(colorSelect);
+  const sizeSelect=document.createElement('select');sizeSelect.setAttribute('aria-label','Yazı boyutu');sizeSelect.append(new Option('Yazı boyutu',''));
+  [['Küçük','2'],['Normal','3'],['Büyük','4'],['Çok büyük','5']].forEach(([name,value])=>sizeSelect.append(new Option(name,value)));
+  sizeSelect.addEventListener('change',()=>{if(sizeSelect.value)runCommand('fontSize',sizeSelect.value);sizeSelect.value='';});bar.append(sizeSelect);
+  editor.addEventListener('input',()=>{saveSelection();sync();});
+  editor.addEventListener('paste',e=>{
+    e.preventDefault();const text=e.clipboardData?.getData('text/plain')||'';
+    if(!text)return;
+    focusSelection();
+    if(!document.execCommand('insertText',false,text)){
+      const sel=window.getSelection();if(sel?.rangeCount){const r=sel.getRangeAt(0);r.deleteContents();const n=document.createTextNode(text);r.insertNode(n);r.setStartAfter(n);r.collapse(true);sel.removeAllRanges();sel.addRange(r);}
+    }
+    saveSelection();sync(true);
+  });
+  editor.addEventListener('drop',e=>e.preventDefault());
+  function setPlain(value){
+    editor.replaceChildren();
+    const lines=String(value||'').replace(/\r\n?/g,'\n').split('\n');
+    lines.forEach((line,i)=>{if(i)editor.append(document.createElement('br'));if(line)editor.append(document.createTextNode(line));});
+  }
+  window.spGetRichDescription=expectedPlain=>parsePayload(hidden.value,expectedPlain);
+  const previousOpen=openPostFormModal;
+  openPostFormModal=async function(item){
+    const result=await previousOpen.apply(this,arguments);
+    if($('postFormModal')?.classList.contains('hidden'))return result;
+    savedRange=null;
+    const persisted=item?.richDescription??hidden.value;
+    const data=parsePayload(persisted,plain.value);
+    if(data){editor.replaceChildren();renderNodes(editor,data.nodes);}else setPlain(plain.value);
+    sync();return result;
+  };
+  const previousDetail=openDetailModal;
+  openDetailModal=function(id){
+    const result=previousDetail.apply(this,arguments),item=activeModalListing,target=$('modalDescription');
+    if(item&&String(item.id)===String(id)&&target)renderRich(target,item.richDescription,target.textContent);
     return result;
   };
 })();
