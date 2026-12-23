@@ -321,10 +321,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                                 <span class="font-bold text-amber-700">Sadece Benim İlanlarım</span>
                             </label>
                             <label class="flex items-center space-x-2 text-xs text-slate-600 cursor-pointer">
-                                <input type="checkbox" id="filterParamGuvende" onchange="applyFilters()" class="rounded border-slate-300 text-amber-500 focus:ring-amber-400">
-                                <span>Param Güvende İlanları</span>
-                            </label>
-                            <label class="flex items-center space-x-2 text-xs text-slate-600 cursor-pointer">
                                 <input type="checkbox" id="filterAcil" onchange="applyFilters()" class="rounded border-slate-300 text-amber-500 focus:ring-amber-400">
                                 <span>Acil İlanlar</span>
                             </label>
@@ -758,10 +754,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     </div>
 
                     <div class="sm:col-span-2 flex items-center space-x-4 pt-1">
-                        <label class="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="postParamGuvende" class="rounded text-amber-500">
-                            <span>Param Güvende Hizmetine Dahil Et</span>
-                        </label>
                         <label class="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer">
                             <input type="checkbox" id="postAcil" class="rounded text-amber-500">
                             <span>Acil İlan Etiketi Ekle</span>
@@ -1773,7 +1765,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const maxPrice = parseFloat(document.getElementById('filterMaxPrice').value) || Infinity;
             const condition = document.getElementById('filterCondition').value;
             const myOnly = document.getElementById('filterMyListingsOnly').checked;
-            const paramGuvende = document.getElementById('filterParamGuvende').checked;
             const acil = document.getElementById('filterAcil').checked;
             const sortBy = document.getElementById('sortBy').value;
             const selectedVehicleBrand = false && selectedCategory === 'Otomobil' ? (document.getElementById('filterVehicleBrand')?.value || '') : '';
@@ -1800,13 +1791,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 const matchPrice = item.price >= minPrice && item.price <= maxPrice;
                 const matchCondition = condition === 'all' || item.condition === condition;
                 const matchMy = !myOnly || (currentUser && item.user_id === currentUser.id);
-                const matchParam = !paramGuvende || item.is_param_guvende;
                 const matchAcil = !acil || item.is_acil;
                 const vehicleInfo = getVehicleInfo(item?.description);
                 const matchVehicleBrand = !selectedVehicleBrand || getVehicleBrandForListing(item) === selectedVehicleBrand;
                 const matchVehicleModel = !selectedVehicleModel || normalizeSearchText(vehicleInfo.model) === normalizeSearchText(selectedVehicleModel);
 
-                return (!window.spVehicleMatch || window.spVehicleMatch(item)) && matchCategory && matchSearch && matchLocation && matchCity && matchPrice && matchCondition && matchMy && matchParam && matchAcil && matchVehicleBrand && matchVehicleModel;
+                return (!window.spVehicleMatch || window.spVehicleMatch(item)) && matchCategory && matchSearch && matchLocation && matchCity && matchPrice && matchCondition && matchMy && matchAcil && matchVehicleBrand && matchVehicleModel;
             });
 
             if (searchQuery && sortBy !== 'priceAsc' && sortBy !== 'priceDesc') {
@@ -1937,8 +1927,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         <div class="flex-1 min-w-0 space-y-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 ${isOwner ? '<span class="bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded text-[9px]">Sizin İlanınız</span>' : ''}
-                                ${item.is_param_guvende ? '<span class="badge-param-guvende px-1.5 py-0.5 rounded text-[9px] font-bold">Param Güvende</span>' : ''}
-                                ${item.is_acil ? '<span class="badge-acil px-1.5 py-0.5 rounded text-[9px] font-bold">ACİL</span>' : ''}
+                                        ${item.is_acil ? '<span class="badge-acil px-1.5 py-0.5 rounded text-[9px] font-bold">ACİL</span>' : ''}
                                 <span class="text-[10px] text-slate-400 font-semibold">${item.category}</span>
                             </div>
                             <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${item.title}</h4>
@@ -2034,7 +2023,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             // Badges
             const badgesContainer = document.getElementById('modalBadges');
             badgesContainer.innerHTML = '';
-            if (item.is_param_guvende) badgesContainer.innerHTML += '<span class="badge-param-guvende px-2 py-0.5 rounded text-[10px]">Param Güvende</span>';
             if (item.is_acil) badgesContainer.innerHTML += '<span class="badge-acil px-2 py-0.5 rounded text-[10px]">Acil İlan</span>';
 
             updateModalGallery();
@@ -2259,15 +2247,16 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         changed = true;
                         continue;
                     }
-                    stage('İlan sunucuya gönderiliyor…');
-                    const { data, error } = await supabaseClient.rpc('ilan_ekle', {
+                    const { data, error } = await supabaseClient.rpc('ilan_ekle_v2', {
                         p_baslik: String(item.title || 'İlan'),
                         p_fiyat: Number(item.price || 0),
                         p_aciklama: String(item.description || ''),
                         p_kategori: String(item.category || 'Diğer'),
                         p_mahalle: String(item.location || 'Samandağ'),
                         p_telefon: String(item.phone || ''),
-                        p_resimurl: Array.isArray(item.images) ? item.images.slice(0, 25) : []
+                        p_resimurl: Array.isArray(item.images) ? item.images.slice(0, 25) : [],
+                        p_urun_durumu: ['İkinci El','Sıfır'].includes(item.condition) ? item.condition : null,
+                        p_is_acil: !!item.is_acil
                     });
                     if (error) {
                         console.warn('Yerel ilan ortak veritabanına aktarılamadı:', item.title, error.message);
@@ -2287,7 +2276,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             }
         }
 
-        const spPublicCacheKey = 'sp_public_listings_v2';
+        const spPublicCacheKey = 'sp_public_listings_v3';
         function spRestorePublicListings() {
             try {
                 const cached = JSON.parse(sessionStorage.getItem(spPublicCacheKey) || 'null');
@@ -2320,7 +2309,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             let from = 0;
             while (true) {
                 const { data: page, error } = await supabaseClient.from('ilantable')
-                    .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until')
+                    .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until,urun_durumu,is_acil')
                     .eq('durum', 'yayinda')
                     .eq('onay_durumu', 'onaylandi')
                     .order('created_at', { ascending: false })
@@ -2351,11 +2340,11 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 return {
                     id: row.id, user_id: row.user_id, title: row.baslik || 'İlan',
                     category: row.kategori || 'Diğer', price: Number(row.fiyat || 0),
-                    location: row.mahalle || 'Samandağ', condition: 'Belirtilmedi',
+                    location: row.mahalle || 'Samandağ', condition: row.urun_durumu || 'Belirtilmedi',
                     phone: row.telefon || '', seller: row.user_id === currentUser?.id ? (currentUser.fullName || 'Üyem') : 'Samandağ Pazarı üyesi',
                     date: row.created_at ? new Date(row.created_at).toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' }) : '',
                     images: images.filter(Boolean).slice(0, 25).length ? images.filter(Boolean).slice(0, 25) : [DEFAULT_POST_IMAGE],
-                    description: row.aciklama || '', is_param_guvende: false, is_acil: false, is_vip: !!row.is_vip && (!row.vip_until || new Date(row.vip_until).getTime() > Date.now()), vip_until: row.vip_until || null,
+                    description: row.aciklama || '', is_acil: !!row.is_acil, is_vip: !!row.is_vip && (!row.vip_until || new Date(row.vip_until).getTime() > Date.now()), vip_until: row.vip_until || null,
                     _supabase: true, created_at: row.created_at, durum: row.durum, onay_durumu: row.onay_durumu
                 };
             });
@@ -2410,9 +2399,9 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 document.getElementById('postCategory').value = editItem.category || '';
                 document.getElementById('postPrice').value = editItem.price || '';
                 document.getElementById('postLocation').value = editItem.location || 'Deniz Mah.';
-                document.getElementById('postCondition').value = editItem.condition || 'İkinci El';
+                document.getElementById('postCondition').value = ['İkinci El','Sıfır'].includes(editItem.condition) ? editItem.condition : '';
                 document.getElementById('postPhone').value = editItem.phone || '';
-                document.getElementById('postSeller').value = editItem.seller || '';
+                document.getElementById('postSeller').value = editItem.seller || currentUser?.fullName || '';
                 const savedVehicleInfo = getVehicleInfo(editItem.description || '');
                 document.getElementById('postVehicleBrand').value = savedVehicleInfo.brand || '';
                 populateVehicleModelSelect(savedVehicleInfo.brand || '', savedVehicleInfo.model || '');
@@ -2429,7 +2418,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 setVehicleDamageFromDescription(editItem.description || '');
                 toggleVehicleDamageFields();
                 selectedPostImages = Array.isArray(editItem.images) ? [...editItem.images] : [];
-                document.getElementById('postParamGuvende').checked = !!editItem.is_param_guvende;
                 document.getElementById('postAcil').checked = !!editItem.is_acil;
             } else {
                 document.getElementById('postFormTitle').innerText = 'Ücretsiz İlan Oluştur';
@@ -3467,7 +3455,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const description = getVehicleDamageDescription(categoryDescription + vehicleInfoText + (isVehicleCategory(category)?spExtraVehicleText():''), category);
             if (description === null) return;
             const urlsInput = document.getElementById('postImageUrls').value;
-            const paramGuvende = document.getElementById('postParamGuvende').checked;
             const acil = document.getElementById('postAcil').checked;
 
             const externalUrls = urlsInput.split(',').map(value => value.trim()).filter(value => /^https?:\/\//i.test(value));
@@ -3481,7 +3468,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const listingData = {
                 title, category, price, location, condition, phone, seller, description,
                 images: imgArray,
-                is_param_guvende: paramGuvende,
                 is_acil: acil
             };
 
@@ -3504,7 +3490,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 if (supabaseClient && existingItem && existingItem._supabase) {
                     const { error } = await supabaseClient.from('ilantable').update({
                         baslik: title, fiyat: price, aciklama: description, kategori: category,
-                        mahalle: location, telefon: phone, resimurl: dbImages
+                        mahalle: location, telefon: phone, resimurl: dbImages, urun_durumu: condition, is_acil: acil
                     }).eq('id', editId).eq('user_id', currentUser.id);
                     if (error) { alert('İlan güncellenemedi: ' + error.message); return; }
                     if (idx !== -1) listingsState[idx] = { ...listingsState[idx], ...listingData, _supabase: true };
@@ -3516,9 +3502,9 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 }
             } else {
                 if (supabaseClient) {
-                    const { data, error } = await supabaseClient.rpc('ilan_ekle', {
+                    const { data, error } = await supabaseClient.rpc('ilan_ekle_v2', {
                         p_baslik: title, p_fiyat: price, p_aciklama: description, p_kategori: category,
-                        p_mahalle: location, p_telefon: phone, p_resimurl: dbImages
+                        p_mahalle: location, p_telefon: phone, p_resimurl: dbImages, p_urun_durumu: condition, p_is_acil: acil
                     });
                     if (error) { stage('İlan gönderilemedi: '+error.message); alert('İlan yayınlanamadı: ' + error.message); return; }
                     const newId = data;
@@ -4177,7 +4163,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             try {
                 if (supabaseClient) {
                     const { data, error } = await supabaseClient.from('ilantable')
-                        .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until')
+                        .select('id,user_id,baslik,fiyat,aciklama,kategori,mahalle,telefon,resimurl,created_at,durum,onay_durumu,is_vip,vip_until,urun_durumu,is_acil')
                         .eq('user_id', currentUser.id)
                         .order('created_at', { ascending: false });
                     if (error) throw error;
@@ -4198,6 +4184,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                             description: row.aciklama || '', _supabase: true
                         };
                         item.user_id = row.user_id; item.durum = row.durum; item.onay_durumu = row.onay_durumu; item.is_vip = !!row.is_vip && (!row.vip_until || new Date(row.vip_until).getTime() > Date.now()); item.vip_until = row.vip_until || null;
+                        item.condition = row.urun_durumu || 'Belirtilmedi'; item.is_acil = !!row.is_acil;
+                        item.seller = item.seller || currentUser.fullName || currentUser.email || 'Üyem';
                         item._supabase = true;
                         return item;
                     });
@@ -4294,7 +4282,6 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             document.getElementById('filterMaxPrice').value = '';
             document.getElementById('filterCondition').value = 'all';
             document.getElementById('filterMyListingsOnly').checked = false;
-            document.getElementById('filterParamGuvende').checked = false;
             document.getElementById('filterAcil').checked = false;
             document.getElementById('currentCategoryTitle').innerText = 'Tüm İlanlar';
             populatePostCategories();
@@ -5425,7 +5412,7 @@ setInterval(voicePoll,15000);
   assign('postCategory',1);
   assign('postImageFiles',3);
   assign('vehicleDamageSection',3);
-  assign('postParamGuvende',4);
+  assign('postAcil',4);
   const rules=$('spRules')?.parentElement;
   if(rules)sections.set(rules,4);
   const make=(tag,id,text)=>{const e=document.createElement(tag);if(id)e.id=id;if(text)e.textContent=text;return e;};
