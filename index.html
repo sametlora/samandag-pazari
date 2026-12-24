@@ -5707,6 +5707,16 @@ function fillPhotoPreview(){
 #spRichToolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;border:1px solid #cbd5e1;border-bottom:0;border-radius:10px 10px 0 0;background:#f8fafc}
 #spRichToolbar button,#spRichToolbar select{border:1px solid #cbd5e1;background:#fff;color:#1f2937;border-radius:5px;padding:6px 9px;font-size:12px;min-height:32px}
 #spRichToolbar button:hover,#spRichToolbar button:focus-visible{background:#fef3c7;border-color:#eab308}
+#spRichToolbar{background:linear-gradient(120deg,#fffdf6,#f1f5f9);padding:10px;gap:8px}
+#spRichToolbar .sp-rich-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:100%}
+#spRichToolbar .sp-rich-tools+.sp-rich-tools{border-top:1px solid #e2e8f0;padding-top:8px}
+#spRichToolbar .sp-rich-label{font-size:12px;font-weight:700;color:#475569;margin-right:5px}
+#spRichToolbar button{min-height:36px;min-width:36px;font-weight:600;cursor:pointer}
+#spRichToolbar button[aria-pressed="true"]{border-color:#ca8a04;background:#fef3c7;box-shadow:0 0 0 2px #facc15}
+#spRichToolbar button.sp-rich-swatch{background:var(--swatch);width:32px;min-width:32px;min-height:32px;padding:0;position:relative;border:1px solid #94a3b8;border-radius:6px}
+#spRichToolbar button.sp-rich-swatch[aria-pressed="true"]::after{content:'✓';color:white;text-shadow:0 1px 3px #000;font-size:20px;font-weight:900}
+#spRichToolbar button.sp-rich-swatch:hover{background:var(--swatch);transform:translateY(-1px)}
+@media(max-width:640px){#spRichToolbar{padding:7px}#spRichToolbar button{min-height:40px}#spRichToolbar button.sp-rich-swatch{width:36px;min-width:36px;min-height:36px}}
 #spRichEditor{min-height:180px;max-height:400px;overflow-y:auto;border:1px solid #cbd5e1;border-radius:0 0 10px 10px;padding:12px;background:white;color:#111827;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
 #spRichEditor:focus{border-color:#d4af37;box-shadow:0 0 0 2px #fde68a}
 #spRichEditor:empty::before{content:attr(data-placeholder);color:#94a3b8;pointer-events:none}
@@ -5850,16 +5860,31 @@ function fillPhotoPreview(){
     try{document.execCommand('styleWithCSS',false,true);document.execCommand(cmd,false,arg);}catch(_){help.textContent='Bu cihazda seçilen biçimlendirme desteklenmeyebilir.';}
     saveSelection();sync(true);
   }
-  for(const [caption,cmd,label] of [['B','bold','Kalın'],['İ','italic','İtalik'],['A̲','underline','Altı çizili'],['• Liste','insertUnorderedList','Madde işaretli liste'],['1. Liste','insertOrderedList','Numaralı liste'],['Sola','justifyLeft','Sola hizala'],['Ortala','justifyCenter','Ortala'],['Sağa','justifyRight','Sağa hizala'],['Temizle','removeFormat','Biçimi temizle']]){
-    const button=document.createElement('button');button.type='button';button.textContent=caption;button.title=label;button.setAttribute('aria-label',label);
-    button.addEventListener('mousedown',e=>e.preventDefault());button.addEventListener('click',()=>runCommand(cmd));bar.append(button);
+  const toolsGroup=document.createElement('div');toolsGroup.className='sp-rich-tools';bar.append(toolsGroup);
+  const colorGroup=document.createElement('div');colorGroup.className='sp-rich-tools sp-rich-colors';bar.append(colorGroup);
+  const sizeGroup=document.createElement('div');sizeGroup.className='sp-rich-tools';bar.append(sizeGroup);
+  const controls=[];
+  function refreshToolbar(){
+    const sel=window.getSelection();if(!sel||!inEditor(sel.anchorNode))return;
+    for(const c of controls){
+      let active=false;
+      try{active=c.cmd==='foreColor'?color(document.queryCommandValue(c.cmd))===c.arg:c.cmd==='fontSize'?String(document.queryCommandValue(c.cmd))===c.arg:c.cmd!=='removeFormat'&&document.queryCommandState(c.cmd);}catch(_){}
+      c.button.setAttribute('aria-pressed',String(active));
+    }
   }
-  const colorSelect=document.createElement('select');colorSelect.setAttribute('aria-label','Yazı rengi');colorSelect.append(new Option('Yazı rengi',''));
-  for(const [hex,label] of Object.entries(palette))colorSelect.append(new Option(label,hex));
-  colorSelect.addEventListener('change',()=>{if(colorSelect.value)runCommand('foreColor',colorSelect.value);colorSelect.value='';});bar.append(colorSelect);
-  const sizeSelect=document.createElement('select');sizeSelect.setAttribute('aria-label','Yazı boyutu');sizeSelect.append(new Option('Yazı boyutu',''));
-  [['Küçük','2'],['Normal','3'],['Büyük','4'],['Çok büyük','5']].forEach(([name,value])=>sizeSelect.append(new Option(name,value)));
-  sizeSelect.addEventListener('change',()=>{if(sizeSelect.value)runCommand('fontSize',sizeSelect.value);sizeSelect.value='';});bar.append(sizeSelect);
+  function addTool(group,caption,cmd,label,arg=null){
+    const button=document.createElement('button');button.type='button';button.textContent=caption;button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed','false');
+    button.addEventListener('mousedown',e=>e.preventDefault());button.addEventListener('click',()=>{runCommand(cmd,arg);refreshToolbar();});group.append(button);controls.push({button,cmd,arg});return button;
+  }
+  for(const [caption,cmd,label] of [['B','bold','Kalın'],['İ','italic','İtalik'],['U','underline','Altı çizili'],['• Liste','insertUnorderedList','Madde işaretli liste'],['1. Liste','insertOrderedList','Numaralı liste'],['Sola','justifyLeft','Sola hizala'],['Ortala','justifyCenter','Ortala'],['Sağa','justifyRight','Sağa hizala'],['Temizle','removeFormat','Biçimi temizle']]){
+    const b=addTool(toolsGroup,caption,cmd,label);if(cmd==='bold')b.style.fontWeight='900';if(cmd==='italic')b.style.fontStyle='italic';if(cmd==='underline')b.style.textDecoration='underline';if(['bold','italic','underline'].includes(cmd))b.style.fontSize='19px';
+  }
+  function groupLabel(group,label){const el=document.createElement('span');el.className='sp-rich-label';el.textContent=label;group.append(el);}
+  groupLabel(colorGroup,'Yazı rengi');
+  for(const [hex,label] of Object.entries(palette)){const b=addTool(colorGroup,'','foreColor',label,hex);b.className='sp-rich-swatch';b.style.setProperty('--swatch',hex);}
+  groupLabel(sizeGroup,'Yazı boyutu');
+  [['Küçük','2',12],['Normal','3',14],['Büyük','4',18],['Başlık','5',22]].forEach(([name,value,px])=>{const b=addTool(sizeGroup,name,'fontSize',name,value);b.style.fontSize=px+'px';});
+  document.addEventListener('selectionchange',refreshToolbar);
   editor.addEventListener('input',()=>{saveSelection();sync();});
   editor.addEventListener('paste',e=>{
     e.preventDefault();const text=e.clipboardData?.getData('text/plain')||'';
