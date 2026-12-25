@@ -2537,6 +2537,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 remove.setAttribute('aria-label', `Fotoğraf ${index + 1} sil`);
                 remove.addEventListener('click', () => removePostImage(index));
                 const cover = document.createElement('button'); cover.type='button'; cover.className='text-xs p-1 w-full'; cover.textContent=index===0?'Kapak fotoğrafı':'Kapak yap'; cover.onclick=()=>{selectedPostImages.unshift(selectedPostImages.splice(index,1)[0]);renderPostImagePreviews();}; card.append(img, number, remove, cover);
+                card.dataset.photoIndex=String(index);
                 card.draggable = true;
                 card.style.cursor = 'grab';
                 img.draggable = false;
@@ -2555,12 +2556,23 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     btn.onclick = () => spMovePostPhoto(index,index+delta); controls.appendChild(btn);
                     if (delta === -1) { const caption = document.createElement('span'); caption.className = 'text-[10px] text-slate-600'; caption.textContent = index===0?'Vitrin':'Sırala'; controls.appendChild(caption); }
                 }
+                const grip=document.createElement('button');
+                grip.type='button';grip.draggable=false;grip.textContent='⠿ Sürükle';grip.className='w-full py-2 bg-slate-100 text-slate-700 text-xs font-bold';
+                grip.style.touchAction='none';grip.style.cursor='grab';grip.setAttribute('aria-label',(index+1)+'. fotoğrafı sürükleyerek sırala');
+                let pointer=null,targetIndex=index;
+                const clear=()=>{card.style.opacity='';container.querySelectorAll('.sp-photo-target').forEach(el=>el.classList.remove('sp-photo-target'));};
+                grip.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||pointer!==null)return;e.preventDefault();pointer=e.pointerId;targetIndex=index;grip.setPointerCapture(pointer);card.style.opacity='.55';});
+                grip.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;e.preventDefault();const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-photo-index]');container.querySelectorAll('.sp-photo-target').forEach(el=>el.classList.remove('sp-photo-target'));if(hit&&container.contains(hit)){targetIndex=Number(hit.dataset.photoIndex);hit.classList.add('sp-photo-target');}else targetIndex=index;});
+                grip.addEventListener('pointerup',e=>{if(e.pointerId!==pointer)return;pointer=null;clear();spMovePostPhoto(index,targetIndex);});
+                grip.addEventListener('pointercancel',()=>{pointer=null;clear();});
+                grip.addEventListener('lostpointercapture',()=>{pointer=null;clear();});
+                card.appendChild(grip);
                 card.appendChild(controls);
                 if(index===0) {card.style.borderColor='#d97706'; card.style.borderWidth='2px'; cover.textContent='Vitrin / Kapak fotoğrafı';}
                 container.appendChild(card);
             });
             if (status && !status.textContent.includes('hazırlanıyor')) {
-                status.textContent = selectedPostImages.length ? `Toplam ${selectedPostImages.length}/${MAX_POST_IMAGES} fotoğraf. Sürükleyerek veya oklarla sıralayın. İlk fotoğraf vitrinde görünür.` : 'Henüz fotoğraf seçilmedi.';
+                status.textContent = selectedPostImages.length ? `Toplam ${selectedPostImages.length}/${MAX_POST_IMAGES} fotoğraf. Bilgisayarda fotoğrafı, telefonda Sürükle düğmesini tutup taşıyın veya okları kullanın. İlk fotoğraf vitrinde görünür.` : 'Henüz fotoğraf seçilmedi.';
             }
         }
 
