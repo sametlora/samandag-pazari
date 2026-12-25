@@ -138,7 +138,18 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 <style>#postImagePreview .sp-photo-target{outline:3px solid #438aca;outline-offset:-3px}</style>
 <style>
 #authModal{background:#f5f6f8;backdrop-filter:none;overflow:auto;align-items:flex-start;padding:28px 16px;z-index:100}#authModal>div{max-width:620px;border-radius:8px;box-shadow:none;padding:32px clamp(20px,6vw,60px);margin:auto;border:1px solid #ddd}#authModal .sp-auth-brand{display:table;margin:0 auto 28px;background:#ffe600;color:#111827;font-weight:900;font-size:22px;padding:8px 14px}#authModal form{font-size:14px}#authModal form label{font-size:14px}#authModal input:not([type=checkbox]){background:white;min-height:48px;font-size:15px;border-radius:5px}#authModal button[type=submit]{min-height:48px;font-size:15px;border-radius:5px}#authModal .sp-corp-link{display:block;width:100%;background:none;border-top:1px solid #e5e7eb;border-radius:0;padding:22px 0 8px;margin:18px 0 0;font-size:15px;color:#1e293b}#authModal .sp-corp-link strong{color:#936500}#spCorp.spc-register{background:#f5f6f8;padding:24px 16px}#spCorp.spc-register>div{max-width:1100px;background:white;border:1px solid #e2e8f0}#spCorp.spc-register .spc-card{border:0;padding:clamp(12px,3vw,40px);margin:0}#spCorp.spc-register .spc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}#spCorp.spc-register .spc-field{font-size:15px;gap:8px}#spCorp.spc-register .spc-field input:not([type=checkbox]),#spCorp.spc-register .spc-field select{min-height:48px;border-radius:5px;background:white}#spCorp.spc-register .spc-field input[type=checkbox]{width:auto;align-self:flex-start}#spCorp.spc-register .spc-btn{min-height:44px} @media(max-width:640px){#spCorp.spc-register .spc-grid{grid-template-columns:1fr;gap:14px}#authModal{padding:12px}#authModal>div{padding:24px 20px}}
-</style></head>
+</style><style id="sp-admin-redesign">
+#approvalDashboard .sp-admin-shell{padding:clamp(16px,3vw,32px);box-shadow:0 24px 80px #0005}
+#approvalDashboard .sp-admin-shell>div:first-child{background:#0b1220;color:white;padding:18px;border-radius:12px}
+#approvalDashboard .sp-admin-shell>div:first-child h2{color:#ffe600}
+#approvalDashboard .sp-admin-shell>div:nth-child(2){display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+#approvalDashboard .sp-admin-shell>div:nth-child(2)>button{min-height:56px;border-radius:10px;background:#f1f5f9;color:#0b1220;border:1px solid #cbd5e1;font-weight:800}
+#approvalDashboard .sp-admin-shell>div:nth-child(2)>button:hover,#approvalDashboard .sp-admin-shell>div:nth-child(2)>button:focus-visible{background:#ffe600;border-color:#d6b900}
+#approvalRows>div{background:#fff;border:1px solid #dbe3ec;border-radius:12px;padding:16px;box-shadow:0 2px 8px #0b122009}
+#approvalRows>div>button{min-height:40px;margin-top:6px}
+#adminDopingModal #adminDopingOrdersList>div,#adminMembershipModal #adminMembershipPaymentsList>div{border-radius:12px}
+</style>
+</head>
 <body class="min-h-screen flex flex-col justify-between">
 
     <!-- BÖLÜM 01 | ÜST MENÜ, LOGO VE ARAMA -->
@@ -4857,9 +4868,9 @@ async function adminDopingAction(orderId, action) {
 
 
 <div id="approvalDashboard" class="hidden fixed inset-0 z-[120] bg-slate-950/80 p-4 overflow-y-auto">
-<div class="max-w-4xl mx-auto bg-white rounded-xl p-5 space-y-4">
+<div class="sp-admin-shell max-w-6xl mx-auto bg-white rounded-2xl p-5 space-y-4">
 <div class="flex flex-wrap items-center gap-3"><h2 class="font-black text-xl mr-auto">Yönetim Paneli</h2><button type="button" onclick="closeApprovalDashboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">Kapat ✕</button><button type="button" onclick="handleLogout()" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-full whitespace-nowrap"><i class="fa-solid fa-right-from-bracket"></i> Çıkış Yap</button></div>
-<div class="flex flex-wrap gap-2">
+<div class="sp-admin-nav flex flex-wrap gap-2">
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('members')">Üye Onayları</button>
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('listings')">İlan Onayları</button>
 <button class="shb-yellow-btn p-2 rounded" onclick="closeApprovalDashboard();openAdminMembershipPanel()">Üyelik Ödemeleri</button>
