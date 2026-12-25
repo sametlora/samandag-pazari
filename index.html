@@ -5735,6 +5735,14 @@ function fillPhotoPreview(){
 #spRichToolbar button.sp-rich-swatch[aria-pressed="true"]::after{content:'✓';color:white;text-shadow:0 1px 3px #000;font-size:20px;font-weight:900}
 #spRichToolbar button.sp-rich-swatch:hover{background:var(--swatch);transform:translateY(-1px)}
 @media(max-width:640px){#spRichToolbar{padding:7px}#spRichToolbar button{min-height:40px}#spRichToolbar button.sp-rich-swatch{width:36px;min-width:36px;min-height:36px}}
+#spRichToolbar .sp-rich-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+#spRichToolbar .sp-rich-colors>.sp-rich-label{grid-column:1/-1}
+#spRichToolbar .sp-color-family{min-width:0}
+#spRichToolbar .sp-color-family>.sp-rich-label{display:block;font-size:10px;margin-bottom:4px}
+#spRichToolbar .sp-color-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+#spRichToolbar .sp-color-grid button.sp-rich-swatch{width:100%;min-width:0;min-height:22px;height:22px;border-radius:3px}
+#spRichToolbar .sp-color-grid button.sp-rich-swatch[aria-pressed="true"]::after{font-size:14px}
+@media(max-width:640px){#spRichToolbar .sp-rich-colors{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}#spRichToolbar .sp-color-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#spRichToolbar .sp-color-grid button.sp-rich-swatch{height:30px;min-height:30px}}
 #spRichEditor{min-height:180px;max-height:400px;overflow-y:auto;border:1px solid #cbd5e1;border-radius:0 0 10px 10px;padding:12px;background:white;color:#111827;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
 #spRichEditor:focus{border-color:#d4af37;box-shadow:0 0 0 2px #fde68a}
 #spRichEditor:empty::before{content:attr(data-placeholder);color:#94a3b8;pointer-events:none}
@@ -5759,7 +5767,7 @@ function fillPhotoPreview(){
   if(!form||!plain)return;
   const tags=new Set(['p','div','br','b','strong','i','em','u','s','span','ul','ol','li']);
   const blocked=new Set(['script','style','iframe','object','embed','img','svg','math','video','audio','template','link','meta']);
-  const palette={'#111827':'Siyah','#b91c1c':'Kırmızı','#1d4ed8':'Mavi','#047857':'Yeşil','#a16207':'Altın','#6d28d9':'Mor','#64748b':'Gri'};
+  const colorFamilies=[{"name":"Temel","colors":[["#111827","Siyah"],["#b91c1c","Kırmızı"],["#1d4ed8","Mavi"],["#047857","Yeşil"],["#a16207","Altın"],["#6d28d9","Mor"],["#64748b","Gri"],["#000000","Saf siyah"]]},{"name":"Kırmızı ve pembe","colors":[["#7f1d1d","Kırmızı ve pembe 1"],["#dc2626","Kırmızı ve pembe 2"],["#ef4444","Kırmızı ve pembe 3"],["#f87171","Kırmızı ve pembe 4"],["#9d174d","Kırmızı ve pembe 5"],["#db2777","Kırmızı ve pembe 6"],["#ec4899","Kırmızı ve pembe 7"],["#be123c","Kırmızı ve pembe 8"]]},{"name":"Turuncu ve sarı","colors":[["#7c2d12","Turuncu ve sarı 1"],["#c2410c","Turuncu ve sarı 2"],["#ea580c","Turuncu ve sarı 3"],["#f97316","Turuncu ve sarı 4"],["#b45309","Turuncu ve sarı 5"],["#ca8a04","Turuncu ve sarı 6"],["#eab308","Turuncu ve sarı 7"],["#f59e0b","Turuncu ve sarı 8"]]},{"name":"Yeşil ve turkuaz","colors":[["#14532d","Yeşil ve turkuaz 1"],["#15803d","Yeşil ve turkuaz 2"],["#16a34a","Yeşil ve turkuaz 3"],["#65a30d","Yeşil ve turkuaz 4"],["#4d7c0f","Yeşil ve turkuaz 5"],["#0f766e","Yeşil ve turkuaz 6"],["#0d9488","Yeşil ve turkuaz 7"],["#0891b2","Yeşil ve turkuaz 8"]]},{"name":"Mavi ve mor","colors":[["#172554","Mavi ve mor 1"],["#1e40af","Mavi ve mor 2"],["#2563eb","Mavi ve mor 3"],["#0284c7","Mavi ve mor 4"],["#0369a1","Mavi ve mor 5"],["#4338ca","Mavi ve mor 6"],["#7e22ce","Mavi ve mor 7"],["#a21caf","Mavi ve mor 8"]]},{"name":"Toprak ve nötr","colors":[["#422006","Toprak ve nötr 1"],["#78350f","Toprak ve nötr 2"],["#92400e","Toprak ve nötr 3"],["#a16207","Toprak ve nötr 4"],["#57534e","Toprak ve nötr 5"],["#334155","Toprak ve nötr 6"],["#475569","Toprak ve nötr 7"],["#71717a","Toprak ve nötr 8"]]}]; const palette=Object.fromEntries(colorFamilies.flatMap(g=>g.colors));
   const sizes=new Set([12,14,16,18,20,24]);
   const blocks=new Set(['p','div','ul','ol','li']);
   const normalizedPlain=value=>String(value??'').replace(/\r\n?/g,'\n').trim();
@@ -5898,8 +5906,8 @@ function fillPhotoPreview(){
     const b=addTool(toolsGroup,caption,cmd,label);if(cmd==='bold')b.style.fontWeight='900';if(cmd==='italic')b.style.fontStyle='italic';if(cmd==='underline')b.style.textDecoration='underline';if(['bold','italic','underline'].includes(cmd))b.style.fontSize='19px';
   }
   function groupLabel(group,label){const el=document.createElement('span');el.className='sp-rich-label';el.textContent=label;group.append(el);}
-  groupLabel(colorGroup,'Yazı rengi');
-  for(const [hex,label] of Object.entries(palette)){const b=addTool(colorGroup,'','foreColor',label,hex);b.className='sp-rich-swatch';b.style.setProperty('--swatch',hex);}
+  groupLabel(colorGroup,'Yazı rengi · 47 renk');
+  for(const family of colorFamilies){const group=document.createElement('div');group.className='sp-color-family';groupLabel(group,family.name);const swatches=document.createElement('div');swatches.className='sp-color-grid';group.append(swatches);colorGroup.append(group);for(const [hex,label] of family.colors){const b=addTool(swatches,'','foreColor',label+' '+hex,hex);b.className='sp-rich-swatch';b.style.setProperty('--swatch',hex);}}
   groupLabel(sizeGroup,'Yazı boyutu');
   [['Küçük','2',12],['Normal','3',14],['Büyük','4',18],['Başlık','5',22]].forEach(([name,value,px])=>{const b=addTool(sizeGroup,name,'fontSize',name,value);b.style.fontSize=px+'px';});
   document.addEventListener('selectionchange',refreshToolbar);
