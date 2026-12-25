@@ -1907,7 +1907,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                                 ${getVehicleDamagePreviewHtml(item)}
                             </div>
                             <div class="flex justify-between items-center pt-2 border-t border-slate-100">
-                                <span class="font-black text-amber-600 text-sm">${item.price.toLocaleString('tr-TR')} TL</span>
+                                <span class="font-black text-amber-600 text-sm">${window.spIsServiceCategory?.(item.category)&&!item.price?'Teklif al':item.price.toLocaleString('tr-TR')+' TL'}</span>
                                 <span class="text-[10px] text-slate-400">${item.date}</span>
                             </div>
                         </div>
@@ -1937,12 +1937,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                             <div class="text-[11px] text-slate-500 flex items-center space-x-2">
                                 <span><i class="fa-solid fa-location-dot text-amber-500 mr-1"></i>${item.location}</span>
                                 <span>•</span>
-                                <span>${item.condition}</span>
+                                <span>${window.spIsServiceCategory?.(item.category)?'Hizmet':item.condition}</span>
                             </div>
                         </div>
 
                         <div class="text-right shrink-0 space-y-1">
-                            <div class="font-black text-amber-600 text-sm sm:text-base">${item.price.toLocaleString('tr-TR')} TL</div>
+                            <div class="font-black text-amber-600 text-sm sm:text-base">${window.spIsServiceCategory?.(item.category)&&!item.price?'Teklif al':item.price.toLocaleString('tr-TR')+' TL'}</div>
                             <div class="text-[10px] text-slate-400">${item.date}</div>
                             <button onclick="event.stopPropagation(); toggleFavorite(${item.id})" class="text-slate-400 hover:text-red-500 text-sm p-1">
                                 <i class="fa-solid fa-heart ${favoritesState.some(favId => String(favId) === String(item.id)) ? 'text-red-500' : ''}"></i>
@@ -1984,7 +1984,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             }
 
             document.getElementById('modalTitle').innerText = item.title;
-            document.getElementById('modalPrice').innerText = item.price.toLocaleString('tr-TR') + ' TL';
+            document.getElementById('modalPrice').innerText = window.spIsServiceCategory?.(item.category)&&!item.price?'Teklif al':item.price.toLocaleString('tr-TR') + ' TL';
             const visibleCategoryName = isAutomobileListing(item) ? 'Otomobil' : (item.category || 'Genel');
             document.getElementById('modalCategoryBadge').innerText = visibleCategoryName;
             document.getElementById('modalLocationDate').innerText = `Samandağ, ${item.location} • ${item.date}`;
@@ -1992,6 +1992,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             document.getElementById('modalListingDate').innerText = item.date;
             document.getElementById('modalListingCategory').innerText = visibleCategoryName;
             document.getElementById('modalListingCondition').innerText = item.condition;
+            document.getElementById('modalListingCondition').parentElement.style.display=window.spIsServiceCategory?.(item.category)?'none':'';
             document.getElementById('modalListingAddress').innerText = `Hatay / Samandağ / ${item.location}`;
             const fullDescription = String(item.description || '');
             const vehicleInfo = getVehicleInfo(fullDescription);
@@ -3427,9 +3428,10 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const editId = document.getElementById('editPostId').value;
             const title = document.getElementById('postTitle').value.trim();
             const category = document.getElementById('postCategory').value;
-            const price = parseFloat(document.getElementById('postPrice').value);
+            const service = !!window.spIsServiceCategory?.(category);
+            const price = service && !document.getElementById('postPrice').value ? 0 : parseFloat(document.getElementById('postPrice').value);
             const location = document.getElementById('postLocation').value;
-            const condition = document.getElementById('postCondition').value;
+            const condition = service ? null : document.getElementById('postCondition').value;
             const phone = document.getElementById('postPhone').value.trim();
             const seller = document.getElementById('postSeller').value.trim();
             const rawDescription = document.getElementById('postDescription').value.trim();
@@ -5279,8 +5281,10 @@ setInterval(voicePoll,15000);
   const size=select('size','Beden',['XXS','XS','S','M','L','XL','XXL','3XL','4XL','5XL','Standart','Diğer']);
   const shoe=select('shoeSize','Ayakkabı numarası',Array.from({length:37},(_,i)=>String(15+i)).concat('Diğer'));
   const electron=new Set(['Bilgisayar','Cep Telefonu & Aksesuar','Fotoğraf & Kamera','Ev Elektroniği','Elektrikli Ev Aletleri','Teknik Elektronik','Oyunculara Özel','Yepyeni Teknolojik Cihazlar']);
+  window.spIsServiceCategory=category=>rootOf(category)?.id==='Hizmetler';
   function schema(category){
     const cat=rootOf(category);
+    if(cat?.id==='Hizmetler')return {title:'Hizmet bilgileri',fields:[select('feeType','Ücret türü',['Sabit ücret','Saatlik','Günlük','Teklif usulü']),string('expertise','Uzmanlık alanı','Örn: Elektrik tesisatı'),string('business','İşletme adı (isteğe bağlı)'),string('serviceCity','Şehir','Örn: Hatay'),string('serviceArea','Hizmet bölgesi (isteğe bağlı)'),num('experience','Deneyim (yıl)','Örn: 10')]};
     if(cat?.id==='Emlak'){
       if(category==='Arsa')return {title:'Arsa bilgileri',fields:[offer,num('area','Alan (m²)','Örn: 500','0.01'),select('zoning','İmar durumu',['Konut','Ticari','Sanayi','Tarla','Bahçe','Plansız','Diğer']),string('lot','Ada / parsel','Varsa ada ve parsel')]};
       if(category==='Konut'||category==='Emlak')return {title:'Emlak bilgileri',fields:[offer,gross,net,rooms,age,floor,totalFloors,heating,furnished]};
@@ -5305,6 +5309,10 @@ setInterval(voicePoll,15000);
   const vehicleExtra=$('spExtraVehicle')||$('vehicleInfoSection');vehicleExtra.after(section);
   let renderedCategory=null;
   function syncFields(category=canonical.value){
+    const service=window.spIsServiceCategory(category);
+    const price=$('postPrice'),condition=$('postCondition');
+    price.required=!service;price.min='0';price.parentElement.querySelector('label').textContent=service?'Hizmet ücreti (TL, isteğe bağlı)':'Fiyat (TL) *';
+    condition.required=!service;condition.disabled=service;condition.parentElement.style.display=service?'none':'';
     if(renderedCategory===category)return;
     renderedCategory=category;
     fieldsGrid.replaceChildren();
@@ -5539,7 +5547,7 @@ function fillPhotoPreview(){
     addRow('Kategori',v('postCategory'));
     addRow('Başlık',v('postTitle'));
     addRow('Fiyat',v('postPrice')?Number(v('postPrice')).toLocaleString('tr-TR')+' TL':'');
-    addRow('Konum',v('postLocation'));addRow('Ürün durumu',v('postCondition'));
+    addRow('Konum',v('postLocation'));if(!window.spIsServiceCategory?.(v('postCategory')))addRow('Ürün durumu',v('postCondition'));
     if(isVehicleCategory(v('postCategory'))){
       const auto=v('postCategory')==='Otomobil';
       const get=(a,b)=>v(auto?a:b);
