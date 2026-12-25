@@ -4420,6 +4420,7 @@ async function openAdminDopingPanel() {
 function closeAdminDopingPanel() {
     const modal = document.getElementById('adminDopingModal');
     if (modal) modal.classList.add('hidden');
+      openApprovalDashboard();
 }
 
 async function loadAdminDopingOrders() {
@@ -4761,6 +4762,7 @@ async function adminDopingAction(orderId, action) {
 
     function closeAdminMembershipPanel() {
       document.getElementById('adminMembershipModal')?.classList.add('hidden');
+      openApprovalDashboard();
     }
 
     async function loadAdminMembershipPayments() {
