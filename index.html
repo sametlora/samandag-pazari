@@ -5778,8 +5778,10 @@ function fillPhotoPreview(){
     if(rgb){const nums=rgb.slice(1).map(Number);if(nums.some(n=>n>255))return null;h='#'+nums.map(n=>n.toString(16).padStart(2,'0')).join('');}
     return Object.hasOwn(palette,h)?h:null;
   }
+  const highlightPalette={'#fef08a':'Sarı','#fde047':'Canlı sarı','#fed7aa':'Turuncu','#fecaca':'Kırmızı','#fbcfe8':'Pembe','#e9d5ff':'Mor','#bfdbfe':'Mavi','#a5f3fc':'Turkuaz','#bbf7d0':'Yeşil','#d9f99d':'Limon yeşili','#e5e7eb':'Gri','#ffffff':'Beyaz'};
+  function highlightColor(value){const raw=String(value||'').trim().toLowerCase();const m=raw.match(/^rgb\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\s*\)$/);const h=m&&m.slice(1).every(n=>Number(n)<=255)?'#'+m.slice(1).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):raw;return Object.hasOwn(highlightPalette,h)?h:null;}
   function boundedStyle(node,source){
-    const c=color(source.color);if(c)node.color=c;
+    const c=color(source.color);if(c)node.color=c;const bg=highlightColor(source.background);if(bg)node.background=bg;
     const size=Number(source.size);if(sizes.has(size))node.size=size;
     if(['left','center','right','justify'].includes(source.align))node.align=source.align;
     if(source.bold===true)node.bold=true;if(source.italic===true)node.italic=true;if(source.underline===true)node.underline=true;
@@ -5819,7 +5821,7 @@ function fillPhotoPreview(){
     for(const n of nodes){
       if(Object.hasOwn(n,'text')){target.append(document.createTextNode(n.text));continue;}
       const el=document.createElement(n.tag);
-      if(n.color)el.style.color=n.color;if(n.size)el.style.fontSize=n.size+'px';if(n.align)el.style.textAlign=n.align;
+      if(n.color)el.style.color=n.color;if(n.background)el.style.backgroundColor=n.background;if(n.size)el.style.fontSize=n.size+'px';if(n.align)el.style.textAlign=n.align;
       if(n.bold)el.style.fontWeight='700';if(n.italic)el.style.fontStyle='italic';if(n.underline)el.style.textDecoration='underline';
       renderNodes(el,n.children||[]);target.append(el);
     }
@@ -5865,7 +5867,7 @@ function fillPhotoPreview(){
       const node={tag,children};
       const sizeMap={1:12,2:14,3:16,4:18,5:20,6:24,7:24};
       const st=el.style||{};
-      boundedStyle(node,{color:st.color||el.getAttribute('color'),size:/^\d+px$/.test(st.fontSize||'')?parseInt(st.fontSize,10):sizeMap[el.getAttribute('size')],align:rawTag==='center'?'center':st.textAlign,bold:st.fontWeight==='bold'||Number(st.fontWeight)>=600,italic:st.fontStyle==='italic',underline:String(st.textDecoration||'').includes('underline')});
+      boundedStyle(node,{color:st.color||el.getAttribute('color'),background:st.backgroundColor,size:/^\d+px$/.test(st.fontSize||'')?parseInt(st.fontSize,10):sizeMap[el.getAttribute('size')],align:rawTag==='center'?'center':st.textAlign,bold:st.fontWeight==='bold'||Number(st.fontWeight)>=600,italic:st.fontStyle==='italic',underline:String(st.textDecoration||'').includes('underline')});
       out.push(node);
     }
     return out;
@@ -5894,7 +5896,7 @@ function fillPhotoPreview(){
     const sel=window.getSelection();if(!sel||!inEditor(sel.anchorNode))return;
     for(const c of controls){
       let active=false;
-      try{active=c.cmd==='foreColor'?color(document.queryCommandValue(c.cmd))===c.arg:c.cmd==='fontSize'?String(document.queryCommandValue(c.cmd))===c.arg:c.cmd!=='removeFormat'&&document.queryCommandState(c.cmd);}catch(_){}
+      try{active=c.cmd==='hiliteColor'?highlightColor(document.queryCommandValue(c.cmd))===c.arg:c.cmd==='foreColor'?color(document.queryCommandValue(c.cmd))===c.arg:c.cmd==='fontSize'?String(document.queryCommandValue(c.cmd))===c.arg:c.cmd!=='removeFormat'&&document.queryCommandState(c.cmd);}catch(_){}
       c.button.setAttribute('aria-pressed',String(active));
     }
   }
@@ -5908,6 +5910,7 @@ function fillPhotoPreview(){
   function groupLabel(group,label){const el=document.createElement('span');el.className='sp-rich-label';el.textContent=label;group.append(el);}
   groupLabel(colorGroup,'Yazı rengi · 47 renk');
   for(const family of colorFamilies){const group=document.createElement('div');group.className='sp-color-family';groupLabel(group,family.name);const swatches=document.createElement('div');swatches.className='sp-color-grid';group.append(swatches);colorGroup.append(group);for(const [hex,label] of family.colors){const b=addTool(swatches,'','foreColor',label+' '+hex,hex);b.className='sp-rich-swatch';b.style.setProperty('--swatch',hex);}}
+  const highlightGroup=document.createElement('div');highlightGroup.className='sp-rich-tools';bar.insertBefore(highlightGroup,sizeGroup);groupLabel(highlightGroup,'Fosforlu kalem / yazı arka planı');for(const [hex,label] of Object.entries(highlightPalette)){const b=addTool(highlightGroup,'','hiliteColor',label+' vurgulama',hex);b.className='sp-rich-swatch';b.style.setProperty('--swatch',hex);}addTool(highlightGroup,'Vurguyu kaldır','hiliteColor','Vurguyu kaldır','transparent');
   groupLabel(sizeGroup,'Yazı boyutu');
   [['Küçük','2',12],['Normal','3',14],['Büyük','4',18],['Başlık','5',22]].forEach(([name,value,px])=>{const b=addTool(sizeGroup,name,'fontSize',name,value);b.style.fontSize=px+'px';});
   document.addEventListener('selectionchange',refreshToolbar);
