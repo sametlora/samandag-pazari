@@ -4881,7 +4881,7 @@ async function adminDopingAction(orderId, action) {
 
 <div id="approvalDashboard" class="hidden fixed inset-0 z-[120] bg-slate-950/80 p-4 overflow-y-auto">
 <div class="sp-admin-shell max-w-6xl mx-auto bg-white rounded-2xl p-5 space-y-4">
-<div class="flex flex-wrap items-center gap-3"><h2 class="font-black text-xl mr-auto">Yönetim Paneli</h2><button type="button" onclick="closeApprovalDashboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">Kapat ✕</button><button type="button" onclick="handleLogout()" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-full whitespace-nowrap"><i class="fa-solid fa-right-from-bracket"></i> Çıkış Yap</button></div>
+<div class="flex flex-wrap items-center gap-3"><h2 class="font-black text-xl mr-auto">Yönetim Paneli</h2><button type="button" onclick="closeApprovalDashboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">Kapat ✕</button><button type="button" onclick="handleLogout()" title="Çıkış Yap" aria-label="Çıkış Yap" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-full whitespace-nowrap"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></button></div>
 <div class="sp-admin-nav flex flex-wrap gap-2">
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('members')">Üye Onayları</button>
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('listings')">İlan Onayları</button>
