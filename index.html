@@ -4351,7 +4351,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
     </div>
     <div class="p-4 sm:p-6">
       <div class="flex flex-wrap gap-2 mb-5">
-        <button type="button" onclick="openAdminMembershipPanel()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-4 py-2 rounded-lg text-sm font-black">
+        <button type="button" onclick="spOpenInlinePayment('membership')" class="hidden">
           <i class="fa-solid fa-users mr-1"></i> Üyelik Ödeme Talepleri
         </button>
       </div>
@@ -4875,8 +4875,8 @@ async function adminDopingAction(orderId, action) {
 <div class="sp-admin-nav flex flex-wrap gap-2">
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('members')">Üye Onayları</button>
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('listings')">İlan Onayları</button>
-<button class="shb-yellow-btn p-2 rounded" onclick="closeApprovalDashboard();openAdminMembershipPanel()">Üyelik Ödemeleri</button>
-<button class="shb-yellow-btn p-2 rounded" onclick="closeApprovalDashboard();openAdminDopingPanel()">Doping Ödemeleri</button>
+<button class="shb-yellow-btn p-2 rounded" onclick="spOpenInlinePayment('membership')">Üyelik Ödemeleri</button>
+<button class="shb-yellow-btn p-2 rounded" onclick="spOpenInlinePayment('doping')">Doping Ödemeleri</button>
 </div><div id="approvalRows" class="space-y-3"></div></div></div>
 <script>
 async function checkMemberApproval(){
@@ -4885,7 +4885,7 @@ async function checkMemberApproval(){
  if(error || data!==true){alert(error?'Üye onayı kontrol edilemedi.':'Hesabınız yönetici onayı bekliyor veya aktif değil.');return false;}
  return true;
 }
-function closeApprovalDashboard(){document.getElementById('approvalDashboard').classList.add('hidden');const h=document.getElementById('approvalRows');h.spController?.abort();h.spRequestId=(h.spRequestId||0)+1;h.replaceChildren();}
+function closeApprovalDashboard(){spRestoreInlinePayment();document.getElementById('approvalDashboard').classList.add('hidden');const h=document.getElementById('approvalRows');h.spController?.abort();h.spRequestId=(h.spRequestId||0)+1;h.replaceChildren();}
 async function openApprovalDashboard(){
  if(!currentUser || !supabaseClient)return;
  const {data,error}=await supabaseClient.rpc('admin_is_authorized');
@@ -4893,7 +4893,19 @@ async function openApprovalDashboard(){
  document.getElementById('approvalDashboard').classList.remove('hidden');
  await loadApprovalRows('members');
 }
+function spRestoreInlinePayment(){const h=document.getElementById('approvalRows');if(h.spPaymentBody){h.spPaymentModal.firstElementChild.append(h.spPaymentBody);h.spPaymentBody=null;h.spPaymentModal=null;}}
+async function spOpenInlinePayment(kind){
+ const host=document.getElementById('approvalRows');
+ const dashboard=document.getElementById('approvalDashboard');
+ host.spController?.abort();host.spController=null;host.spRequestId=(host.spRequestId||0)+1;
+ const modal=document.getElementById(kind==='membership'?'adminMembershipModal':'adminDopingModal');
+ const body=modal.firstElementChild.lastElementChild;
+ spRestoreInlinePayment();host.replaceChildren(body);host.spPaymentBody=body;host.spPaymentModal=modal;
+ host.spKind=kind;
+ if(kind==='membership')await loadAdminMembershipPayments();else await loadAdminDopingOrders();
+}
 async function loadApprovalRows(kind,page=0){
+ spRestoreInlinePayment();
  const host=document.getElementById('approvalRows');
  if(host.spController && host.spKind===kind && host.spPage===page)return;
  host.spController?.abort();
