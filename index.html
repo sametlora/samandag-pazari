@@ -4016,6 +4016,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         function getMyListingStatus(item) {
             const durum = String(item?.durum || '').toLocaleLowerCase('tr-TR').trim();
             const approval = String(item?.onay_durumu || '').toLocaleLowerCase('tr-TR').trim();
+            if(approval==='duzeltme_bekliyor')return {key:'removed',label:'Düzeltme bekliyor',className:'bg-amber-100 text-amber-800 border-amber-200'};
             // Üyenin kendi işlemleri, onay_durumu alanındaki eski "approved" değerinden önceliklidir.
             if (['silindi', 'silinmiş', 'deleted'].some(word => durum.includes(word))) {
                 return { key: 'deleted', label: 'Silinen (arşivde)', className: 'bg-red-100 text-red-700 border-red-200' };
@@ -4959,6 +4960,15 @@ async function loadApprovalRows(kind,page=0){
  const {error}=await supabaseClient.rpc(member?'admin_member_action':'admin_listing_action',member?{p_user_id:r.user_id,p_action:action}:{p_listing_id:r.listing_id,p_action:action});
  if(error){alert(error.message);b.disabled=false;return;}await loadApprovalRows(kind,page);await loadSupabaseListings();};
  card.append(b);}
+ if(!member){
+ const correction=document.createElement('button');correction.type='button';correction.className='border border-amber-500 bg-amber-50 text-amber-800 rounded p-2 text-sm font-bold';correction.textContent='Düzeltme İste';
+ const correctionBox=document.createElement('div');correctionBox.hidden=true;correctionBox.className='space-y-2 p-3 border border-amber-300 rounded-lg';
+ const reason=document.createElement('textarea');reason.rows=4;reason.maxLength=2000;reason.placeholder='Üyenin düzeltmesi gereken bilgileri yazınız…';reason.className='w-full border rounded p-2 text-sm';
+ const send=document.createElement('button');send.type='button';send.textContent='Düzeltme talebini gönder';send.className='bg-amber-600 text-white rounded p-2 font-bold text-sm';
+ correction.onclick=()=>{correctionBox.hidden=!correctionBox.hidden;if(!correctionBox.hidden)reason.focus();};
+ send.onclick=async()=>{const message=reason.value.trim();if(!message){alert('Düzeltme nedeni yazınız.');return;}if(!confirm('İlan yayından kaldırılacak ve üyeye bildirim gönderilecek. Onaylıyor musunuz?'))return;send.disabled=true;try{const {error}=await supabaseClient.rpc('admin_request_listing_correction',{p_listing_id:r.listing_id,p_reason:message});if(error)throw error;alert('Düzeltme talebi gönderildi.');await loadApprovalRows(kind,page);await loadSupabaseListings();}catch(e){alert(e.message||String(e));}finally{send.disabled=false;}};
+ correctionBox.append(reason,send);card.append(correction,correctionBox);
+ }
  if(!member){
  const details=document.createElement('details');details.className='border border-slate-200 rounded-xl overflow-hidden bg-white';
  const summary=document.createElement('summary');summary.className='cursor-pointer px-4 py-3 font-bold text-sm bg-slate-50';
