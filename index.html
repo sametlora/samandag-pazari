@@ -4401,11 +4401,11 @@ async function refreshAdminButton() {
  try {
  const {data,error}=await supabaseClient.rpc('admin_is_authorized');
  if(seq!==spAdminCheckSequence || currentUser?.id!==uid)return;
- if(error){console.error('Yönetici kontrolü:',error);return;}
+ if(error){document.getElementById('adminPanelButton')?.remove();console.error('Yönetici kontrolü:',error);return;}
  if(data!==true){document.getElementById('adminPanelButton')?.remove();return;}
  const logout=document.getElementById('spHeaderLogout');
  if(!logout || document.getElementById('adminPanelButton'))return;
- const button=document.createElement('button');button.id='adminPanelButton';button.type='button';button.className='bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3 py-2 rounded-lg';button.innerHTML='<i class="fa-solid fa-shield-halved mr-1"></i> Yönetim';button.addEventListener('click',openApprovalDashboard);logout.before(button);
+ const button=document.createElement('button');button.id='adminPanelButton';button.type='button';button.className='bg-amber-400 hover:bg-amber-300 text-slate-950 text-base font-black px-6 py-3 rounded-xl shadow-lg border-2 border-amber-200 whitespace-nowrap';button.innerHTML='<i class="fa-solid fa-shield-halved mr-2"></i> Yönetim Paneli';button.addEventListener('click',openApprovalDashboard);const siblings=Array.from(logout.parentElement.children).filter(e=>e!==logout&&e.tagName!=='SCRIPT'&&!e.hidden&&getComputedStyle(e).display!=='none');logout.parentElement.insertBefore(button,siblings[Math.floor(siblings.length/2)]||logout);
  }catch(e){console.error(e);}
 }
 
