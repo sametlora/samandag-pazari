@@ -1306,6 +1306,17 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
         // Zoom State
         let zoomLevel = 1;
+        let zoomX=0,zoomY=0,zoomDrag=null;
+        document.addEventListener('DOMContentLoaded',()=>{
+          const area=document.getElementById('zoomContainer'),img=document.getElementById('fullscreenImage');
+          if(!area||!img)return;
+          area.style.touchAction='none';area.style.overflow='hidden';img.draggable=false;img.style.userSelect='none';
+          area.addEventListener('pointerdown',e=>{if(zoomLevel<=1||!e.isPrimary||e.button!==0)return;e.preventDefault();zoomDrag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:zoomX,oy:zoomY};area.setPointerCapture(e.pointerId);img.style.cursor='grabbing';});
+          area.addEventListener('pointermove',e=>{if(!zoomDrag||e.pointerId!==zoomDrag.id)return;zoomX=zoomDrag.ox+e.clientX-zoomDrag.x;zoomY=zoomDrag.oy+e.clientY-zoomDrag.y;applyZoom();});
+          const stop=e=>{if(zoomDrag?.id===e.pointerId){zoomDrag=null;applyZoom();}};
+          area.addEventListener('pointerup',stop);area.addEventListener('pointercancel',stop);area.addEventListener('lostpointercapture',stop);
+          window.addEventListener('resize',()=>{if(zoomLevel>1)applyZoom();});
+        });
 
         // Selected VIP Package State
         let selectedPackageInfo = { id: '1_ay', price: 250, label: '1 Aylık Doping (250 TL)' };
@@ -2265,14 +2276,18 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         }
         function resetZoomImage() {
             zoomLevel = 1;
+            zoomX=0;zoomY=0;zoomDrag=null;
             applyZoom();
         }
         function applyZoom() {
             const img = document.getElementById('fullscreenImage');
             if (!img) return;
             img.style.transformOrigin = 'center center';
-            img.style.transform = `scale(${zoomLevel})`;
-            img.style.cursor = zoomLevel > 1 ? 'zoom-in' : 'default';
+            const area=document.getElementById('zoomContainer');
+            const maxX=Math.max(0,(img.offsetWidth*zoomLevel-area.clientWidth)/2),maxY=Math.max(0,(img.offsetHeight*zoomLevel-area.clientHeight)/2);
+            zoomX=Math.max(-maxX,Math.min(maxX,zoomX));zoomY=Math.max(-maxY,Math.min(maxY,zoomY));
+            img.style.transform = `translate(${zoomX}px,${zoomY}px) scale(${zoomLevel})`;
+            img.style.cursor = zoomLevel > 1 ? (zoomDrag?'grabbing':'grab') : 'default';
         }
 
         // --- 6. İLAN EKLEME, FOTOĞRAF EKLEME/SİLME VE GÜNCELLEME ---
