@@ -1885,6 +1885,26 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         // --- 3. İLAN LİSTELEME ---
         let spVisibleLimit = 20;
         let spLastListKey = '';
+        let spOwnerStatsSeq=0;
+        async function spFillOwnerStats(container,items){
+          const seq=++spOwnerStatsSeq,uid=currentUser?.id;
+          if(!uid||!supabaseClient)return;
+          const ids=items.filter(x=>String(x.user_id)===String(uid)&&x._supabase!==false).map(x=>x.id);
+          if(!ids.length)return;
+          const results=await Promise.allSettled(ids.map(async id=>{
+            const queries=await Promise.all([
+              supabaseClient.from('listing_views').select('listing_id',{count:'exact',head:true}).eq('listing_id',id),
+              supabaseClient.from('favorites').select('ilan_id',{count:'exact',head:true}).eq('ilan_id',id),
+              supabaseClient.from('messages').select('id',{count:'exact',head:true}).eq('listing_id',id).eq('recipient_id',uid).eq('is_read',false),
+              supabaseClient.from('notifications').select('id',{count:'exact',head:true}).eq('ilan_id',id).eq('user_id',uid).eq('okundu',false)
+            ]);return {id,queries};
+          }));
+          if(seq!==spOwnerStatsSeq||currentUser?.id!==uid)return;
+          for(const result of results){if(result.status!=='fulfilled')continue;const {id,queries}=result.value;for(const el of container.querySelectorAll('[data-sp-owner-stats]')){if(el.dataset.spOwnerStats!==String(id))continue;el.querySelectorAll('[data-stat]').forEach((n,i)=>{n.textContent=queries[i]?.error?'—':String(queries[i]?.count??0);});}}
+        }
+        function spOwnerStatsHtml(item){
+          return '<div data-sp-owner-stats="'+escapeHtml(String(item.id))+'" class="flex flex-wrap gap-2 text-[11px] font-bold text-slate-600 mt-2" title="Yalnızca ilan sahibi görür"><span title="Görüntülenme"><i class="fa-regular fa-eye"></i> <b data-stat>…</b></span><span title="Favori"><i class="fa-solid fa-heart text-red-500"></i> <b data-stat>…</b></span><span title="Okunmamış mesaj"><i class="fa-regular fa-envelope text-blue-600"></i> <b data-stat>…</b></span><span title="Okunmamış bildirim"><i class="fa-regular fa-bell text-amber-600"></i> <b data-stat>…</b></span></div>';
+        }
         function renderListings(items) {
             const key = viewMode + ':' + items.map(x => x.id).join(',');
             if (key !== spLastListKey) { spVisibleLimit = 20; spLastListKey = key; }
@@ -1926,6 +1946,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                                 <div class="text-[10px] text-slate-400 uppercase font-bold mb-0.5">${item.category} • ${item.location}</div>
                                 <h4 onclick="openDetailModal(${item.id})" class="font-bold text-xs text-slate-900 line-clamp-2 hover:text-amber-600 cursor-pointer mb-2">${item.title}</h4>
                                 ${getVehicleDamagePreviewHtml(item)}
+                                ${isOwner ? spOwnerStatsHtml(item) : ''}
                             </div>
                             <div class="flex justify-between items-center pt-2 border-t border-slate-100">
                                 <span class="font-black text-amber-600 text-sm">${window.spListingPriceText(item)}</span>
@@ -1955,6 +1976,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                             </div>
                             <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${item.title}</h4>
                             ${getVehicleDamagePreviewHtml(item)}
+                                ${isOwner ? spOwnerStatsHtml(item) : ''}
                             <div class="text-[11px] text-slate-500 flex items-center space-x-2">
                                 <span><i class="fa-solid fa-location-dot text-amber-500 mr-1"></i>${item.location}</span>
                                 <span>•</span>
@@ -1974,6 +1996,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     `;
                 }).join('');
             }
+            spFillOwnerStats(container,items).catch(console.error);
             if (allItems.length > items.length) {
                 const more = document.createElement('button');
                 more.type = 'button';
