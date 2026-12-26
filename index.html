@@ -4085,7 +4085,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 const safeDate = escapeHtml(item.date || '');
                 const idArg = JSON.stringify(String(item.id));
                 const isActive = status.key === 'active';
-                const stats = myListingStats[String(item.id)] || { favorites: 0, messages: 0, views: 0, messageRows: [], loaded: false };
+                const stats = myListingStats[String(item.id)] || { favorites: 0, messages: 0, views: 0, notifications: 0, unreadMessages: 0, notificationRows: [], messageRows: [], loaded: false };
                 const statsOpen = !!myListingStatsExpanded[String(item.id)];
                 const statsDetails = statsOpen ? `<div class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-[10px] space-y-2">
                     <div class="grid grid-cols-3 gap-2 text-center">
@@ -4094,6 +4094,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         <div><b class="block text-sm text-slate-800">${stats.views}</b><span class="text-slate-600">Tıklama</span></div>
                     </div>
                     <div class="border-t border-amber-200 pt-2"><b class="text-slate-800">Gelen mesajlar</b>${stats.messageRows?.length ? stats.messageRows.map(m => `<div class="mt-1 rounded bg-white p-2"><div class="text-slate-500 mb-1">${escapeHtml(m.created_at ? new Date(m.created_at).toLocaleString('tr-TR') : 'Tarih yok')}</div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.content || '')}</div></div>`).join('') : '<p class="mt-1 text-slate-500">Bu ilana henüz mesaj gelmemiş.</p>'}</div>
+                    <div class="border-t border-amber-200 pt-2"><b>İlan bildirimleri</b>${stats.notificationRows?.length ? stats.notificationRows.map(n=>`<div class="mt-1 rounded bg-white p-2"><b>${escapeHtml(n.baslik||'Bildirim')}</b><div class="whitespace-pre-wrap break-words">${escapeHtml(n.mesaj||'')}</div></div>`).join('') : '<p>Bildirim yok.</p>'}</div>
                     ${!stats.loaded ? `<p class="text-red-700 font-semibold">İstatistikler alınamadı. Supabase tablo izinlerini ve SQL kurulumunu kontrol edin.</p>` : '<p class="text-emerald-700 font-semibold">İstatistikler güncel.</p>'}
                 </div>` : '';
                 const actionButton = status.key === 'deleted'
@@ -4109,8 +4110,9 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         ${item.is_vip && item.vip_until && new Date(item.vip_until).getTime() > Date.now() ? `<p class="text-[10px] text-amber-700 font-bold mt-1"><i class="fa-solid fa-crown mr-1"></i>Doping aktif · Bitiş: ${escapeHtml(new Date(item.vip_until).toLocaleString('tr-TR'))}</p>` : `<p class="text-[10px] text-slate-400 mt-1">${item.vip_until && new Date(item.vip_until).getTime() <= Date.now() ? 'Doping süresi dolmuş' : 'Doping aktif değil'}</p>`}
                         <button type="button" onclick='toggleMyListingStats(${idArg})' class="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-bold" aria-expanded="${statsOpen}">
                             <span class="rounded-md bg-red-50 text-red-700 px-2 py-1"><i class="fa-solid fa-heart mr-1"></i>${stats.loaded ? stats.favorites : '…'} Favori</span>
-                            <span class="rounded-md bg-blue-50 text-blue-700 px-2 py-1"><i class="fa-regular fa-envelope mr-1"></i>${stats.loaded ? stats.messages : '…'} Mesaj</span>
+                            <span class="rounded-md bg-blue-50 text-blue-700 px-2 py-1"><i class="fa-regular fa-envelope mr-1"></i>${stats.loaded ? stats.messages : '…'} Mesaj ${stats.unreadMessages ? '('+stats.unreadMessages+' yeni)' : ''}</span>
                             <span class="rounded-md bg-slate-100 text-slate-700 px-2 py-1"><i class="fa-regular fa-eye mr-1"></i>${stats.loaded ? stats.views : '…'} Tıklama</span>
+                            <span class="rounded-md bg-amber-100 text-amber-800 px-2 py-1"><i class="fa-regular fa-bell mr-1"></i>${stats.loaded ? stats.notifications : '…'} Yeni bildirim</span>
                             <span class="text-amber-700 underline">${statsOpen ? 'Ayrıntıları gizle' : 'Ayrıntıları aç'}</span>
                         </button>
                         ${statsDetails}
@@ -4136,7 +4138,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             if (!ids.length) return;
 
             const fresh = {};
-            ids.forEach(id => { fresh[String(id)] = { favorites: 0, messages: 0, views: 0, messageRows: [], loaded: false }; });
+            ids.forEach(id => { fresh[String(id)] = { favorites: 0, messages: 0, views: 0, notifications: 0, unreadMessages: 0, notificationRows: [], messageRows: [], loaded: false }; });
             myListingStats = { ...myListingStats, ...fresh };
             renderMyListings();
 
@@ -4144,11 +4146,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const jobs = await Promise.allSettled([
                 supabaseClient.from('favorites').select('ilan_id').in('ilan_id', ids),
                 supabaseClient.from('messages').select('id,listing_id,sender_id,content,is_read,created_at').eq('recipient_id', currentUser.id).in('listing_id', ids).order('created_at', { ascending: false }),
-                supabaseClient.from('listing_views').select('listing_id').in('listing_id', ids)
+                supabaseClient.from('listing_views').select('listing_id').in('listing_id', ids),
+                supabaseClient.from('notifications').select('ilan_id,baslik,mesaj,okundu,created_at').eq('user_id',currentUser.id).in('ilan_id',ids).order('created_at',{ascending:false})
             ]);
 
             jobs.forEach((job, index) => {
-                const labels = ['Favori', 'Mesaj', 'Tıklama'];
+                const labels = ['Favori', 'Mesaj', 'Tıklama', 'Bildirim'];
                 if (job.status === 'rejected') {
                     errors.push(labels[index] + ': ' + (job.reason?.message || 'Sorgu hatası'));
                     return;
@@ -4159,11 +4162,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     return;
                 }
                 (result.data || []).forEach(row => {
-                    const key = String(index === 0 ? row.ilan_id : row.listing_id);
+                    const key = String(index === 0 || index === 3 ? row.ilan_id : row.listing_id);
                     if (!fresh[key]) return;
                     if (index === 0) fresh[key].favorites++;
-                    if (index === 1) { fresh[key].messages++; fresh[key].messageRows.push(row); }
+                    if (index === 1) { fresh[key].messages++; if(!row.is_read)fresh[key].unreadMessages++; fresh[key].messageRows.push(row); }
                     if (index === 2) fresh[key].views++;
+                    if (index === 3) {if(!row.okundu)fresh[key].notifications++;fresh[key].notificationRows.push(row);}
                 });
             });
 
