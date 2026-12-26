@@ -4965,6 +4965,7 @@ async function adminDopingAction(orderId, action) {
 <div class="sp-admin-shell max-w-6xl mx-auto bg-white rounded-2xl p-5 space-y-4">
 <div class="flex flex-wrap items-center gap-3"><h2 class="font-black text-xl mr-auto">Yönetim Paneli</h2><button type="button" onclick="closeApprovalDashboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">Kapat ✕</button><button type="button" onclick="handleLogout()" title="Çıkış Yap" aria-label="Çıkış Yap" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-full whitespace-nowrap"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></button></div>
 <div class="sp-admin-nav flex flex-wrap gap-2">
+<button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenPendingPaymentsV1()">Bekleyen Ödemeler</button>
 <button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenMembershipReportV1()">Üyelik Durumları</button>
 <button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenPopularListingsV1()">En Çok Görüntülenen İlanlar</button>
 <button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenRevenueReportV1()">Gelir Raporları</button>
@@ -6195,6 +6196,22 @@ try{const {data,error}=await supabaseClient.rpc('sp_admin_popular_listings_v1');
 window.spOpenMembershipReportV1=async function(){
 spRestoreInlinePayment();const h=document.getElementById('approvalRows');h.spController?.abort();h.spController=null;const id=h.spRequestId=(h.spRequestId||0)+1;h.spKind='membershipReport';h.textContent='Üyelik raporu yükleniyor…';
 try{const {data,error}=await supabaseClient.rpc('sp_admin_membership_report_v1');if(h.spRequestId!==id)return;if(error)throw error;h.replaceChildren();for(const [state,label,color] of [['active','Aktif üyelikler','text-emerald-700'],['expired','Süresi dolan üyelikler','text-red-700']]){const rows=(data||[]).filter(r=>r.state===state);const section=document.createElement('div');const title=document.createElement('h3');title.className='font-black text-lg '+color;title.textContent=label+' ('+rows.length+')';section.append(title);const wrap=document.createElement('div');wrap.className='overflow-x-auto';const t=document.createElement('table');t.className='w-full text-sm text-left';for(const [i,row] of [['Üye','Paket','Bitiş tarihi','Kalan gün'],...rows.map(r=>[r.member_email,r.plan,new Date(r.ends_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}),Math.max(0,Math.ceil((new Date(r.ends_at)-Date.now())/86400000))])].entries()){const tr=document.createElement('tr');for(const v of row){const td=document.createElement(i?'td':'th');td.className='p-3 border-b';td.textContent=String(v??'');tr.append(td);}t.append(tr);}wrap.append(t);section.append(wrap);h.append(section);}}catch(e){if(h.spRequestId===id)h.textContent='Üyelik raporu alınamadı. Tekrar deneyin.';}
+};
+</script>
+<script>
+window.spOpenPendingPaymentsV1=async function(){
+spRestoreInlinePayment();const h=document.getElementById('approvalRows');h.spController?.abort();h.spController=null;const seq=h.spRequestId=(h.spRequestId||0)+1;h.spKind='pendingPayments';h.textContent='Bekleyen ödemeler yükleniyor…';
+const el=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e;};
+try{
+const auth=await supabaseClient.rpc('admin_is_authorized');if(auth.error||auth.data!==true)throw Error('Yönetici yetkisi doğrulanamadı.');
+const db=supabaseClient;
+const specs=[['Üyelik','membership_payments','amount','Üyelik Ödemeleri'],['Doping','doping_orders','price','Doping Ödemeleri'],['Kurumsal','corporate_payments','amount','Kurumsal Ödemeler'],['Reklam yenileme','local_ad_renewals','amount','Reklam Yönetimi'],['Reklam','local_ad_payments','amount','Reklam Yönetimi']];
+const results=await Promise.allSettled(specs.map(async ([label,table,amount,nav])=>{
+let rows=[];for(let offset=0;;offset+=200){let q=db.from(table).select(table==='local_ad_payments'?'id,ad_id,amount,reference,created_at,local_business_ads!inner(status,business_name)':'*').order('id').range(offset,offset+199);q=table==='local_ad_payments'?q.is('confirmed_at',null).eq('local_business_ads.status','pending'):q.eq('status','pending');const {data,error}=await q;if(error)throw error;rows.push(...data);if(data.length<200)break;}return rows.map(r=>({label,nav,amount:Number(r[amount]),r}));}));
+if(h.spRequestId!==seq||h.spKind!=='pendingPayments'||document.getElementById('approvalDashboard').classList.contains('hidden'))return;
+h.replaceChildren();const rows=results.flatMap(x=>x.status==='fulfilled'?x.value:[]).sort((a,b)=>Date.parse(b.r.created_at)-Date.parse(a.r.created_at));const failures=results.flatMap((x,i)=>x.status==='rejected'?[specs[i][0]]:[]);const money=n=>n.toLocaleString('tr-TR',{style:'currency',currency:'TRY'});h.append(el('h3','Bekleyen Ödemeler — '+rows.length+' kayıt / '+money(rows.reduce((s,x)=>s+x.amount,0))));if(failures.length)h.append(el('p','Eksik sonuç: '+failures.join(', ')+' yüklenemedi. Toplam yalnızca yüklenen kayıtları içerir.'));const refresh=el('button','Yenile');refresh.className='shb-yellow-btn p-2 rounded';refresh.onclick=window.spOpenPendingPaymentsV1;h.append(refresh);
+for(const {label,nav,amount,r} of rows){const c=el('div','');c.append(el('strong',label+' — '+money(amount)),el('p','Onay bekliyor · '+new Date(r.created_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})),el('p','Gönderen / işletme: '+(r.sender_name||r.local_business_ads?.business_name||'Belirtilmemiş')),el('p','Referans / kayıt: '+(r.payment_reference||r.reference||r.id)));const b=el('button','Ödeme yönetimine git');b.className='shb-yellow-btn p-2 rounded';b.onclick=()=>{const target=[...document.querySelectorAll('#approvalDashboard .sp-admin-nav button')].find(x=>x.textContent.trim()===nav);if(target)target.click();else alert('Ödeme yönetimi bulunamadı.');};c.append(b);h.append(c);}if(!rows.length&&!failures.length)h.append(el('p','Bekleyen ödeme bildirimi yok.'));
+}catch(e){if(h.spRequestId===seq)h.textContent='Ödemeler yüklenemedi: '+(e.message||String(e));}
 };
 </script>
 </body>
