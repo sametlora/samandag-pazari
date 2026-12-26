@@ -1039,12 +1039,13 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">E-Posta Adresi</label>
-                    <input type="email" id="loginEmail" required placeholder="ornek@mail.com" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs outline-none">
+                    <input type="email" id="loginEmail" autocomplete="username" required placeholder="ornek@mail.com" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Şifre</label>
-                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs outline-none">
+                    <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs outline-none">
                 </div>
+                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input type="checkbox" id="spRememberLogin" class="accent-amber-500"> Beni hatırla</label>
                 <button type="submit" class="shb-yellow-btn w-full py-2.5 rounded-lg text-xs font-bold shadow mt-2">
                     Giriş Yap
                 </button>
@@ -1125,7 +1126,11 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         try {
             if (typeof supabase !== 'undefined' && SUPABASE_URL !== 'https://xyzcompany.supabase.co') {
                 supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: {
+ getItem(key){return sessionStorage.getItem(key) ?? (localStorage.getItem('spRememberLogin')==='no'?null:localStorage.getItem(key));},
+ setItem(key,value){const persistent=localStorage.getItem('spRememberLogin')!=='no';(persistent?localStorage:sessionStorage).setItem(key,value);(persistent?sessionStorage:localStorage).removeItem(key);},
+ removeItem(key){localStorage.removeItem(key);sessionStorage.removeItem(key);}
+ } }
                 });
             }
         } catch(e) {
@@ -1355,7 +1360,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 
         function initAuth() {
             // Check local session
-            const savedUser = localStorage.getItem('shb_user');
+            const savedUser = sessionStorage.getItem('shb_user') || (localStorage.getItem('spRememberLogin')==='no'?null:localStorage.getItem('shb_user'));
             if (savedUser) {
                 currentUser = JSON.parse(savedUser);
                 renderAuthUI();
@@ -1497,7 +1502,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 alert('Şifreniz başarıyla güncellendi. Yeni şifrenizle giriş yapabilirsiniz.');
                 await supabaseClient.auth.signOut();
                 currentUser = null;
-                localStorage.removeItem('shb_user');
+                {localStorage.removeItem('shb_user');sessionStorage.removeItem('shb_user');}
                 renderAuthUI();
                 showAuthPanel('loginForm');
             } catch (error) {
@@ -1521,11 +1526,12 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             submit.disabled = true;
             submit.textContent = 'Giriş yapılıyor...';
             try {
+                localStorage.setItem('spRememberLogin',document.getElementById('spRememberLogin').checked?'yes':'no');
                 const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
                 if (error) throw error;
                 const user = data.user;
                 currentUser = { id: user.id, email: user.email, fullName: user.user_metadata?.full_name || user.email.split('@')[0] };
-                localStorage.setItem('shb_user', JSON.stringify(currentUser));
+                (localStorage.getItem('spRememberLogin')==='no'?sessionStorage:localStorage).setItem('shb_user', JSON.stringify(currentUser));
                 loadMemberFavorites();
                 loadListingNotifications();
                 renderAuthUI();
@@ -1572,7 +1578,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 if (error) throw error;
                 if (data.session && data.user) {
                     currentUser = { id: data.user.id, email: data.user.email, fullName: data.user.user_metadata?.full_name || fullName };
-                    localStorage.setItem('shb_user', JSON.stringify(currentUser));
+                    (localStorage.getItem('spRememberLogin')==='no'?sessionStorage:localStorage).setItem('shb_user', JSON.stringify(currentUser));
                     loadMemberFavorites();
                     loadListingNotifications();
                     renderAuthUI();
@@ -1600,7 +1606,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 }
                 currentUser = null;
                 if (typeof closeApprovalDashboard === "function") closeApprovalDashboard();
-                localStorage.removeItem('shb_user');
+                {localStorage.removeItem('shb_user');sessionStorage.removeItem('shb_user');}
                 loadMemberFavorites();
                 loadListingNotifications();
                 renderAuthUI();
@@ -1622,10 +1628,10 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
             const user = data.session?.user;
             if (user) {
                 currentUser = { id: user.id, email: user.email, fullName: user.user_metadata?.full_name || user.email.split('@')[0] };
-                localStorage.setItem('shb_user', JSON.stringify(currentUser));
+                (localStorage.getItem('spRememberLogin')==='no'?sessionStorage:localStorage).setItem('shb_user', JSON.stringify(currentUser));
             } else {
                 currentUser = null;
-                localStorage.removeItem('shb_user');
+                {localStorage.removeItem('shb_user');sessionStorage.removeItem('shb_user');}
             }
             loadMemberFavorites();
             loadListingNotifications();
@@ -1645,8 +1651,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 }
                 const user = session?.user;
                 currentUser = user ? { id: user.id, email: user.email, fullName: user.user_metadata?.full_name || user.email.split('@')[0] } : null;
-                if (currentUser) localStorage.setItem('shb_user', JSON.stringify(currentUser));
-                else localStorage.removeItem('shb_user');
+                if (currentUser) (localStorage.getItem('spRememberLogin')==='no'?sessionStorage:localStorage).setItem('shb_user', JSON.stringify(currentUser));
+                else {localStorage.removeItem('shb_user');sessionStorage.removeItem('shb_user');}
                 setTimeout(() => {
                     loadMemberFavorites();
                     loadListingNotifications();
