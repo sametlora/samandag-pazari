@@ -4931,6 +4931,18 @@ async function loadApprovalRows(kind,page=0){
  if(error)throw error;
  host.replaceChildren();
  if(!data?.length){host.textContent='Kayıt bulunamadı.';return;}
+ const expiryByUser=new Map();let expiryError=false;
+ if(!member){
+ const ids=[...new Set(data.map(r=>r.user_id).filter(Boolean))];
+ if(ids.length){
+ const [individual,stores]=await Promise.all([supabaseClient.from('memberships').select('user_id,ends_at,status').in('user_id',ids).in('status',['active','expired']),supabaseClient.from('corporate_stores').select('id,user_id').in('user_id',ids)]);
+ const add=(uid,end)=>{const t=Date.parse(end);if(Number.isFinite(t)&&t>(expiryByUser.get(uid)||0))expiryByUser.set(uid,t);};
+ expiryError=!!(individual.error||stores.error);
+ for(const m of individual.data||[])add(m.user_id,m.ends_at);
+ if(stores.data?.length){const byStore=new Map(stores.data.map(x=>[x.id,x.user_id]));const corp=await supabaseClient.from('corporate_subscriptions').select('store_id,ends_at,status').in('store_id',[...byStore.keys()]).in('status',['active','expired']);expiryError=expiryError||!!corp.error;for(const m of corp.data||[])add(byStore.get(m.store_id),m.ends_at);}
+ }
+ }
+ if(host.spRequestId!==requestId)return;
  for(const r of data){
  const card=document.createElement('div');card.className='border rounded-xl p-3 space-y-2';
  const fields=member?{ 'Ad soyad':r.full_name,'E-posta':r.email,'Telefon':r.phone,'Durum':({pending:'Onay bekliyor',approved:'✓ Onaylı Üye',rejected:'Reddedildi',suspended:'Askıda'}[r.status]||r.status),'E-posta doğrulaması':r.email_verified?'Evet':'Hayır','Kayıt tarihi':r.registered_at,'İlan sayısı':r.listing_count }:{'İlan':r.baslik,'Üye':r.full_name,'E-posta':r.email,'Telefon':r.telefon,'Fiyat':r.fiyat,'Kategori':r.kategori,'Açıklama':r.aciklama,'Yayın durumu':r.durum,'Onay durumu':r.onay_durumu};
@@ -4952,6 +4964,9 @@ async function loadApprovalRows(kind,page=0){
  const summary=document.createElement('summary');summary.className='cursor-pointer px-4 py-3 font-bold text-sm bg-slate-50';
  const name=document.createElement('span');name.textContent=r.full_name||'İsimsiz üye';
  const remaining=document.createElement('span');remaining.className='float-right text-xs font-semibold text-slate-600';remaining.textContent='Kalan süre: tanımlanmamış';
+ const expiry=expiryByUser.get(r.user_id);
+ if(expiryError)remaining.textContent='Süre bilgisi alınamadı';
+ else if(expiry){const days=Math.max(0,Math.ceil((expiry-Date.now())/86400000));remaining.textContent=days?days+' gün kaldı':'Süresi doldu';remaining.style.color=days>3?'#15803d':days>0?'#b45309':'#b91c1c';const line=document.createElement('div');line.className='text-sm font-semibold';line.textContent='Üyelik bitiş tarihi: '+new Date(expiry).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'});card.prepend(line);}
  if(/bekle|pending/i.test(r.durum||'')||/bekle|pending/i.test(r.onay_durumu||''))remaining.textContent='Onay bekliyor';
  else if(/pasif|silindi|askı|aski|red|expired/i.test((r.durum||'')+' '+(r.onay_durumu||'')))remaining.textContent='Yayında değil';
  summary.append(name,remaining);card.className='p-4 space-y-2 border-t border-slate-200';details.append(summary,card);host.append(details);
