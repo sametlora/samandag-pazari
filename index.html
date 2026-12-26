@@ -5289,7 +5289,7 @@ setInterval(voicePoll,15000);
     if(!cat){sub.disabled=true;return;}
     const leaves=cat.children||[];
     if(!leaves.length||selected===cat.id)sub.append(new Option(cat.name+' (genel)',cat.id));
-    leaves.forEach(v=>sub.append(new Option(v,v)));
+    leaves.forEach(v=>sub.append(new Option(v==='Bilgisayar'?'Bilgisayar ve Sarf Malzemeleri':v,v)));
     sub.disabled=false;
     if(!leaves.length)sub.value=cat.id;
     else if(Array.from(sub.options).some(o=>o.value===selected))sub.value=selected;
@@ -5346,6 +5346,13 @@ setInterval(voicePoll,15000);
       if(category==='Konut'||category==='Emlak')return {title:'Emlak bilgileri',fields:[offer,gross,net,rooms,age,floor,totalFloors,heating,furnished]};
       return {title:'Emlak bilgileri',fields:[offer,gross,net,age,floor,totalFloors,heating]};
     }
+    if(category==='Bilgisayar'){
+      const kinds={"Masaüstü bilgisayar":["İşlemci","RAM","Depolama kapasitesi","Ekran kartı","Anakart","Güç kaynağı"],"Dizüstü bilgisayar":["İşlemci","RAM","Depolama kapasitesi","Ekran kartı","Ekran boyutu","Pil durumu"],"Tablet":["İşletim sistemi","RAM","Depolama kapasitesi","Ekran boyutu","Pil durumu"],"Bilgisayar bileşenleri":["Bileşen türü","Teknik kapasite","Uyumluluk","Bağlantı tipi"],"Monitör":["Ekran boyutu","Çözünürlük","Yenileme hızı","Panel tipi","Bağlantılar","Ölü piksel durumu"],"UPS / Kesintisiz güç kaynağı":["Güç kapasitesi (VA)","Çıkış gücü (Watt)","UPS tipi","Akü durumu","Akü kapasitesi (V / Ah)","Akü değişim tarihi","Yük altında çalışma süresi","Çıkış sayısı"],"Yazıcı, tarayıcı ve fotokopi":["Cihaz türü","Baskı teknolojisi","Renkli baskı","Bağlantılar","Baskı sayısı","Kartuş / toner durumu","Kağıt boyutu"],"Kartuş, toner ve mürekkep":["Sarf malzemesi türü","Uyumlu cihazlar","Renk","Orijinal / muadil","Doluluk durumu","Ambalaj durumu"],"Klavye ve fare":["Bağlantı tipi","Klavye düzeni","Ürün türü"],"Modem ve ağ ürünleri":["Cihaz türü","Bağlantı standardı","Hız","Port sayısı"],"Depolama ürünleri":["Depolama kapasitesi","Disk türü","Bağlantı tipi","Disk sağlık durumu"],"Kablo ve adaptörler":["Bağlantı tipi","Uzunluk","Güç / voltaj","Uyumluluk"],"Diğer bilgisayar aksesuarları":["Ürün türü","Uyumluluk","Teknik özellikler"]};
+      const common=[brand,model,warranty,select('computerType','Ürün türü',Object.keys(kinds)),select('working','Çalışma durumu',['Sorunsuz','Kısmen çalışıyor','Arızalı','Test edilmedi','Bilmiyorum']),string('usage','Kullanım süresi'),string('defects','Kusurlar / arızalar'),string('repairs','Tamir / değişen parçalar'),string('accessories','Dahil / eksik aksesuarlar'),select('invoice','Fatura',['Var','Yok','Bilmiyorum'])];
+      const unique=[...new Set(Object.values(kinds).flat())];
+      const fields=unique.map((label,i)=>({...((label==='RAM')?memory:(label==='Depolama kapasitesi')?capacity: string('computerSpec'+i,label,'Bilmiyorsanız Bilmiyorum yazınız')),computerKinds:Object.keys(kinds).filter(k=>kinds[k].includes(label))}));
+      return {title:'Bilgisayar ve Sarf Malzemeleri özellikleri',fields:[...common,...fields]};
+    }
     if(electron.has(category)){
       const fields=[brand,model,warranty];
       if(['Bilgisayar','Cep Telefonu & Aksesuar','Oyunculara Özel','Yepyeni Teknolojik Cihazlar'].includes(category))fields.push(capacity,memory);
@@ -5383,7 +5390,14 @@ setInterval(voicePoll,15000);
       control.id=id;
       if(field.type==='select'){control.append(new Option('Seçiniz',''));field.choices.forEach(v=>control.append(new Option(v,v)));}
       else{control.type=field.type;control.placeholder=field.placeholder;if(field.type==='number'){control.min='0';control.step=field.step;}else control.maxLength=120;}
+      if(field.computerKinds)outer.dataset.computerKinds=JSON.stringify(field.computerKinds);
       outer.append(label,control);fieldsGrid.append(outer);
+    }
+    if(category==='Bilgisayar'){
+      const kind=$('spCategoryField_computerType');
+      const refresh=()=>{fieldsGrid.querySelectorAll('[data-computer-kinds]').forEach(outer=>{const show=JSON.parse(outer.dataset.computerKinds).includes(kind.value);outer.hidden=!show;outer.style.display=show?'':'none';const c=outer.querySelector('input,select');if(c)c.disabled=!show;});};
+      kind.required=true;kind.addEventListener('change',refresh);refresh();
+      fieldsGrid.addEventListener('focusin',refresh,{once:true});
     }
   }
   const header='--- İlan Özellikleri ---\n',marker='\n\n'+header;
@@ -5404,7 +5418,7 @@ setInterval(voicePoll,15000);
   }
   function values(category=canonical.value){
     const type=schema(category);if(!type)return [];
-    return type.fields.map(f=>({key:f.key,label:f.label,value:String($('spCategoryField_'+f.key)?.value||'').trim().replace(/[\r\n]+/g,' ')})).filter(f=>f.value);
+    return type.fields.map(f=>({key:f.key,label:f.label,value:String(($('spCategoryField_'+f.key)?.disabled?'':$('spCategoryField_'+f.key)?.value)||'').trim().replace(/[\r\n]+/g,' ')})).filter(f=>f.value);
   }
   window.spSyncCategoryFields=syncFields;
   window.spReadCategoryFieldValues=values;
