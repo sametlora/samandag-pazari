@@ -1903,7 +1903,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
           for(const result of results){if(result.status!=='fulfilled')continue;const {id,queries}=result.value;for(const el of container.querySelectorAll('[data-sp-owner-stats]')){if(el.dataset.spOwnerStats!==String(id))continue;el.querySelectorAll('[data-stat]').forEach((n,i)=>{n.textContent=queries[i]?.error?'—':String(queries[i]?.count??0);});}}
         }
         function spOwnerStatsHtml(item){
-          return '<div data-sp-owner-stats="'+escapeHtml(String(item.id))+'" class="flex flex-wrap gap-2 text-[11px] font-bold text-slate-600 mt-2" title="Yalnızca ilan sahibi görür"><span title="Görüntülenme"><i class="fa-regular fa-eye"></i> <b data-stat>…</b></span><span title="Favori"><i class="fa-solid fa-heart text-red-500"></i> <b data-stat>…</b></span><span title="Okunmamış mesaj"><i class="fa-regular fa-envelope text-blue-600"></i> <b data-stat>…</b></span><span title="Okunmamış bildirim"><i class="fa-regular fa-bell text-amber-600"></i> <b data-stat>…</b></span></div>';
+          return '<div data-sp-owner-stats="'+escapeHtml(String(item.id))+'" style="display:flex;flex-wrap:wrap;gap:8px;padding:6px;margin:4px 0;background:#f1f5f9;border-radius:6px;color:#334155;font-size:12px;font-weight:700" title="Yalnızca ilan sahibi görür"><span title="Görüntülenme"><i class="fa-regular fa-eye"></i> <b data-stat>…</b></span><span title="Favori"><i class="fa-solid fa-heart text-red-500"></i> <b data-stat>…</b></span><span title="Okunmamış mesaj"><i class="fa-regular fa-envelope text-blue-600"></i> <b data-stat>…</b></span><span title="Okunmamış bildirim"><i class="fa-regular fa-bell text-amber-600"></i> <b data-stat>…</b></span></div>';
         }
         function renderListings(items) {
             const key = viewMode + ':' + items.map(x => x.id).join(',');
@@ -1946,8 +1946,9 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                                 <div class="text-[10px] text-slate-400 uppercase font-bold mb-0.5">${item.category} • ${item.location}</div>
                                 <h4 onclick="openDetailModal(${item.id})" class="font-bold text-xs text-slate-900 line-clamp-2 hover:text-amber-600 cursor-pointer mb-2">${item.title}</h4>
                                 ${getVehicleDamagePreviewHtml(item)}
-                                ${isOwner ? spOwnerStatsHtml(item) : ''}
+                                
                             </div>
+                            ${isOwner ? spOwnerStatsHtml(item) : ''}
                             <div class="flex justify-between items-center pt-2 border-t border-slate-100">
                                 <span class="font-black text-amber-600 text-sm">${window.spListingPriceText(item)}</span>
                                 <span class="text-[10px] text-slate-400">${item.date}</span>
@@ -1976,7 +1977,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                             </div>
                             <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${item.title}</h4>
                             ${getVehicleDamagePreviewHtml(item)}
-                                ${isOwner ? spOwnerStatsHtml(item) : ''}
+                                
+                            ${isOwner ? spOwnerStatsHtml(item) : ''}
                             <div class="text-[11px] text-slate-500 flex items-center space-x-2">
                                 <span><i class="fa-solid fa-location-dot text-amber-500 mr-1"></i>${item.location}</span>
                                 <span>•</span>
