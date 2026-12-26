@@ -12,6 +12,15 @@
     <!-- Samandağ Pazarı güncelleme: akıllı sıralamalı arama, fare tekerleğiyle zoom ve üye bazlı favori anahtarı -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+    (function(){
+      try {
+        if(localStorage.getItem('spViewMode')==='desktop' && Math.min(screen.width,screen.height)<768){
+          document.querySelector('meta[name="viewport"]').setAttribute('content','width=1280');
+        }
+      } catch(e){}
+    })();
+    </script>
     <title>Samandağ Pazarı | İkinci El, Vasıta ve Emlak İlanları</title>
     <meta name="description" content="Samandağ Pazarı: Vasıta, emlak, ikinci el ürün ve yerel hizmet ilanlarını keşfedin.">
     <link rel="canonical" href="https://samandagpazari.com/">
@@ -231,6 +240,28 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 </div>
             </div>
         </div>
+        <div id="spViewModeBar" class="max-w-7xl mx-auto px-3 pb-2 text-right" hidden style="display:none">
+            <button id="spViewModeToggle" type="button" class="inline-flex items-center gap-2 rounded-lg border border-amber-400/60 px-3 py-2 text-xs font-bold text-amber-300"></button>
+        </div>
+        <script>
+        (function(){
+          const bar=document.getElementById('spViewModeBar'), button=document.getElementById('spViewModeToggle');
+          const viewport=document.querySelector('meta[name="viewport"]');
+          let desktop=viewport.content==='width=1280';
+          function render(){
+            const visible=desktop||Math.min(screen.width,screen.height)<768;
+            bar.hidden=!visible;bar.style.display=visible?'block':'none';
+            button.innerHTML=desktop?'<i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Mobil Görünüm':'<i class="fa-solid fa-desktop" aria-hidden="true"></i> Masaüstü Görünüm';
+          }
+          button.addEventListener('click',function(){
+            desktop=!desktop;
+            try{localStorage.setItem('spViewMode',desktop?'desktop':'mobile');}catch(e){}
+            viewport.setAttribute('content',desktop?'width=1280':'width=device-width, initial-scale=1.0');
+            render();
+          });
+          render();window.addEventListener('orientationchange',render);
+        })();
+        </script>
     </header><div class="md:hidden bg-slate-900 text-white p-3 text-center"><button type="button" onclick="spEnablePush()" class="bg-amber-400 text-slate-950 rounded-lg px-3 py-2 text-xs font-bold">Mobil Bildirimleri Etkinleştir</button> <button type="button" onclick="spDisablePush()" class="text-xs underline">Kapat</button><p id="spPushStatus" class="text-xs mt-1" role="status"></p></div>
 
     <!-- BANNER ANONS & VIP BUTONU -->
