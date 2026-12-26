@@ -1,4 +1,6 @@
 import {createClient} from "npm:@supabase/supabase-js@2.49.4";
+import {Buffer} from "node:buffer";
+import {createECDH} from "node:crypto";
 import webpush from "npm:web-push@3.6.7";
 Deno.serve(async req=>{
  const headers={"Access-Control-Allow-Origin":"https://samandagpazari.com","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
@@ -14,13 +16,18 @@ Deno.serve(async req=>{
  if(error||!user)return reply({error:"unauthorized"},401);
  const check=await client.rpc("admin_is_authorized");
  if(check.error||check.data!==true)return reply({error:"forbidden"},403);
+ const privateKey=Deno.env.get("VAPID_PRIVATE_KEY")!;
+ const ecdh=createECDH("prime256v1");ecdh.setPrivateKey(Buffer.from(privateKey,"base64url"));
+ const publicKey=ecdh.getPublicKey().toString("base64url");
+ const body=await req.json().catch(()=>({}));
+ if(body.action==="public-key")return reply({publicKey});
  const db=createClient(url,key,{auth:{persistSession:false}});
  const devices=await db.from("push_subscriptions").select("endpoint,subscription").eq("user_id",user.id).eq("active",true).limit(5);
  if(devices.error)return reply({error:"device lookup"},500);
  if(!devices.data?.length)return reply({error:"Telefon kaydı bulunamadı"},404);
  const limit=await db.rpc("claim_push_send",{p_user_id:user.id});
  if(limit.error||!limit.data)return reply({error:"rate limit"},429);
- webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!,Deno.env.get("VAPID_PUBLIC_KEY")!,Deno.env.get("VAPID_PRIVATE_KEY")!);
+ webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!,publicKey,privateKey);
  let sent=0;
  for(const d of devices.data){
  try{
