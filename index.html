@@ -579,7 +579,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 <!-- Detaylı Açıklama Tabı -->
                 <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-2">
                     <h3 class="font-extrabold text-sm text-slate-900 pb-2 border-b border-slate-200">İlan Açıklaması</h3>
-                    <div id="modalDescription" class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                    <button type="button" class="text-red-700 font-bold text-xs border rounded p-2" onclick="spSubmitComplaintV1()">İlanı Şikâyet Et</button>
+<div id="modalDescription" class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
                         İlan açıklaması burada yer alır...
                     </div>
                 </div>
@@ -4965,6 +4966,7 @@ async function adminDopingAction(orderId, action) {
 <div class="sp-admin-shell max-w-6xl mx-auto bg-white rounded-2xl p-5 space-y-4">
 <div class="flex flex-wrap items-center gap-3"><h2 class="font-black text-xl mr-auto">Yönetim Paneli</h2><button type="button" onclick="closeApprovalDashboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">Kapat ✕</button><button type="button" onclick="handleLogout()" title="Çıkış Yap" aria-label="Çıkış Yap" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-full whitespace-nowrap"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></button></div>
 <div class="sp-admin-nav flex flex-wrap gap-2">
+<button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenComplaintsV1()">Şikâyet Edilen İlanlar</button>
 <button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenPendingPaymentsV1()">Bekleyen Ödemeler</button>
 <button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenMembershipReportV1()">Üyelik Durumları</button>
 <button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenPopularListingsV1()">En Çok Görüntülenen İlanlar</button>
@@ -6213,6 +6215,10 @@ h.replaceChildren();const rows=results.flatMap(x=>x.status==='fulfilled'?x.value
 for(const {label,nav,amount,r} of rows){const c=el('div','');c.append(el('strong',label+' — '+money(amount)),el('p','Onay bekliyor · '+new Date(r.created_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})),el('p','Gönderen / işletme: '+(r.sender_name||r.local_business_ads?.business_name||'Belirtilmemiş')),el('p','Referans / kayıt: '+(r.payment_reference||r.reference||r.id)));const b=el('button','Ödeme yönetimine git');b.className='shb-yellow-btn p-2 rounded';b.onclick=()=>{const target=[...document.querySelectorAll('#approvalDashboard .sp-admin-nav button')].find(x=>x.textContent.trim()===nav);if(target)target.click();else alert('Ödeme yönetimi bulunamadı.');};c.append(b);h.append(c);}if(!rows.length&&!failures.length)h.append(el('p','Bekleyen ödeme bildirimi yok.'));
 }catch(e){if(h.spRequestId===seq)h.textContent='Ödemeler yüklenemedi: '+(e.message||String(e));}
 };
+</script>
+<script>
+window.spSubmitComplaintV1=function(){requireAuthAction(async()=>{const item=activeModalListing;if(!item?._supabase)return alert('İlan bulunamadı.');const reason=prompt('Şikâyet nedeninizi yazın (5–1000 karakter):');if(reason===null)return;if(reason.trim().length<5||reason.length>1000)return alert('Lütfen 5–1000 karakter yazın.');const {error}=await supabaseClient.from('sp_listing_complaints').insert({listing_id:item.id,reason:reason.trim()});alert(error?(error.code==='23505'?'Bu ilanı daha önce bildirdiniz.':'Şikâyet gönderilemedi.'): 'Şikâyetiniz yöneticiye iletildi.');});};
+window.spOpenComplaintsV1=async function(){spRestoreInlinePayment();const h=document.getElementById('approvalRows');h.spController?.abort();h.spController=null;const seq=h.spRequestId=(h.spRequestId||0)+1;h.spKind='complaints';h.textContent='Şikâyetler yükleniyor…';const el=(t,v)=>{const e=document.createElement(t);e.textContent=v;return e;};try{const auth=await supabaseClient.rpc('admin_is_authorized');if(auth.error||auth.data!==true)throw Error('Yönetici yetkisi gerekli.');const {data,error}=await supabaseClient.from('sp_listing_complaints').select('*').order('created_at',{ascending:false}).limit(200);if(error)throw error;if(h.spRequestId!==seq||h.spKind!=='complaints')return;h.replaceChildren(el('h3','Şikâyet Edilen İlanlar — son 200 kayıt'));if(!data.length)h.append(el('p','Şikâyet kaydı yok.'));for(const r of data){const c=el('div','');c.append(el('strong','İlan #'+r.listing_id),el('p',r.reason),el('p',new Date(r.created_at).toLocaleString('tr-TR')+' · '+({pending:'Bekliyor',reviewed:'İncelendi',dismissed:'Reddedildi'}[r.status])));for(const [status,label] of [['reviewed','İncelendi'],['dismissed','Şikâyeti reddet']]){const b=el('button',label);b.className='shb-yellow-btn p-2 rounded mr-2';b.disabled=r.status!=='pending';b.onclick=async()=>{if(!confirm(label+' olarak işaretlensin mi?'))return;const {data,error}=await supabaseClient.from('sp_listing_complaints').update({status}).eq('id',r.id).eq('status','pending').select('id');if(error||!data?.length)return alert('İşlem kaydedilemedi.');if(h.spKind==='complaints')spOpenComplaintsV1();};c.append(b);}h.append(c);}}catch(e){if(h.spRequestId===seq)h.textContent='Şikâyetler yüklenemedi: '+e.message;}};
 </script>
 </body>
 </html>
