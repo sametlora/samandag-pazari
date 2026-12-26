@@ -4965,6 +4965,7 @@ async function adminDopingAction(orderId, action) {
 <div class="sp-admin-shell max-w-6xl mx-auto bg-white rounded-2xl p-5 space-y-4">
 <div class="flex flex-wrap items-center gap-3"><h2 class="font-black text-xl mr-auto">Yönetim Paneli</h2><button type="button" onclick="closeApprovalDashboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">Kapat ✕</button><button type="button" onclick="handleLogout()" title="Çıkış Yap" aria-label="Çıkış Yap" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-full whitespace-nowrap"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></button></div>
 <div class="sp-admin-nav flex flex-wrap gap-2">
+<button type="button" class="shb-yellow-btn p-2 rounded" onclick="spOpenRevenueReportV1()">Gelir Raporları</button>
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('members')">Üye Onayları</button>
 <button class="shb-yellow-btn p-2 rounded" onclick="loadApprovalRows('listings')">İlan Onayları</button>
 <button class="shb-yellow-btn p-2 rounded" onclick="spOpenInlinePayment('membership')">Üyelik Ödemeleri</button>
@@ -6170,6 +6171,17 @@ window.spAdminVisible=async function(kind,rows){const {data,error}=await supabas
 window.spAdminArchive=async function(kind,id){const {error}=await supabaseClient.from('admin_record_archive').insert({kind,record_id:String(id)});if(error&&error.code!=='23505')throw error;};
 window.spAdminDeleteHtml=function(kind,id,reload,status){if(status==='pending')return '';return '<button type="button" class="bg-red-700 text-white rounded-lg px-4 py-2 font-bold" onclick="spAdminDeleteClick(\''+kind+'\', '+Number(id)+',\''+reload+'\')">Sil</button>';};
 window.spAdminDeleteClick=async function(kind,id,reload){if(!confirm('Kayıt yönetim listesinden kaldırılsın mı? Muhasebe kaydı korunur.'))return;try{await window.spAdminArchive(kind,id);await window[reload]();}catch(e){alert(e.message||String(e));}};
+</script>
+<script>
+window.spOpenRevenueReportV1=async function(){
+ spRestoreInlinePayment();const h=document.getElementById('approvalRows');h.spController?.abort();h.spController=null;const id=h.spRequestId=(h.spRequestId||0)+1;h.spKind='revenue';h.textContent='Gelir raporu yükleniyor…';
+ try{const {data,error}=await supabaseClient.rpc('sp_admin_revenue_report_v1');if(h.spRequestId!==id)return;if(error)throw error;
+ const fmt=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY'});const rows=Array.isArray(data)?data:[];const fields=[['today','Bugün'],['week','Bu hafta'],['month','Bu ay'],['total','Tüm zamanlar']];h.replaceChildren();
+ const title=document.createElement('h3');title.className='font-black text-lg';title.textContent='Gelir Raporları';h.append(title);
+ const grid=document.createElement('div');grid.className='grid grid-cols-2 md:grid-cols-4 gap-3';for(const [k,label] of fields){const box=document.createElement('div');box.className='bg-slate-900 text-white rounded-xl p-4';const a=document.createElement('p');a.textContent=label;const b=document.createElement('strong');b.className='text-amber-300 text-lg';b.textContent=fmt.format(rows.reduce((s,r)=>s+Number(r[k]||0),0));box.append(a,b);grid.append(box);}h.append(grid);
+ const wrap=document.createElement('div');wrap.className='overflow-x-auto';const table=document.createElement('table');table.className='w-full text-sm text-left';for(const row of [['Gelir türü',...fields.map(f=>f[1])],...rows.map(r=>[r.source,...fields.map(f=>fmt.format(Number(r[f[0]]||0)))])]){const tr=document.createElement('tr');for(const val of row){const td=document.createElement('td');td.className='p-3 border-b whitespace-nowrap';td.textContent=val;tr.append(td);}table.append(tr);}wrap.append(table);h.append(wrap);const note=document.createElement('p');note.className='text-xs text-slate-500';note.textContent='Yalnızca onaylanan tahsilatlar. Türkiye saati; hafta Pazartesi başlar. Giderler düşülmemiştir.';h.append(note);
+ }catch(e){if(h.spRequestId===id)h.textContent='Gelir raporu alınamadı. Lütfen tekrar deneyin.';}
+};
 </script>
 </body>
 </html>
