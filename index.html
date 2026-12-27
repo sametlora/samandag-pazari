@@ -4963,6 +4963,23 @@ async function adminDopingAction(orderId, action) {
     </script>
 
 
+<script>
+document.addEventListener('click',function spAdminScrollToContentV1(event){
+ const button=event.target.closest('#approvalDashboard .sp-admin-nav button');
+ if(!button)return;
+ if(button.matches('[onclick*="spAdminEnablePhone"],[onclick*="spAdminTestPhone"]'))return;
+ requestAnimationFrame(()=>{
+  const panel=document.getElementById('approvalDashboard');
+  const content=document.getElementById('approvalRows');
+  if(!panel||!content||panel.classList.contains('hidden'))return;
+  if(window.matchMedia('(max-width:760px)').matches){
+   content.scrollIntoView({behavior:'smooth',block:'start'});
+  }else{
+   panel.scrollTo({top:0,behavior:'smooth'});
+  }
+ });
+});
+</script>
 <style id="sp-admin-pro-theme">
 #approvalDashboard .sp-admin-shell{max-width:1440px;background:#f4f6fa;padding:20px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start;min-height:85vh}
 #approvalDashboard .sp-admin-shell>div{margin:0!important}
