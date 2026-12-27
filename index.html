@@ -4963,6 +4963,20 @@ async function adminDopingAction(orderId, action) {
     </script>
 
 
+<style id="sp-admin-pro-theme">
+#approvalDashboard .sp-admin-shell{max-width:1440px;background:#f4f6fa;padding:20px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start;min-height:85vh}
+#approvalDashboard .sp-admin-shell>div{margin:0!important}
+#approvalDashboard .sp-admin-shell>div:first-child{grid-column:1/-1;background:#0b1220;border-radius:14px;padding:20px}
+#approvalDashboard .sp-admin-shell>div:first-child h2{color:#f4c54f;letter-spacing:.02em}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav{display:flex;flex-direction:column;gap:7px;background:#101827;padding:14px;border-radius:14px;position:sticky;top:12px}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav:before{content:'YÖNETİM MENÜSÜ';font-size:11px;font-weight:800;letter-spacing:.12em;color:#aab6c9;padding:8px}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button{min-height:44px;text-align:left;padding:10px 12px;background:#1c283b;color:#f1f5f9;border:1px solid #334155;border-radius:8px;font-size:13px;font-weight:700}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button:hover,#approvalDashboard .sp-admin-shell>.sp-admin-nav>button:focus-visible{background:#f4c54f;color:#101827;border-color:#f4c54f}
+#approvalDashboard #spAdminPhoneStatus{color:#f4c54f;font-size:12px;overflow-wrap:anywhere}
+#approvalDashboard #spAdminPhoneStatus:empty{display:none}
+#approvalDashboard #approvalRows{min-width:0;background:white;border:1px solid #e2e8f0;border-radius:14px;padding:18px;min-height:400px;overflow-x:auto}
+@media(max-width:760px){#approvalDashboard{padding:6px}#approvalDashboard .sp-admin-shell{display:flex;flex-direction:column;padding:10px;gap:12px}#approvalDashboard .sp-admin-shell>div{width:100%}#approvalDashboard .sp-admin-shell>.sp-admin-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}#approvalDashboard .sp-admin-shell>.sp-admin-nav:before,#approvalDashboard #spAdminPhoneStatus{grid-column:1/-1}#approvalDashboard #approvalRows{padding:10px}}
+</style>
 <div id="approvalDashboard" class="hidden fixed inset-0 z-[120] bg-slate-950/80 p-4 overflow-y-auto">
 <div class="sp-admin-shell max-w-6xl mx-auto bg-white rounded-2xl p-5 space-y-4">
 <div class="flex flex-wrap items-center gap-3"><h2 class="font-black text-xl mr-auto">Yönetim Paneli</h2><button type="button" onclick="closeApprovalDashboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">Kapat ✕</button><button type="button" onclick="handleLogout()" title="Çıkış Yap" aria-label="Çıkış Yap" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2 rounded-full whitespace-nowrap"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></button></div>
