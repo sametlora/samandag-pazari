@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/ilan/:slug",
+      "destination": "/api/seo?slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/seo?mode=sitemap"
+    }
+  ]
+}
