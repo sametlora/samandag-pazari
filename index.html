@@ -4992,6 +4992,38 @@ document.addEventListener('click',function spAdminSelectedMenuV1(event){
 #approvalDashboard .sp-admin-shell .sp-admin-nav button.sp-admin-selected{background:#f4c54f!important;color:#101827!important;border-color:#e5b335!important;box-shadow:inset 4px 0 0 #9a680b,0 2px 8px #0003!important}
 #approvalDashboard .sp-admin-nav button.sp-admin-selected::after{content:' ✓';font-weight:900}
 </style>
+<style id="sp-admin-console-v2">
+#approvalDashboard{padding:0!important;background:#0b101b!important}
+#approvalDashboard .sp-admin-shell{max-width:none!important;min-height:100vh!important;border-radius:0!important;background:#0b101b!important;grid-template-columns:245px minmax(0,1fr)!important;gap:16px!important}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav{background:#111a29!important;border:1px solid #273244;gap:4px!important;padding:12px!important}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button{display:flex!important;align-items:center;gap:10px;min-height:40px!important;background:transparent!important;color:#cbd5e1!important;border:1px solid transparent!important;font-size:13px!important;padding:9px!important;box-shadow:none!important}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button:hover{background:#243044!important}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button.sp-admin-selected{background:#342b1c!important;color:#f4c54f!important;border-color:#6b5429!important}
+#approvalDashboard .sp-admin-nav>button i{width:18px;text-align:center;color:#a7b5c9}
+#approvalDashboard .sp-admin-nav>button.sp-admin-selected i{color:#f4c54f}
+#approvalDashboard .sp-admin-group{font-size:10px;letter-spacing:.12em;color:#94a3b8;font-weight:800;padding:13px 8px 4px;border-top:1px solid #273244}
+#approvalDashboard .sp-admin-menu-toggle{display:none}
+#approvalDashboard #approvalRows{background:#f8fafc!important;border-radius:12px!important}
+@media(max-width:760px){#approvalDashboard .sp-admin-shell>.sp-admin-nav{display:flex!important}#approvalDashboard .sp-admin-menu-toggle{display:inline-flex}#approvalDashboard .sp-admin-nav.sp-admin-collapsed{display:none!important}}
+</style>
+<script>
+(function spAdminConsoleV2(){
+ function setup(){
+ const panel=document.getElementById('approvalDashboard');if(!panel)return;
+ const nav=panel.querySelector('.sp-admin-nav');if(!nav)return;
+ const header=panel.querySelector('.sp-admin-shell>div:first-child');
+ if(header&&!header.querySelector('.sp-admin-menu-toggle')){const b=document.createElement('button');b.type='button';b.className='sp-admin-menu-toggle px-3 py-2 rounded border border-slate-500';b.textContent='☰ Menü';b.onclick=()=>{const closed=nav.classList.toggle('sp-admin-collapsed');b.setAttribute('aria-expanded',String(!closed));};header.insertBefore(b,header.children[1]);}
+ const groups=[['GENEL YÖNETİM',/Üye Onay|İlan Onay|Şikâyet|Görüntülenen/,'fa-layer-group'],['FİNANS',/Ödeme|Gelir|Üyelik Durum/,'fa-wallet'],['İŞLETME',/Kurumsal|Reklam/,'fa-store'],['BİLDİRİM VE GÜVENLİK',/Bildirim|Yedekleme|İşlem Geçmiş/,'fa-shield-halved']];
+ const buttons=Array.from(nav.querySelectorAll(':scope > button'));
+ if(buttons.every(b=>b.dataset.spConsole))return;
+ nav.querySelectorAll('.sp-admin-group').forEach(e=>e.remove());
+ for(const [name,pattern,icon] of groups){const items=buttons.filter(b=>pattern.test(b.textContent));if(!items.length)continue;const label=document.createElement('div');label.className='sp-admin-group';label.textContent=name;nav.append(label);for(const b of items){if(!b.dataset.spConsole){const i=document.createElement('i');i.className='fa-solid '+icon;i.setAttribute('aria-hidden','true');b.prepend(i);b.dataset.spConsole='1';}nav.append(b);}}
+ const status=document.getElementById('spAdminPhoneStatus');if(status)nav.append(status);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+ document.addEventListener('click',e=>{if(e.target.closest('#adminPanelButton'))setTimeout(setup,0);});
+})();
+</script>
 <style id="sp-admin-pro-theme">
 #approvalDashboard .sp-admin-shell{max-width:1440px;background:#f4f6fa;padding:20px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start;min-height:85vh}
 #approvalDashboard .sp-admin-shell>div{margin:0!important}
