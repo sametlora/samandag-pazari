@@ -1954,6 +1954,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         function spOwnerStatsHtml(item){
           return '<div data-sp-owner-stats="'+escapeHtml(String(item.id))+'" style="display:flex;flex-wrap:wrap;gap:8px;padding:6px;margin:4px 0;background:#f1f5f9;border-radius:6px;color:#334155;font-size:12px;font-weight:700" title="Yalnızca ilan sahibi görür"><span title="Görüntülenme"><i class="fa-regular fa-eye"></i> <b data-stat>…</b></span><span title="Favori"><i class="fa-solid fa-heart text-red-500"></i> <b data-stat>…</b></span><span title="Okunmamış mesaj"><i class="fa-regular fa-envelope text-blue-600"></i> <b data-stat>…</b></span><span title="Okunmamış bildirim"><i class="fa-regular fa-bell text-amber-600"></i> <b data-stat>…</b></span></div>';
         }
+        function spSeoTitle(item){if(!item._supabase||item.durum!=='yayinda'||item.onay_durumu!=='onaylandi'||!/^\d+$/.test(String(item.id)))return item.title;const slug=String(item.title||'ilan').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90)||'ilan';const title=String(item.title||'İlan').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return '<a href="/ilan/'+slug+'-'+item.id+'" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();event.stopPropagation();openDetailModal('+item.id+')}else{event.stopPropagation()}" style="color:inherit;text-decoration:none">'+title+'</a>';}
         function renderListings(items) {
             const key = viewMode + ':' + items.map(x => x.id).join(',');
             if (key !== spLastListKey) { spVisibleLimit = 20; spLastListKey = key; }
@@ -1993,7 +1994,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         <div class="p-3 flex-1 flex flex-col justify-between">
                             <div>
                                 <div class="text-[10px] text-slate-400 uppercase font-bold mb-0.5">${item.category} • ${item.location}</div>
-                                <h4 onclick="openDetailModal(${item.id})" class="font-bold text-xs text-slate-900 line-clamp-2 hover:text-amber-600 cursor-pointer mb-2">${item.title}</h4>
+                                <h4 onclick="openDetailModal(${item.id})" class="font-bold text-xs text-slate-900 line-clamp-2 hover:text-amber-600 cursor-pointer mb-2">${spSeoTitle(item)}</h4>
                                 ${getVehicleDamagePreviewHtml(item)}
                                 
                             </div>
@@ -2024,7 +2025,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                                         ${item.is_acil ? '<span class="badge-acil px-1.5 py-0.5 rounded text-[9px] font-bold">ACİL</span>' : ''}
                                 <span class="text-[10px] text-slate-400 font-semibold">${item.category}</span>
                             </div>
-                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${item.title}</h4>
+                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${spSeoTitle(item)}</h4>
                             ${getVehicleDamagePreviewHtml(item)}
                                 
                             ${isOwner ? spOwnerStatsHtml(item) : ''}
