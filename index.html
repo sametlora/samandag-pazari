@@ -4991,6 +4991,7 @@ async function openApprovalDashboard(){
  const {data,error}=await supabaseClient.rpc('admin_is_authorized');
  if(error || data!==true){alert('Yönetici yetkisi doğrulanamadı.');return;}
  document.getElementById('approvalDashboard').classList.remove('hidden');
+ void spPrepareAdminPush().catch(()=>{});
  await loadApprovalRows('members');
 }
 function spRestoreInlinePayment(){const h=document.getElementById('approvalRows');if(h.spPaymentBody){h.spPaymentModal.firstElementChild.append(h.spPaymentBody);h.spPaymentBody=null;h.spPaymentModal=null;}}
@@ -5228,32 +5229,106 @@ async function spStartQR(push=false){spStopQR();const panel=document.getElementB
 const spDrop=document.getElementById('spDrop');spDrop.addEventListener('dragover',e=>e.preventDefault());spDrop.addEventListener('drop',e=>{e.preventDefault();if(!document.getElementById('postImageFiles').disabled)handlePostImageFiles({target:{files:e.dataTransfer.files,value:'',disabled:false}});});
 (function(){const token=new URLSearchParams(location.hash.slice(1)).get('qr-upload') || new URLSearchParams(location.search).get('qr_upload');if(!token||! /^[0-9a-f-]{36}$/i.test(token))return;const client=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});const overlay=document.createElement('div');overlay.style='position:fixed;inset:0;z-index:2147483647;background:#0f172a;color:white;padding:24px;overflow:auto';overlay.innerHTML='<h1 style="font-size:24px;color:#fbbf24">Samandağ Pazarı</h1><p>Telefondan fotoğraf yükle</p><label>Galeriden seç <input id="spMobileFiles" type="file" accept="image/*" multiple></label><br><label>Kamera <input id="spMobileCamera" type="file" accept="image/*" capture="environment"></label><p id="spMobileStatus" role="status"></p>';document.body.append(overlay);const inputs=overlay.querySelectorAll('input');let busy=false;async function upload(e){if(busy)return;busy=true;inputs.forEach(i=>i.disabled=true);const files=Array.from(e.target.files).slice(0,25),status=overlay.querySelector('#spMobileStatus');let n=0;try{for(const file of files){const photo=await compressImageFile(file);const {data,error}=await client.rpc('upload_qr_photo',{p_token:token,p_photo_data:photo});if(error)throw error;n++;status.textContent=`%${Math.round(n/files.length*100)} • ${data.uploaded_count}/${data.max_photos} fotoğraf aktarıldı`; } }catch(err){status.textContent=`${n} fotoğraf aktarıldı. ${err.message}`;}finally{busy=false;inputs.forEach(i=>{i.disabled=false;i.value='';});}}inputs.forEach(i=>i.addEventListener('change',upload));})();
 </script><script>
-const spVapidPublic = 'BDiFBtDRkM_f1dkRpk7Gwe7q9ATQkIWx1Z28wccRUEmivPvQsVON6jUihdUOqPd5m9MIo0z6-jDo5_Sa03z4cqu';
-let spWorker = null;
-if ('serviceWorker' in navigator) spWorker = navigator.serviceWorker.register('/sw.js').catch(()=>null);
-function spPushKey(){const v=spVapidPublic.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(v+'='.repeat((4-v.length%4)%4)),c=>c.charCodeAt(0));}
-async function spEnablePush(){
- const status=document.getElementById('spPushStatus');
- try{
- if(!currentUser)throw Error('Önce hesabınıza giriş yapın.');
- if(!('Notification' in window)||!('PushManager' in window)||!spWorker)throw Error('iPhone kullanıyorsanız Safari paylaş menüsünden Ana Ekrana Ekle seçeneğini kullanın ve uygulamayı açın.');
- if(await Notification.requestPermission()!=='granted')throw Error('Bildirim izni verilmedi.');
- if(!await spWorker)throw Error('Bildirim servisi başlatılamadı.');
- const reg=await navigator.serviceWorker.ready;
- let sub=await reg.pushManager.getSubscription();
- if(sub){await sub.unsubscribe();}
- sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:spPushKey()});
- const {data:{user},error:authError}=await supabaseClient.auth.getUser();
- if(authError||!user){await sub.unsubscribe();throw Error('Tekrar giriş yapın.');}
- const {error}=await supabaseClient.from('push_subscriptions').upsert({user_id:user.id,endpoint:sub.endpoint,subscription:sub.toJSON(),device_name:'Mobil cihaz',active:true,updated_at:new Date().toISOString()},{onConflict:'endpoint'});
- if(error){await sub.unsubscribe();throw error;}
- status.textContent='Mobil bildirimler etkinleştirildi.';
- }catch(e){status.textContent=e.message||'Bildirim etkinleştirilemedi.';}
+const spVapidPublic = 'BDiFBtDRkM_f1dkRpk7Gwe7q9ATQkIWx1Z28wccRUEmivPvQsV0N6jUihdUOqPd5m9MIo0z6-jDo5_SaO3z4cqU';
+let spWorker=null,spPushRegistration=null,spPushExisting=null,spPushPrepared=false,spPushPrepFlight=null,spAdminKey=null,spAdminKeyUid=null,spAdminKeyFlight=null,spPushBusy=false;
+if('serviceWorker' in navigator) spWorker=navigator.serviceWorker.register('/sw.js').catch(()=>null);
+function spDecodePushKey(value){
+ const v=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+ const key=Uint8Array.from(atob(v+'='.repeat((4-v.length%4)%4)),c=>c.charCodeAt(0));
+ if(key.length!==65||key[0]!==4)throw Error('Bildirim anahtarı biçimi geçersiz.');
+ return key;
 }
-async function spAdminEnablePhone(){const out=document.getElementById('spAdminPhoneStatus');try{if(!('Notification' in window)||!('PushManager' in window)||!spWorker)throw Error('Ana ekrandaki uygulamadan açın.');if(await Notification.requestPermission()!=='granted')throw Error('Bildirim izni verilmedi.');out.textContent='Bildirim anahtarı alınıyor…';const {data,error}=await supabaseClient.functions.invoke('admin-push-test',{body:{action:'public-key'}});if(error||!data?.publicKey)throw Error('Sunucudan bildirim anahtarı alınamadı.');const v=data.publicKey.replace(/-/g,'+').replace(/_/g,'/');const key=Uint8Array.from(atob(v+'='.repeat((4-v.length%4)%4)),c=>c.charCodeAt(0));if(key.length!==65||key[0]!==4)throw Error('Sunucu anahtarı geçersiz.');if(!await spWorker)throw Error('Bildirim servisi başlatılamadı.');const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(sub){await sub.unsubscribe();}sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});const {data:{user},error:authError}=await supabaseClient.auth.getUser();if(authError||!user){await sub.unsubscribe();throw Error('Tekrar giriş yapın.');}const result=await supabaseClient.from('push_subscriptions').upsert({user_id:user.id,endpoint:sub.endpoint,subscription:sub.toJSON(),device_name:'Yönetici mobil cihaz',active:true,updated_at:new Date().toISOString()},{onConflict:'endpoint'});if(result.error){await sub.unsubscribe();throw result.error;}out.textContent='Telefon bildirimleri etkinleştirildi.';}catch(e){out.textContent=e.message||'Bildirim etkinleştirilemedi.';}}
+function spPushKey(){return spDecodePushKey(spVapidPublic);}
+function spPreparePushWorker(){
+ if(spPushPrepFlight)return spPushPrepFlight;
+ spPushPrepFlight=(async()=>{
+  if(!spWorker||!await spWorker)throw Error('Bildirim servisi başlatılamadı.');
+  const reg=await navigator.serviceWorker.ready;
+  if(!reg?.pushManager)throw Error('Bildirim servisi bulunamadı.');
+  spPushExisting=await reg.pushManager.getSubscription();spPushRegistration=reg;spPushPrepared=true;
+ })().finally(()=>spPushPrepFlight=null);
+ return spPushPrepFlight;
+}
+if(spWorker)void spPreparePushWorker().catch(()=>{});
+function spPrepareAdminPush(){
+ const uid=currentUser?.id;
+ if(!uid||!supabaseClient)return Promise.reject(Error('Önce yönetici hesabınıza giriş yapın.'));
+ if(spAdminKey&&spAdminKeyUid===uid)return Promise.resolve(spAdminKey);
+ if(spAdminKeyFlight?.uid===uid)return spAdminKeyFlight.promise;
+ const entry={uid,promise:null};
+ entry.promise=(async()=>{
+  const {data,error}=await supabaseClient.functions.invoke('admin-push-test',{body:{action:'public-key'}});
+  if(error||!data?.publicKey)throw Error('Sunucudan bildirim anahtarı alınamadı.');
+  const key=spDecodePushKey(data.publicKey);
+  if(currentUser?.id!==uid)throw Error('Oturum değişti. Tekrar giriş yapın.');
+  spAdminKey=key;spAdminKeyUid=uid;return key;
+ })().finally(()=>{if(spAdminKeyFlight===entry)spAdminKeyFlight=null;});
+ spAdminKeyFlight=entry;return entry.promise;
+}
+function spPushPlatform(){
+ const ios=/iPad|iPhone|iPod/i.test(navigator.userAgent||'')||((navigator.platform||'')==='MacIntel'&&navigator.maxTouchPoints>1);
+ const standalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
+ return {ios,standalone};
+}
+function spPushKeysEqual(a,b){if(!a)return null;const first=new Uint8Array(a);return first.length===b.length&&first.every((n,i)=>n===b[i]);}
+async function spPushActivate(out,key,device){
+ if(spPushBusy)return;
+ let stage='İzin';const uid=currentUser?.id;
+ spPushBusy=true;
+ try{
+  if(!uid||!supabaseClient){out.textContent='Önce hesabınıza giriş yapın.';return;}
+  const platform=spPushPlatform();
+  if(platform.ios&&!platform.standalone){out.textContent='iPhone ana ekranından Samandağ Pazarı uygulamasını açın.';return;}
+  if(!('Notification' in window)||!('PushManager' in window)||!spWorker){out.textContent='Bu tarayıcı bildirim aboneliğini desteklemiyor.';return;}
+  if(Notification.permission==='denied'){out.textContent='Bildirim izni kapalı. Cihaz ayarlarından izin verin.';return;}
+  if(Notification.permission!=='granted'){
+   const permission=await Notification.requestPermission();
+   out.textContent=permission==='granted'?'Bildirim izni verildi. Etkinleştirme düğmesine tekrar dokunun.':'Bildirim izni verilmedi.';
+   return;
+  }
+  stage='Servis';
+  if(!spPushPrepared||!spPushRegistration){await spPreparePushWorker();out.textContent='Bildirim servisi hazır. Etkinleştirme düğmesine tekrar dokunun.';return;}
+  stage='Abonelik';
+  let sub=spPushExisting;
+  if(sub){
+   const matches=spPushKeysEqual(sub.options?.applicationServerKey,key);
+   if(matches===false){out.textContent='Bu cihazın eski bildirim kaydı farklı bir anahtar kullanıyor. Mevcut kayıt korundu.';return;}
+  }else{
+   // Subscribe directly during the click, before network or session lookups.
+   sub=await spPushRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+   spPushExisting=sub;
+  }
+  stage='Hesap';
+  const {data:{user},error}=await supabaseClient.auth.getUser();
+  if(error||!user||user.id!==uid||currentUser?.id!==uid){out.textContent='Hesap doğrulanamadı. Abonelik korundu; tekrar giriş yapıp deneyin.';return;}
+  stage='Kayıt';
+  const result=await supabaseClient.from('push_subscriptions').upsert({user_id:user.id,endpoint:sub.endpoint,subscription:sub.toJSON(),device_name:device,active:true,updated_at:new Date().toISOString()},{onConflict:'endpoint'});
+  if(result.error){out.textContent='Bildirim aboneliği kaydedilemedi. Mevcut cihaz kaydı korundu; tekrar deneyin.';return;}
+  out.textContent=device==='Yönetici mobil cihaz'?'Telefon bildirimleri etkinleştirildi. Deneme bildirimi gönderebilirsiniz.':'Mobil bildirimler etkinleştirildi.';
+ }catch(e){
+  const name=/^[A-Za-z]{1,40}$/.test(e?.name||'')?e.name:'Hata';
+  out.textContent=stage+' aşaması başarısız ('+name+'). '+(stage==='Abonelik'?'Bildirim anahtarı ve cihazın eski kaydı kontrol edilmeli.':'Tekrar deneyin.');
+ }finally{spPushBusy=false;}
+}
+async function spEnablePush(){
+ const out=document.getElementById('spPushStatus');
+ try{await spPushActivate(out,spPushKey(),'Mobil cihaz');}catch(e){out.textContent='Bildirim anahtarı doğrulanamadı.';}
+}
+async function spAdminEnablePhone(){
+ const out=document.getElementById('spAdminPhoneStatus');
+ try{
+  if(!currentUser?.id){out.textContent='Önce yönetici hesabınıza giriş yapın.';return;}
+  const {ios,standalone}=spPushPlatform();if(ios&&!standalone){out.textContent='Ana ekrandaki Samandağ Pazarı uygulamasını açın.';return;}
+  if(!spAdminKey||spAdminKeyUid!==currentUser.id){
+   out.textContent='Sunucu anahtarı hazırlanıyor…';
+   await spPrepareAdminPush();out.textContent='Sunucu anahtarı hazır. Telefon Bildirimlerini Etkinleştir düğmesine tekrar dokunun.';return;
+  }
+  await spPushActivate(out,spAdminKey,'Yönetici mobil cihaz');
+ }catch(e){out.textContent='Sunucudan bildirim anahtarı alınamadı. Tekrar deneyin.';}
+}
 async function spAdminTestPhone(){const out=document.getElementById('spAdminPhoneStatus');out.textContent='Gönderiliyor…';try{const {data,error}=await supabaseClient.functions.invoke('admin-push-test',{body:{}});if(error||!data?.success)throw Error('Deneme bildirimi gönderilemedi. Önce telefon bildirimlerini etkinleştirin; tekrar denemeden önce 30 saniye bekleyin.');out.textContent='Deneme bildirimi gönderildi.';}catch(e){out.textContent=e.message;}}
 async function spDisablePush(show=true){
- try{const reg=await navigator.serviceWorker?.getRegistration('/');const sub=await reg?.pushManager.getSubscription();if(sub){const endpoint=sub.endpoint;await sub.unsubscribe();await supabaseClient.from('push_subscriptions').delete().eq('endpoint',endpoint); }if(show)document.getElementById('spPushStatus').textContent='Bu cihazda bildirimler kapatıldı.';}catch(e){if(show)document.getElementById('spPushStatus').textContent='Bildirim kapatılamadı.';}
+ try{const reg=await navigator.serviceWorker?.getRegistration('/');const sub=await reg?.pushManager.getSubscription();if(sub){const endpoint=sub.endpoint;await sub.unsubscribe();spPushExisting=null;spPushPrepared=false;await supabaseClient.from('push_subscriptions').delete().eq('endpoint',endpoint); }if(show)document.getElementById('spPushStatus').textContent='Bu cihazda bildirimler kapatıldı.';}catch(e){if(show)document.getElementById('spPushStatus').textContent='Bildirim kapatılamadı.';}
 }
 </script><style>
 #detailModal>div{max-width:1440px}#spDetailTools,#spDetailPath{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#spDetailTools button,#spDetailPath button,#spSellerTools button,#spOwnerTools button{padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:600}#spDetailPath button{border:0;color:#92400e;padding:3px}#spDetailSpecs>div{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;border-bottom:1px solid #e2e8f0;font-size:12px}#spDetailSpecs>div:nth-child(odd){background:#f8fafc}#spDetailSpecs strong{text-align:right}#modalThumbnails{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#modalThumbnails>*{margin:0!important;max-width:100%}#spOwnerTools,#spSellerTools{display:grid;gap:7px}#spSellerTools button{color:white} @media(min-width:1024px){#spDetailGrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(240px,.85fr) minmax(220px,.8fr);gap:18px}#spDetailGrid>*{grid-column:auto!important;min-width:0}}@media print{body>*{display:none!important}body>#detailModal{display:block!important;position:static!important;background:white!important;overflow:visible!important}#detailModal>div,#detailModal>div>div{max-height:none!important;overflow:visible!important;box-shadow:none!important}#detailModal button,#spSellerTools,#spOwnerTools,#modalOwnerControls{display:none!important}}
