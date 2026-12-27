@@ -4980,6 +4980,18 @@ document.addEventListener('click',function spAdminScrollToContentV1(event){
  });
 });
 </script>
+<script>
+document.addEventListener('click',function spAdminSelectedMenuV1(event){
+ const button=event.target.closest('#approvalDashboard .sp-admin-nav button');
+ if(!button)return;
+ const nav=button.closest('.sp-admin-nav');
+ nav.querySelectorAll('button').forEach(b=>{b.classList.toggle('sp-admin-selected',b===button);if(b===button)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+});
+</script>
+<style>
+#approvalDashboard .sp-admin-shell .sp-admin-nav button.sp-admin-selected{background:#f4c54f!important;color:#101827!important;border-color:#e5b335!important;box-shadow:inset 4px 0 0 #9a680b,0 2px 8px #0003!important}
+#approvalDashboard .sp-admin-nav button.sp-admin-selected::after{content:' ✓';font-weight:900}
+</style>
 <style id="sp-admin-pro-theme">
 #approvalDashboard .sp-admin-shell{max-width:1440px;background:#f4f6fa;padding:20px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start;min-height:85vh}
 #approvalDashboard .sp-admin-shell>div{margin:0!important}
