@@ -5025,11 +5025,12 @@ document.addEventListener('click',function spAdminSelectedMenuV1(event){
  const nav=panel.querySelector('.sp-admin-nav');if(!nav)return;
  const header=panel.querySelector('.sp-admin-shell>div:first-child');
  if(header&&!header.querySelector('.sp-admin-menu-toggle')){const b=document.createElement('button');b.type='button';b.className='sp-admin-menu-toggle px-3 py-2 rounded border border-slate-500';b.textContent='☰ Menü';b.onclick=()=>{const closed=nav.classList.toggle('sp-admin-collapsed');b.setAttribute('aria-expanded',String(!closed));};header.insertBefore(b,header.children[1]);}
- const groups=[['GENEL YÖNETİM',/Üye Onay|İlan Onay|Şikâyet|Görüntülenen/,'fa-layer-group'],['FİNANS',/Ödeme|Gelir|Üyelik Durum/,'fa-wallet'],['İŞLETME',/Kurumsal|Reklam/,'fa-store'],['BİLDİRİM VE GÜVENLİK',/Bildirim|Yedekleme|İşlem Geçmiş/,'fa-shield-halved']];
+ const groups=[['GENEL YÖNETİM',/Üye Onay|İlan Onay|Şikâyet|Görüntülenen/,'fa-layer-group','green'],['FİNANS',/Ödeme|Gelir|Üyelik Durum/,'fa-wallet','gold'],['İŞLETME',/Kurumsal|Reklam/,'fa-store','cyan'],['BİLDİRİM VE GÜVENLİK',/Bildirim|Yedekleme|İşlem Geçmiş/,'fa-shield-halved','purple']];
+ const toneFor=(label,fallback)=>{if(/Şikâyet/.test(label))return 'rose';if(/Telefon Bildirimlerini|Üye Onay|İlan Onay|Üyelik Durum|Gelir/.test(label))return 'green';if(/Deneme Bildirimi|Görüntülenen/.test(label))return 'blue';if(/Yedekleme|Ödeme/.test(label))return 'gold';if(/İşlem Geçmiş/.test(label))return 'purple';return fallback;};
  const buttons=Array.from(nav.querySelectorAll(':scope > button'));
  if(buttons.every(b=>b.dataset.spConsole))return;
  nav.querySelectorAll('.sp-admin-group').forEach(e=>e.remove());
- for(const [name,pattern,icon] of groups){const items=buttons.filter(b=>pattern.test(b.textContent));if(!items.length)continue;const label=document.createElement('div');label.className='sp-admin-group';label.textContent=name;nav.append(label);for(const b of items){if(!b.dataset.spConsole){const i=document.createElement('i');i.className='fa-solid '+icon;i.setAttribute('aria-hidden','true');b.prepend(i);b.dataset.spConsole='1';}nav.append(b);}}
+ for(const [name,pattern,icon,tone] of groups){const items=buttons.filter(b=>pattern.test(b.textContent));if(!items.length)continue;const label=document.createElement('div');label.className='sp-admin-group';label.dataset.spAdminTone=tone;label.textContent=name;nav.append(label);for(const b of items){b.dataset.spAdminTone=toneFor(b.textContent,tone);if(!b.dataset.spConsole){const i=document.createElement('i');i.className='fa-solid '+icon;i.setAttribute('aria-hidden','true');b.prepend(i);b.dataset.spConsole='1';}nav.append(b);}}
  const status=document.getElementById('spAdminPhoneStatus');if(status)nav.append(status);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
@@ -6468,5 +6469,31 @@ window.spOpenSystemHealthV1=async function(){spRestoreInlinePayment();const h=do
  styleTitles();
 })();
 </script>
+<style id="sp-admin-color-headings-v1">
+#approvalDashboard [data-sp-admin-tone="green"]{--sp-admin-label:#6ee7b7;--sp-admin-tint:#15352e;}
+#approvalDashboard [data-sp-admin-tone="gold"]{--sp-admin-label:#f9cf76;--sp-admin-tint:#3b3021;}
+#approvalDashboard [data-sp-admin-tone="cyan"]{--sp-admin-label:#67e8f9;--sp-admin-tint:#16353f;}
+#approvalDashboard [data-sp-admin-tone="purple"]{--sp-admin-label:#c4b5fd;--sp-admin-tint:#302943;}
+#approvalDashboard [data-sp-admin-tone="blue"]{--sp-admin-label:#93c5fd;--sp-admin-tint:#20344e;}
+#approvalDashboard [data-sp-admin-tone="rose"]{--sp-admin-label:#fda4af;--sp-admin-tint:#422735;}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav .sp-admin-group[data-sp-admin-tone]{
+ color:var(--sp-admin-label)!important;background:var(--sp-admin-tint)!important;
+ border-top:0!important;border-left:3px solid var(--sp-admin-label);border-radius:5px;padding:8px 10px!important;
+ font-size:11px!important;letter-spacing:.08em!important;font-weight:800!important;margin-top:8px;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]:not(.sp-admin-selected){
+ color:var(--sp-admin-label)!important;font-weight:750!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]:not(.sp-admin-selected) i{
+ color:var(--sp-admin-label)!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]:not(.sp-admin-selected):hover,
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]:not(.sp-admin-selected):focus-visible{
+ color:var(--sp-admin-label)!important;background:var(--sp-admin-tint)!important;border-color:var(--sp-admin-label)!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button.sp-admin-selected{color:#f4c54f!important;background:#342b1c!important;border-color:#b68d3a!important;}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button.sp-admin-selected i{color:#f4c54f!important;}
+@media(max-width:760px){#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]{font-size:14px!important;min-height:44px!important;white-space:normal}#approvalDashboard .sp-admin-shell>.sp-admin-nav .sp-admin-group[data-sp-admin-tone]{font-size:11px!important}}
+</style>
 </body>
 </html>
