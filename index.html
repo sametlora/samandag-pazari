@@ -5028,10 +5028,12 @@ document.addEventListener('click',function spAdminSelectedMenuV1(event){
  const groups=[['GENEL YÖNETİM',/Üye Onay|İlan Onay|Şikâyet|Görüntülenen/,'fa-layer-group','green'],['FİNANS',/Ödeme|Gelir|Üyelik Durum/,'fa-wallet','gold'],['İŞLETME',/Kurumsal|Reklam/,'fa-store','cyan'],['BİLDİRİM VE GÜVENLİK',/Bildirim|Yedekleme|İşlem Geçmiş/,'fa-shield-halved','purple']];
  const toneFor=(label,fallback)=>{if(/Şikâyet/.test(label))return 'rose';if(/Telefon Bildirimlerini|Üye Onay|İlan Onay|Üyelik Durum|Gelir/.test(label))return 'green';if(/Deneme Bildirimi|Görüntülenen/.test(label))return 'blue';if(/Yedekleme|Ödeme/.test(label))return 'gold';if(/İşlem Geçmiş/.test(label))return 'purple';return fallback;};
  const iconFor=(label,fallback)=>{const pairs=[[/Şikâyet/,'fa-triangle-exclamation'],[/Görüntülenen/,'fa-chart-simple'],[/Üye Onay/,'fa-user-check'],[/İlan Onay/,'fa-clipboard-check'],[/Bekleyen Ödeme/,'fa-hourglass-half'],[/Üyelik Durum/,'fa-id-card'],[/Gelir/,'fa-chart-line'],[/Üyelik Ödeme/,'fa-credit-card'],[/Doping/,'fa-bolt'],[/Kurumsal Başvuru/,'fa-building'],[/Kurumsal Ödeme/,'fa-money-check-dollar'],[/Kurumsal Paket/,'fa-boxes-stacked'],[/Reklam/,'fa-bullhorn'],[/Telefon Bildirim/,'fa-mobile-screen-button'],[/Deneme Bildirimi/,'fa-bell'],[/Yedekleme/,'fa-database'],[/İşlem Geçmiş/,'fa-clock-rotate-left']];return pairs.find(([pattern])=>pattern.test(label))?.[1]||fallback;};
+ const cardTones={"Şikâyet Edilen İlanlar":"complaints","En Çok Görüntülenen İlanlar":"popular","Üye Onayları":"members","İlan Onayları":"listings","Bekleyen Ödemeler":"pending","Üyelik Durumları":"membership","Gelir Raporları":"revenue","Üyelik Ödemeleri":"membership-pay","Doping Ödemeleri":"doping","Kurumsal Ödemeler":"corporate-pay","Kurumsal Başvurular":"corporate","Kurumsal Paketler":"corporate-packs","Reklam Yönetimi":"ads","Telefon Bildirimlerini Etkinleştir":"phone","Deneme Bildirimi Gönder":"test","Yedekleme ve Hata Kayıtları":"backup","Yönetici İşlem Geçmişi":"audit"};
  const buttons=Array.from(nav.querySelectorAll(':scope > button'));
+ const assigned=new Set();
  if(buttons.every(b=>b.dataset.spConsole))return;
  nav.querySelectorAll('.sp-admin-group').forEach(e=>e.remove());
- for(const [name,pattern,icon,tone] of groups){const items=buttons.filter(b=>pattern.test(b.textContent));if(!items.length)continue;const label=document.createElement('div');label.className='sp-admin-group';label.dataset.spAdminTone=tone;label.textContent=name;nav.append(label);for(const b of items){b.dataset.spAdminTone=toneFor(b.textContent,tone);if(!b.dataset.spConsole){const i=document.createElement('i');i.className='fa-solid '+iconFor(b.textContent,icon);i.setAttribute('aria-hidden','true');b.prepend(i);b.dataset.spConsole='1';}nav.append(b);}}
+ for(const [name,pattern,icon,tone] of groups){const items=buttons.filter(b=>!assigned.has(b)&&pattern.test(b.textContent));if(!items.length)continue;const label=document.createElement('div');label.className='sp-admin-group';label.dataset.spAdminTone=tone;label.textContent=name;nav.append(label);for(const b of items){assigned.add(b);b.dataset.spAdminTone=toneFor(b.textContent,tone);b.dataset.spAdminCard=cardTones[b.textContent.trim()]||'default';if(!b.dataset.spConsole){const i=document.createElement('i');i.className='fa-solid '+iconFor(b.textContent,icon);i.setAttribute('aria-hidden','true');b.prepend(i);b.dataset.spConsole='1';}nav.append(b);}}
  const status=document.getElementById('spAdminPhoneStatus');if(status)nav.append(status);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
@@ -6584,6 +6586,78 @@ window.spOpenSystemHealthV1=async function(){spRestoreInlinePayment();const h=do
 }
 @media(max-width:350px){#approvalDashboard .sp-admin-shell>.sp-admin-nav{grid-template-columns:minmax(0,1fr)!important;}}
 @media(prefers-reduced-motion:reduce){#approvalDashboard .sp-admin-shell>.sp-admin-nav>button{transition:none!important;}}
+</style>
+
+<style id="spAdminVividCardsV1">
+#approvalDashboard [data-sp-admin-card="complaints"]{--sp-card-accent:#F43F62;--sp-card-start:#ac3250;--sp-card-end:#321b32;--sp-card-icon:#6e2641;}
+#approvalDashboard [data-sp-admin-card="popular"]{--sp-card-accent:#2989FC;--sp-card-start:#2065bb;--sp-card-end:#11274b;--sp-card-icon:#194582;}
+#approvalDashboard [data-sp-admin-card="members"]{--sp-card-accent:#11BA76;--sp-card-start:#10875e;--sp-card-end:#0e2f35;--sp-card-icon:#0f5a49;}
+#approvalDashboard [data-sp-admin-card="listings"]{--sp-card-accent:#93C522;--sp-card-start:#5f8025;--sp-card-end:#223028;--sp-card-icon:#455e26;}
+#approvalDashboard [data-sp-admin-card="pending"]{--sp-card-accent:#F5AF16;--sp-card-start:#966f1e;--sp-card-end:#322d26;--sp-card-icon:#6e5521;}
+#approvalDashboard [data-sp-admin-card="membership"]{--sp-card-accent:#09B7B0;--sp-card-start:#0a8486;--sp-card-end:#0c2e3f;--sp-card-icon:#0b5862;}
+#approvalDashboard [data-sp-admin-card="revenue"]{--sp-card-accent:#20A853;--sp-card-start:#1a7a46;--sp-card-end:#102c30;--sp-card-icon:#15523b;}
+#approvalDashboard [data-sp-admin-card="membership-pay"]{--sp-card-accent:#EF6C33;--sp-card-start:#a95130;--sp-card-end:#31222b;--sp-card-icon:#6c392d;}
+#approvalDashboard [data-sp-admin-card="doping"]{--sp-card-accent:#963BFF;--sp-card-start:#6c2fbd;--sp-card-end:#231a4b;--sp-card-icon:#472483;}
+#approvalDashboard [data-sp-admin-card="corporate-pay"]{--sp-card-accent:#CC863D;--sp-card-start:#916337;--sp-card-end:#2c262c;--sp-card-icon:#5d4431;}
+#approvalDashboard [data-sp-admin-card="corporate"]{--sp-card-accent:#6656E8;--sp-card-start:#4a42ad;--sp-card-end:#1b1f48;--sp-card-icon:#323079;}
+#approvalDashboard [data-sp-admin-card="corporate-packs"]{--sp-card-accent:#15A8D8;--sp-card-start:#137aa2;--sp-card-end:#0e2c45;--sp-card-icon:#105273;}
+#approvalDashboard [data-sp-admin-card="ads"]{--sp-card-accent:#F533AE;--sp-card-start:#ad2985;--sp-card-end:#32193e;--sp-card-icon:#6e2161;}
+#approvalDashboard [data-sp-admin-card="phone"]{--sp-card-accent:#24C9A1;--sp-card-start:#1b8473;--sp-card-end:#11313c;--sp-card-icon:#17605b;}
+#approvalDashboard [data-sp-admin-card="test"]{--sp-card-accent:#B64FFF;--sp-card-start:#823dbd;--sp-card-end:#281d4b;--sp-card-icon:#542d83;}
+#approvalDashboard [data-sp-admin-card="backup"]{--sp-card-accent:#E9B343;--sp-card-start:#8f7238;--sp-card-end:#302d2d;--sp-card-icon:#695734;}
+#approvalDashboard [data-sp-admin-card="audit"]{--sp-card-accent:#DE4A98;--sp-card-start:#9d3976;--sp-card-end:#2e1d3b;--sp-card-icon:#652b58;}
+#approvalDashboard .sp-admin-shell>div:first-child h2{
+ position:relative;padding-left:63px;min-height:50px;display:flex;flex-direction:column;justify-content:center;
+}
+#approvalDashboard .sp-admin-shell>div:first-child h2::before{
+ content:'SAMANDAĞ PAZARI';color:#f4d584;font-size:10px;letter-spacing:.12em;margin-bottom:3px;
+}
+#approvalDashboard .sp-admin-shell>div:first-child h2::after{
+ content:'S2E';position:absolute;width:49px;height:49px;left:0;top:50%;transform:translateY(-50%);
+ display:flex;align-items:center;justify-content:center;color:#101827;
+ background:linear-gradient(135deg,#ffde83,#e8b541);border-radius:11px;font-weight:900;font-size:17px;
+ box-shadow:0 3px 14px #b28b3d45;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav .sp-admin-group[data-sp-admin-tone]{
+ background:none!important;color:#f7d789!important;border:0!important;border-bottom:1px solid #9c7e4588!important;
+ padding:10px 3px 7px!important;box-shadow:none!important;border-radius:0!important;font-size:11px!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card]{
+ isolation:isolate;position:relative;overflow:hidden;min-height:62px!important;padding:9px 10px 15px!important;
+ background:linear-gradient(125deg,var(--sp-card-start,#2a3b57),var(--sp-card-end,#172238))!important;
+ border:1px solid var(--sp-card-accent,#64748b)!important;
+ color:white!important;text-shadow:0 1px 2px #0004;font-weight:800!important;line-height:1.3;
+ border-radius:12px!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card]:not(.sp-admin-selected){
+ color:white!important;background:linear-gradient(125deg,var(--sp-card-start,#2a3b57),var(--sp-card-end,#172238))!important;
+ border-color:var(--sp-card-accent,#64748b)!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card]::before{
+ content:'';position:absolute;bottom:3px;left:8px;right:8px;height:3px;border-radius:2px;
+ background:var(--sp-card-accent,#64748b);pointer-events:none;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card] i,
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card]:not(.sp-admin-selected) i{
+ color:white!important;background:var(--sp-card-icon,#27354c)!important;border:1px solid var(--sp-card-accent,#64748b)!important;
+ box-shadow:none!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card]:not(.sp-admin-selected):hover,
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card]:not(.sp-admin-selected):focus-visible{
+ color:white!important;background:linear-gradient(125deg,var(--sp-card-start,#2a3b57),var(--sp-card-end,#172238))!important;
+ border-color:var(--sp-card-accent,#64748b)!important;box-shadow:0 0 0 2px var(--sp-card-accent,#64748b),0 6px 20px #0005!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card].sp-admin-selected{
+ color:white!important;background:linear-gradient(125deg,var(--sp-card-start,#2a3b57),var(--sp-card-end,#172238))!important;
+ border:2px solid #f8d786!important;box-shadow:0 0 0 2px #d3a84f60,0 0 12px #d3a84f55!important;
+}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card].sp-admin-selected i{color:white!important;background:var(--sp-card-icon,#27354c)!important;border-color:#f8d786!important;}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card].sp-admin-selected::after{color:#fff1ba!important;}
+@media(max-width:760px){
+ #approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card]{min-height:76px!important;padding:8px 8px 14px!important;line-height:1.3;font-size:12.5px!important;}
+ #approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card] i{width:28px!important;flex-basis:28px;height:28px;border-radius:7px;}
+ #approvalDashboard .sp-admin-shell>div:first-child h2{font-size:19px!important;}
+}
 </style>
 </body>
 </html>
