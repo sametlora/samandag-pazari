@@ -1697,8 +1697,19 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         }
 
         // --- 2. KATEGORİ & FİLTRELEME ---
+        function spCategoryTone(category) {
+            const root=Object.prototype.hasOwnProperty.call(categoryParentByChild,category)?categoryParentByChild[category]:category;
+            const tones={
+                'all':'gold','Emlak':'green','Vasıta':'blue','Yedek Parça & Aksesuar':'copper',
+                'İkinci El ve Sıfır Alışveriş':'teal','Giyim':'rose','İş Makineleri & Sanayi':'amber',
+                'Hizmetler':'indigo','Özel Ders Verenler':'violet','İş İlanları':'navy',
+                'Hayvanlar Alemi':'forest','Yardımcı Arayanlar':'plum'
+            };
+            return Object.prototype.hasOwnProperty.call(tones,root)?tones[root]:'navy';
+        }
         function renderCategoryTree() {
             const container = document.getElementById('categoryTreeContainer');
+            document.getElementById('currentCategoryTitle')?.setAttribute('data-sp-category-tone',spCategoryTone(selectedCategory));
             container.innerHTML = categoriesData.map(cat => {
                 const active = selectedCategory === cat.id;
                 const childSelected = (cat.children || []).includes(selectedCategory);
@@ -1707,8 +1718,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     <div class="flex items-center gap-1">
                         <button type="button"
                             ${cat.children?.length ? `onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" aria-expanded="false" aria-controls="${groupId}"` : `onclick="selectCategory(${JSON.stringify(cat.id).replace(/"/g, '&quot;')})"`}
-                            class="flex-1 min-w-0 flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${active || childSelected ? 'bg-amber-50 text-amber-900 font-bold' : 'hover:bg-slate-100 text-slate-700'}">
-                            <span class="flex items-center space-x-2.5 min-w-0"><i class="fa-solid ${cat.icon} w-4 text-center"></i><span class="text-left">${cat.name}</span></span>
+                            data-sp-category-tone="${spCategoryTone(cat.id)}" data-sp-category-selected="${active || childSelected}" class="sp-color-category flex-1 min-w-0 flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${active || childSelected ? 'bg-amber-50 text-amber-900 font-bold' : 'hover:bg-slate-100 text-slate-700'}">
+                            <span class="sp-color-category-label flex items-center space-x-2.5 min-w-0"><i class="fa-solid ${cat.icon} w-4 text-center" aria-hidden="true"></i><span class="text-left">${cat.name}</span></span>
                             <span class="text-[10px] px-1.5 py-0.5 rounded ${active ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-500'} font-semibold">${getCategoryCount(cat.id)}</span>
                         </button>
                         ${cat.children?.length ? `<button type="button" aria-label="${cat.name} alt kategorilerini aç/kapat" aria-controls="${groupId}" onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" class="px-2 py-2 text-slate-500 hover:text-amber-600" title="Alt kategoriler"><i class="fa-solid fa-chevron-down"></i></button>` : ''}
@@ -1995,7 +2006,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         <div class="p-3 flex-1 flex flex-col justify-between">
                             <div>
                                 <div class="text-[10px] text-slate-400 uppercase font-bold mb-0.5">${item.category} • ${item.location}</div>
-                                <h4 onclick="openDetailModal(${item.id})" class="font-bold text-xs text-slate-900 line-clamp-2 hover:text-amber-600 cursor-pointer mb-2">${spSeoTitle(item)}</h4>
+                                <h4 onclick="openDetailModal(${item.id})" data-sp-category-tone="${spCategoryTone(item.category)}" class="sp-color-listing-title font-bold text-xs text-slate-900 line-clamp-2 hover:text-amber-600 cursor-pointer mb-2">${spSeoTitle(item)}</h4>
                                 ${getVehicleDamagePreviewHtml(item)}
                                 
                             </div>
@@ -2026,7 +2037,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                                         ${item.is_acil ? '<span class="badge-acil px-1.5 py-0.5 rounded text-[9px] font-bold">ACİL</span>' : ''}
                                 <span class="text-[10px] text-slate-400 font-semibold">${item.category}</span>
                             </div>
-                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${spSeoTitle(item)}</h4>
+                            <h4 data-sp-category-tone="${spCategoryTone(item.category)}" class="sp-color-listing-title font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${spSeoTitle(item)}</h4>
                             ${getVehicleDamagePreviewHtml(item)}
                                 
                             ${isOwner ? spOwnerStatsHtml(item) : ''}
@@ -5014,12 +5025,11 @@ document.addEventListener('click',function spAdminSelectedMenuV1(event){
  const nav=panel.querySelector('.sp-admin-nav');if(!nav)return;
  const header=panel.querySelector('.sp-admin-shell>div:first-child');
  if(header&&!header.querySelector('.sp-admin-menu-toggle')){const b=document.createElement('button');b.type='button';b.className='sp-admin-menu-toggle px-3 py-2 rounded border border-slate-500';b.textContent='☰ Menü';b.onclick=()=>{const closed=nav.classList.toggle('sp-admin-collapsed');b.setAttribute('aria-expanded',String(!closed));};header.insertBefore(b,header.children[1]);}
- const groups=[['GENEL YÖNETİM',/Üye Onay|İlan Onay|Şikâyet|Görüntülenen/,'fa-layer-group','green'],['FİNANS',/Ödeme|Gelir|Üyelik Durum/,'fa-wallet','gold'],['İŞLETME',/Kurumsal|Reklam/,'fa-store','cyan'],['BİLDİRİM VE GÜVENLİK',/Bildirim|Yedekleme|İşlem Geçmiş/,'fa-shield-halved','purple']];
- const toneFor=(label,fallback)=>{if(/Şikâyet/.test(label))return 'rose';if(/Telefon Bildirimlerini|Üye Onay|İlan Onay|Üyelik Durum|Gelir/.test(label))return 'green';if(/Deneme Bildirimi|Görüntülenen/.test(label))return 'blue';if(/Yedekleme|Ödeme/.test(label))return 'gold';if(/İşlem Geçmiş/.test(label))return 'purple';return fallback;};
+ const groups=[['GENEL YÖNETİM',/Üye Onay|İlan Onay|Şikâyet|Görüntülenen/,'fa-layer-group'],['FİNANS',/Ödeme|Gelir|Üyelik Durum/,'fa-wallet'],['İŞLETME',/Kurumsal|Reklam/,'fa-store'],['BİLDİRİM VE GÜVENLİK',/Bildirim|Yedekleme|İşlem Geçmiş/,'fa-shield-halved']];
  const buttons=Array.from(nav.querySelectorAll(':scope > button'));
  if(buttons.every(b=>b.dataset.spConsole))return;
  nav.querySelectorAll('.sp-admin-group').forEach(e=>e.remove());
- for(const [name,pattern,icon,tone] of groups){const items=buttons.filter(b=>pattern.test(b.textContent));if(!items.length)continue;const label=document.createElement('div');label.className='sp-admin-group';label.dataset.spAdminTone=tone;label.textContent=name;nav.append(label);for(const b of items){b.dataset.spAdminTone=toneFor(b.textContent,tone);if(!b.dataset.spConsole){const i=document.createElement('i');i.className='fa-solid '+icon;i.setAttribute('aria-hidden','true');b.prepend(i);b.dataset.spConsole='1';}nav.append(b);}}
+ for(const [name,pattern,icon] of groups){const items=buttons.filter(b=>pattern.test(b.textContent));if(!items.length)continue;const label=document.createElement('div');label.className='sp-admin-group';label.textContent=name;nav.append(label);for(const b of items){if(!b.dataset.spConsole){const i=document.createElement('i');i.className='fa-solid '+icon;i.setAttribute('aria-hidden','true');b.prepend(i);b.dataset.spConsole='1';}nav.append(b);}}
  const status=document.getElementById('spAdminPhoneStatus');if(status)nav.append(status);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
@@ -5079,7 +5089,7 @@ async function spOpenInlinePayment(kind){
  host.spController?.abort();host.spController=null;host.spRequestId=(host.spRequestId||0)+1;
  const modal=document.getElementById(kind==='membership'?'adminMembershipModal':'adminDopingModal');
  const body=modal.firstElementChild.lastElementChild;
- spRestoreInlinePayment();host.replaceChildren(body);host.spPaymentBody=body;host.spPaymentModal=modal;
+ spRestoreInlinePayment();const contentTitle=document.createElement('h3');contentTitle.textContent=kind==='membership'?'Üyelik Ödeme Talepleri':'Doping Ödeme Talepleri';host.replaceChildren(contentTitle,body);host.spPaymentBody=body;host.spPaymentModal=modal;
  host.spKind=kind;
  if(kind==='membership')await loadAdminMembershipPayments();else await loadAdminDopingOrders();
 }
@@ -5099,7 +5109,8 @@ async function loadApprovalRows(kind,page=0){
  if(host.spRequestId!==requestId)return;
  if(error)throw error;
  host.replaceChildren();
- if(!data?.length){host.textContent='Kayıt bulunamadı.';return;}
+ const pageTitle=document.createElement('h3');pageTitle.textContent=member?'Üye Onayları':'İlan Onayları';host.append(pageTitle);
+ if(!data?.length){const empty=document.createElement('p');empty.textContent='Kayıt bulunamadı.';host.append(empty);return;}
  const expiryByUser=new Map();let expiryError=false;
  if(!member){
  const ids=[...new Set(data.map(r=>r.user_id).filter(Boolean))];
@@ -5115,7 +5126,7 @@ async function loadApprovalRows(kind,page=0){
  for(const r of data){
  const card=document.createElement('div');card.className='border rounded-xl p-3 space-y-2';
  const fields=member?{ 'Ad soyad':r.full_name,'E-posta':r.email,'Telefon':r.phone,'Durum':({pending:'Onay bekliyor',approved:'✓ Onaylı Üye',rejected:'Reddedildi',suspended:'Askıda'}[r.status]||r.status),'E-posta doğrulaması':r.email_verified?'Evet':'Hayır','Kayıt tarihi':r.registered_at,'İlan sayısı':r.listing_count }:{'İlan':r.baslik,'Üye':r.full_name,'E-posta':r.email,'Telefon':r.telefon,'Fiyat':r.fiyat,'Kategori':r.kategori,'Açıklama':r.aciklama,'Yayın durumu':r.durum,'Onay durumu':r.onay_durumu};
- for(const [k,v] of Object.entries(fields)){const line=document.createElement('div');line.className='text-sm whitespace-pre-wrap break-words';line.textContent=k+': '+(v??'—');card.append(line);}
+ for(const [k,v] of Object.entries(fields)){const line=document.createElement('div');line.className='text-sm whitespace-pre-wrap break-words';const label=document.createElement('strong');label.className='sp-admin-field-label';label.textContent=k+': ';const value=document.createElement('span');value.textContent=String(v??'—');if(/^(Durum|Yayın durumu|Onay durumu)$/.test(k)){const state=String(v??'').toLocaleLowerCase('tr-TR');value.dataset.spAdminFieldTone=/bekle|pending/.test(state)?'amber':/red|askı|aski|pasif|silindi/.test(state)?'red':/onay|approved|yayında|yayinda/.test(state)?'green':'blue';}line.append(label,value);card.append(line);}
  if(!member){const photoButton=document.createElement('button');photoButton.type='button';photoButton.className='border rounded p-2 text-sm';photoButton.textContent='Fotoğrafları göster';const photoHost=document.createElement('div');card.append(photoButton,photoHost);photoButton.onclick=async()=>{if(photoHost.childNodes.length){photoHost.replaceChildren();photoButton.textContent='Fotoğrafları göster';return;}photoButton.disabled=true;photoButton.textContent='Yükleniyor…';try{const {data,error}=await supabaseClient.rpc('admin_list_listings').select('resimurl').eq('listing_id',r.listing_id).single();if(error)throw error;let photos=data.resimurl;if(typeof photos==='string'){try{photos=JSON.parse(photos)}catch{photos=[photos]}}for(const url of Array.isArray(photos)?photos.slice(0,25):[]){if(typeof url==='string'&&/^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(url)){const img=document.createElement('img');img.src=url;img.loading='lazy';img.className='inline-block w-32 h-24 object-contain m-1';photoHost.append(img);}}if(!photoHost.childNodes.length)photoHost.textContent='Fotoğraf yok.';photoButton.textContent='Fotoğrafları gizle';}catch(e){photoButton.textContent='Fotoğrafları tekrar yükle';alert(e.message||String(e));}finally{photoButton.disabled=false;}};}
 
  for(const [action,label] of [...[['approve','Onayla'],['reject','Reddet'],['suspend','Askıya Al']],...(member&&['approved','rejected','suspended'].includes(r.status)?[['reset','Geri Al']]:[])]){
@@ -6392,31 +6403,70 @@ window.spOpenSystemHealthV1=async function(){spRestoreInlinePayment();const h=do
 (function(){const map={"vasita":"Vasıta","emlak":"Emlak","ikinci-el":"İkinci El ve Sıfır Alışveriş","hizmetler":"Hizmetler"};const key=new URLSearchParams(location.search).get("kategori");if(!Object.prototype.hasOwnProperty.call(map,key))return;function openCategory(){if(typeof selectCategory==="function")selectCategory(map[key]);}if(document.readyState==="complete")openCategory();else window.addEventListener("load",openCategory,{once:true});})();
 </script>
 
-<style id="sp-admin-color-headings-v1">
-#approvalDashboard [data-sp-admin-tone="green"]{--sp-admin-label:#6ee7b7;--sp-admin-tint:#15352e;}
-#approvalDashboard [data-sp-admin-tone="gold"]{--sp-admin-label:#f9cf76;--sp-admin-tint:#3b3021;}
-#approvalDashboard [data-sp-admin-tone="cyan"]{--sp-admin-label:#67e8f9;--sp-admin-tint:#16353f;}
-#approvalDashboard [data-sp-admin-tone="purple"]{--sp-admin-label:#c4b5fd;--sp-admin-tint:#302943;}
-#approvalDashboard [data-sp-admin-tone="blue"]{--sp-admin-label:#93c5fd;--sp-admin-tint:#20344e;}
-#approvalDashboard [data-sp-admin-tone="rose"]{--sp-admin-label:#fda4af;--sp-admin-tint:#422735;}
-#approvalDashboard .sp-admin-shell>.sp-admin-nav .sp-admin-group[data-sp-admin-tone]{
- color:var(--sp-admin-label)!important;background:var(--sp-admin-tint)!important;
- border-top:0!important;border-left:3px solid var(--sp-admin-label);border-radius:5px;padding:8px 10px!important;
- font-size:11px!important;letter-spacing:.08em!important;font-weight:800!important;margin-top:8px;
-}
-#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]:not(.sp-admin-selected){
- color:var(--sp-admin-label)!important;font-weight:750!important;
-}
-#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]:not(.sp-admin-selected) i{
- color:var(--sp-admin-label)!important;
-}
-#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]:not(.sp-admin-selected):hover,
-#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]:not(.sp-admin-selected):focus-visible{
- color:var(--sp-admin-label)!important;background:var(--sp-admin-tint)!important;border-color:var(--sp-admin-label)!important;
-}
-#approvalDashboard .sp-admin-shell>.sp-admin-nav>button.sp-admin-selected{color:#f4c54f!important;background:#342b1c!important;border-color:#b68d3a!important;}
-#approvalDashboard .sp-admin-shell>.sp-admin-nav>button.sp-admin-selected i{color:#f4c54f!important;}
-@media(max-width:760px){#approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-tone]{font-size:14px!important;min-height:44px!important;white-space:normal}#approvalDashboard .sp-admin-shell>.sp-admin-nav .sp-admin-group[data-sp-admin-tone]{font-size:11px!important}}
+<style id="spColorHeadingsV1">
+[data-sp-category-tone="gold"]{--sp-heading-color:#84530b;--sp-heading-tint:#fff7e0;}
+[data-sp-category-tone="green"]{--sp-heading-color:#166534;--sp-heading-tint:#eaf7ee;}
+[data-sp-category-tone="blue"]{--sp-heading-color:#1d4ed8;--sp-heading-tint:#eaf0ff;}
+[data-sp-category-tone="copper"]{--sp-heading-color:#9a3412;--sp-heading-tint:#fff0e8;}
+[data-sp-category-tone="teal"]{--sp-heading-color:#0f766e;--sp-heading-tint:#e7f8f5;}
+[data-sp-category-tone="rose"]{--sp-heading-color:#9d174d;--sp-heading-tint:#fcecf4;}
+[data-sp-category-tone="amber"]{--sp-heading-color:#92400e;--sp-heading-tint:#fff4df;}
+[data-sp-category-tone="indigo"]{--sp-heading-color:#4338ca;--sp-heading-tint:#eef0ff;}
+[data-sp-category-tone="violet"]{--sp-heading-color:#6d28d9;--sp-heading-tint:#f3edff;}
+[data-sp-category-tone="navy"]{--sp-heading-color:#1e3a5f;--sp-heading-tint:#edf4fc;}
+[data-sp-category-tone="forest"]{--sp-heading-color:#3f6212;--sp-heading-tint:#f2f8e7;}
+[data-sp-category-tone="plum"]{--sp-heading-color:#86198f;--sp-heading-tint:#faedf9;}
+#categoryTreeContainer .sp-color-category{border:1px solid transparent;border-left:3px solid transparent;}
+#categoryTreeContainer .sp-color-category-label{color:var(--sp-heading-color,#1e3a5f)!important;font-weight:700;line-height:1.35;}
+#categoryTreeContainer .sp-color-category:hover,#categoryTreeContainer .sp-color-category[data-sp-category-selected="true"]{background:var(--sp-heading-tint,#edf4fc)!important;border-left-color:var(--sp-heading-color,#1e3a5f);}
+#categoryTreeContainer .sp-color-category:focus-visible{outline:2px solid var(--sp-heading-color,#1e3a5f);outline-offset:2px;}
+#currentCategoryTitle{color:var(--sp-heading-color,#84530b)!important;font-weight:800;}
+#listingsContainer .sp-color-listing-title{color:var(--sp-heading-color,#1e3a5f)!important;font-weight:750;line-height:1.4;}
+#listingsContainer .sp-color-listing-title:hover{text-decoration:underline;text-underline-offset:3px;}
+#listingsContainer .sp-color-listing-title a{color:inherit!important;}
 </style>
+
+<style id="spAdminContentColorsV1">
+#approvalRows [data-sp-admin-content-tone="green"]{--sp-admin-content-ink:#166534;--sp-admin-content-bg:#effaf1;}
+#approvalRows [data-sp-admin-content-tone="red"]{--sp-admin-content-ink:#b91c1c;--sp-admin-content-bg:#fff1f2;}
+#approvalRows [data-sp-admin-content-tone="amber"]{--sp-admin-content-ink:#92400e;--sp-admin-content-bg:#fff6e3;}
+#approvalRows [data-sp-admin-content-tone="purple"]{--sp-admin-content-ink:#6d28d9;--sp-admin-content-bg:#f5f0ff;}
+#approvalRows [data-sp-admin-content-tone="blue"]{--sp-admin-content-ink:#1d4ed8;--sp-admin-content-bg:#eff6ff;}
+#approvalRows .sp-admin-content-heading{color:var(--sp-admin-content-ink,#1d4ed8)!important;background:var(--sp-admin-content-bg,#eff6ff);border-left:4px solid var(--sp-admin-content-ink,#1d4ed8);border-radius:7px;padding:10px 12px;margin:0 0 12px;font-size:1rem;font-weight:800;line-height:1.35;overflow-wrap:anywhere;}
+#approvalRows table th{color:#1e40af!important;background:#eff6ff;font-weight:800;border-bottom:1px solid #cbd5e1;}
+#approvalRows .sp-admin-field-label{color:#1e40af;font-weight:750;}
+#approvalRows [data-sp-admin-field-tone="green"]{color:#166534;font-weight:700;}
+#approvalRows [data-sp-admin-field-tone="amber"]{color:#92400e;font-weight:700;}
+#approvalRows [data-sp-admin-field-tone="red"]{color:#b91c1c;font-weight:700;}
+#approvalRows [data-sp-admin-field-tone="blue"]{color:#1d4ed8;font-weight:700;}
+#approvalRows details>summary{background:#eff6ff;color:#1e40af;font-weight:750;}
+#approvalRows .bg-amber-50:has(#adminMembershipPendingCount)>.text-xs{color:#92400e;font-weight:700;}
+#approvalRows .bg-green-50:has(#adminMembershipApprovedCount)>.text-xs{color:#166534;font-weight:700;}
+#approvalRows .bg-red-50:has(#adminMembershipRejectedCount)>.text-xs{color:#b91c1c;font-weight:700;}
+@media(max-width:760px){#approvalRows .sp-admin-content-heading{font-size:1rem;padding:10px;line-height:1.4}#approvalRows table th{white-space:normal}}
+</style>
+<script>
+(function setupAdminContentColors(){
+ const host=document.getElementById('approvalRows');if(!host)return;
+ function tone(value){
+  const t=String(value||'').toLocaleLowerCase('tr-TR');
+  if(/süresi dolan|reddedil|askıya|şikâyet|şikayet/.test(t))return 'red';
+  if(/bekleyen|ödeme|doping/.test(t))return 'amber';
+  if(/aktif üyelik|onaylanmış|onaylanan|gelir rapor/.test(t))return 'green';
+  if(/yedekleme|hata kayıt|işlem geçmiş|güvenlik/.test(t))return 'purple';
+  return 'blue';
+ }
+ function styleTitles(){
+  host.querySelectorAll('h2,h3,h4').forEach(title=>{
+   const color=tone(title.textContent);
+   if(title.dataset.spAdminContentTone!==color)title.dataset.spAdminContentTone=color;
+   if(!title.classList.contains('sp-admin-content-heading'))title.classList.add('sp-admin-content-heading');
+  });
+ }
+ let pending=false;const observer=new MutationObserver(()=>{if(pending)return;pending=true;queueMicrotask(()=>{pending=false;styleTitles();});});
+ observer.observe(host,{childList:true,subtree:true,characterData:true});
+ styleTitles();
+})();
+</script>
 </body>
 </html>
