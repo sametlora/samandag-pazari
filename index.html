@@ -1697,8 +1697,19 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
         }
 
         // --- 2. KATEGORİ & FİLTRELEME ---
+        function spCategoryTone(category) {
+            const root=Object.prototype.hasOwnProperty.call(categoryParentByChild,category)?categoryParentByChild[category]:category;
+            const tones={
+                'all':'gold','Emlak':'green','Vasıta':'blue','Yedek Parça & Aksesuar':'copper',
+                'İkinci El ve Sıfır Alışveriş':'teal','Giyim':'rose','İş Makineleri & Sanayi':'amber',
+                'Hizmetler':'indigo','Özel Ders Verenler':'violet','İş İlanları':'navy',
+                'Hayvanlar Alemi':'forest','Yardımcı Arayanlar':'plum'
+            };
+            return Object.prototype.hasOwnProperty.call(tones,root)?tones[root]:'navy';
+        }
         function renderCategoryTree() {
             const container = document.getElementById('categoryTreeContainer');
+            document.getElementById('currentCategoryTitle')?.setAttribute('data-sp-category-tone',spCategoryTone(selectedCategory));
             container.innerHTML = categoriesData.map(cat => {
                 const active = selectedCategory === cat.id;
                 const childSelected = (cat.children || []).includes(selectedCategory);
@@ -1707,8 +1718,8 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                     <div class="flex items-center gap-1">
                         <button type="button"
                             ${cat.children?.length ? `onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" aria-expanded="false" aria-controls="${groupId}"` : `onclick="selectCategory(${JSON.stringify(cat.id).replace(/"/g, '&quot;')})"`}
-                            class="flex-1 min-w-0 flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${active || childSelected ? 'bg-amber-50 text-amber-900 font-bold' : 'hover:bg-slate-100 text-slate-700'}">
-                            <span class="flex items-center space-x-2.5 min-w-0"><i class="fa-solid ${cat.icon} w-4 text-center"></i><span class="text-left">${cat.name}</span></span>
+                            data-sp-category-tone="${spCategoryTone(cat.id)}" data-sp-category-selected="${active || childSelected}" class="sp-color-category flex-1 min-w-0 flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${active || childSelected ? 'bg-amber-50 text-amber-900 font-bold' : 'hover:bg-slate-100 text-slate-700'}">
+                            <span class="sp-color-category-label flex items-center space-x-2.5 min-w-0"><i class="fa-solid ${cat.icon} w-4 text-center" aria-hidden="true"></i><span class="text-left">${cat.name}</span></span>
                             <span class="text-[10px] px-1.5 py-0.5 rounded ${active ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-500'} font-semibold">${getCategoryCount(cat.id)}</span>
                         </button>
                         ${cat.children?.length ? `<button type="button" aria-label="${cat.name} alt kategorilerini aç/kapat" aria-controls="${groupId}" onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" class="px-2 py-2 text-slate-500 hover:text-amber-600" title="Alt kategoriler"><i class="fa-solid fa-chevron-down"></i></button>` : ''}
@@ -1995,7 +2006,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                         <div class="p-3 flex-1 flex flex-col justify-between">
                             <div>
                                 <div class="text-[10px] text-slate-400 uppercase font-bold mb-0.5">${item.category} • ${item.location}</div>
-                                <h4 onclick="openDetailModal(${item.id})" class="font-bold text-xs text-slate-900 line-clamp-2 hover:text-amber-600 cursor-pointer mb-2">${spSeoTitle(item)}</h4>
+                                <h4 onclick="openDetailModal(${item.id})" data-sp-category-tone="${spCategoryTone(item.category)}" class="sp-color-listing-title font-bold text-xs text-slate-900 line-clamp-2 hover:text-amber-600 cursor-pointer mb-2">${spSeoTitle(item)}</h4>
                                 ${getVehicleDamagePreviewHtml(item)}
                                 
                             </div>
@@ -2026,7 +2037,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                                         ${item.is_acil ? '<span class="badge-acil px-1.5 py-0.5 rounded text-[9px] font-bold">ACİL</span>' : ''}
                                 <span class="text-[10px] text-slate-400 font-semibold">${item.category}</span>
                             </div>
-                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${spSeoTitle(item)}</h4>
+                            <h4 data-sp-category-tone="${spCategoryTone(item.category)}" class="sp-color-listing-title font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-amber-600 transition">${spSeoTitle(item)}</h4>
                             ${getVehicleDamagePreviewHtml(item)}
                                 
                             ${isOwner ? spOwnerStatsHtml(item) : ''}
@@ -6390,5 +6401,28 @@ window.spOpenSystemHealthV1=async function(){spRestoreInlinePayment();const h=do
 <script>
 (function(){const map={"vasita":"Vasıta","emlak":"Emlak","ikinci-el":"İkinci El ve Sıfır Alışveriş","hizmetler":"Hizmetler"};const key=new URLSearchParams(location.search).get("kategori");if(!Object.prototype.hasOwnProperty.call(map,key))return;function openCategory(){if(typeof selectCategory==="function")selectCategory(map[key]);}if(document.readyState==="complete")openCategory();else window.addEventListener("load",openCategory,{once:true});})();
 </script>
+
+<style id="spColorHeadingsV1">
+[data-sp-category-tone="gold"]{--sp-heading-color:#84530b;--sp-heading-tint:#fff7e0;}
+[data-sp-category-tone="green"]{--sp-heading-color:#166534;--sp-heading-tint:#eaf7ee;}
+[data-sp-category-tone="blue"]{--sp-heading-color:#1d4ed8;--sp-heading-tint:#eaf0ff;}
+[data-sp-category-tone="copper"]{--sp-heading-color:#9a3412;--sp-heading-tint:#fff0e8;}
+[data-sp-category-tone="teal"]{--sp-heading-color:#0f766e;--sp-heading-tint:#e7f8f5;}
+[data-sp-category-tone="rose"]{--sp-heading-color:#9d174d;--sp-heading-tint:#fcecf4;}
+[data-sp-category-tone="amber"]{--sp-heading-color:#92400e;--sp-heading-tint:#fff4df;}
+[data-sp-category-tone="indigo"]{--sp-heading-color:#4338ca;--sp-heading-tint:#eef0ff;}
+[data-sp-category-tone="violet"]{--sp-heading-color:#6d28d9;--sp-heading-tint:#f3edff;}
+[data-sp-category-tone="navy"]{--sp-heading-color:#1e3a5f;--sp-heading-tint:#edf4fc;}
+[data-sp-category-tone="forest"]{--sp-heading-color:#3f6212;--sp-heading-tint:#f2f8e7;}
+[data-sp-category-tone="plum"]{--sp-heading-color:#86198f;--sp-heading-tint:#faedf9;}
+#categoryTreeContainer .sp-color-category{border:1px solid transparent;border-left:3px solid transparent;}
+#categoryTreeContainer .sp-color-category-label{color:var(--sp-heading-color,#1e3a5f)!important;font-weight:700;line-height:1.35;}
+#categoryTreeContainer .sp-color-category:hover,#categoryTreeContainer .sp-color-category[data-sp-category-selected="true"]{background:var(--sp-heading-tint,#edf4fc)!important;border-left-color:var(--sp-heading-color,#1e3a5f);}
+#categoryTreeContainer .sp-color-category:focus-visible{outline:2px solid var(--sp-heading-color,#1e3a5f);outline-offset:2px;}
+#currentCategoryTitle{color:var(--sp-heading-color,#84530b)!important;font-weight:800;}
+#listingsContainer .sp-color-listing-title{color:var(--sp-heading-color,#1e3a5f)!important;font-weight:750;line-height:1.4;}
+#listingsContainer .sp-color-listing-title:hover{text-decoration:underline;text-underline-offset:3px;}
+#listingsContainer .sp-color-listing-title a{color:inherit!important;}
+</style>
 </body>
 </html>
