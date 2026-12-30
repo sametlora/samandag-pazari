@@ -182,6 +182,22 @@ body>header input[id^="headerSearchInput"]::placeholder{color:#cbb47e!important}
 body>header .fa-magnifying-glass,body>header .fa-bell,body>header .fa-user{color:#ffda77!important}
 body>header button:focus-visible,body>header input:focus-visible{outline:2px solid #fff0a0;outline-offset:2px}
 </style>
+<style id="sp-gold-auth-theme">
+#authModal{--auth-gold:linear-gradient(180deg,#fff8c8,#ffe899 23%,#d99a20 48%,#fff0a0 57%,#b8780b);background:#000b!important}
+#authModal>div{background:linear-gradient(160deg,#18140d,#050505 45%,#100c06)!important;color:#f5dfab!important;border:1px solid #dcae45!important;box-shadow:0 0 24px #dcae4544!important;max-height:94vh;overflow-y:auto;color-scheme:dark}
+#authModal .sp-auth-brand{background:#080808!important;color:#ffe08a!important;border:1px solid #e8b94d!important;border-radius:8px;text-shadow:0 1px #a66a09,0 0 10px #eab342;box-shadow:0 0 12px #dcae4566!important}
+#authModal label,#authModal p,#authModal .text-slate-900,#authModal .text-slate-700,#authModal .text-slate-500{color:#f5dfab!important}
+#authModal input:not([type=checkbox]){background:#090909!important;color:#fff1c6!important;border:1px solid #a47a30!important;box-shadow:inset 0 0 5px #dcae4522}
+#authModal input::placeholder{color:#b5a68a!important}
+#authModal input[type=checkbox]{accent-color:#dcae45}
+#authModal button{color:#ffe5a0!important}
+#authModal button.shb-yellow-btn{background:var(--auth-gold)!important;color:#211300!important;border:1px solid #ffe08a!important;box-shadow:inset 0 1px 2px #fff9d8,0 0 9px #ffc34c77!important}
+#authModal button[onclick^="spGoogleLogin"]{background:#090909!important;border:1px solid #dcae45!important;box-shadow:0 0 7px #dcae4544}
+#authModal #tabLoginBtn.border-transparent,#authModal #tabRegisterBtn.border-transparent{color:#a99b80!important}
+#authModal #tabLoginBtn:not(.border-transparent),#authModal #tabRegisterBtn:not(.border-transparent){border-bottom-color:#ffd56c!important;color:#ffe08a!important}
+#authModal .border-slate-200,#authModal .border-slate-300{border-color:#6b5228!important}
+#authModal button:focus-visible,#authModal input:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
+</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
