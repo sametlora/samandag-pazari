@@ -1717,14 +1717,14 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
                 const parentRow = `
                     <div class="flex items-center gap-1">
                         <button type="button"
-                            ${cat.children?.length ? `onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" aria-expanded="false" aria-controls="${groupId}"` : `onclick="selectCategory(${JSON.stringify(cat.id).replace(/"/g, '&quot;')})"`}
+                            ${cat.children?.length ? `onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" aria-expanded="${childSelected || selectedCategory === 'all'}" aria-controls="${groupId}"` : `onclick="selectCategory(${JSON.stringify(cat.id).replace(/"/g, '&quot;')})"`}
                             data-sp-category-tone="${spCategoryTone(cat.id)}" data-sp-category-selected="${active || childSelected}" class="sp-color-category flex-1 min-w-0 flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${active || childSelected ? 'bg-amber-50 text-amber-900 font-bold' : 'hover:bg-slate-100 text-slate-700'}">
                             <span class="sp-color-category-label flex items-center space-x-2.5 min-w-0"><i class="fa-solid ${cat.icon} w-4 text-center" aria-hidden="true"></i><span class="text-left">${cat.name}</span></span>
                             <span class="text-[10px] px-1.5 py-0.5 rounded ${active ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-500'} font-semibold">${getCategoryCount(cat.id)}</span>
                         </button>
                         ${cat.children?.length ? `<button type="button" aria-label="${cat.name} alt kategorilerini aç/kapat" aria-controls="${groupId}" onclick="toggleCategoryChildren('${cat.id.replace(/'/g, "\'")}')" class="px-2 py-2 text-slate-500 hover:text-amber-600" title="Alt kategoriler"><i class="fa-solid fa-chevron-down"></i></button>` : ''}
                     </div>
-                    ${cat.children?.length ? `<div id="${groupId}" class="${childSelected ? '' : 'hidden'} ml-4 pl-2 border-l border-slate-200 space-y-0.5 py-1">${cat.children.filter(child => getCategoryCount(child) > 0).map(child => `<button type="button" onclick="selectCategory(${JSON.stringify(child).replace(/"/g, '&quot;')})" class="w-full text-left px-2 py-1.5 rounded-md ${selectedCategory === child ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-600 hover:bg-slate-100'}"><span class="flex items-center justify-between gap-2"><span>${child}</span><span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${getCategoryCount(child)}</span></span></button>`).join('')}</div>` : ''}`;
+                    ${cat.children?.length ? `<div id="${groupId}" class="${(childSelected || selectedCategory === 'all') ? '' : 'hidden'} ml-4 pl-2 border-l border-slate-200 space-y-0.5 py-1">${cat.children.filter(child => getCategoryCount(child) > 0).map(child => `<button type="button" onclick="selectCategory(${JSON.stringify(child).replace(/"/g, '&quot;')})" class="w-full text-left px-2 py-1.5 rounded-md ${selectedCategory === child ? 'bg-amber-100 text-amber-900 font-bold' : 'text-slate-600 hover:bg-slate-100'}"><span class="flex items-center justify-between gap-2"><span>${child}</span><span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${getCategoryCount(child)}</span></span></button>`).join('')}</div>` : ''}`;
                 return parentRow;
             }).join('');
         }
@@ -6681,6 +6681,29 @@ window.spOpenSystemHealthV1=async function(){spRestoreInlinePayment();const h=do
  #approvalDashboard .sp-admin-shell>.sp-admin-nav>button[data-sp-admin-card] i{width:28px!important;flex-basis:28px;height:28px;border-radius:7px;}
  #approvalDashboard .sp-admin-shell>div:first-child h2{font-size:19px!important;}
 }
+</style>
+<style id="sp-classic-home-20261230">
+body{font-family:Arial,Helvetica,sans-serif;background:#fff}
+main:has(#categoryTreeContainer){background:#fff}
+main:has(#categoryTreeContainer) > div > aside:first-child > div:first-child{border:0;box-shadow:none;border-radius:0}
+#categoryTreeContainer{font-size:16px;line-height:1.4;padding:0 4px}
+#categoryTreeContainer > div.flex{border-top:1px solid #e5e5e5;padding-top:10px;margin-top:10px}
+#categoryTreeContainer > div.flex:first-child{border-top:0;margin-top:0}
+#categoryTreeContainer .sp-color-category{justify-content:flex-start;gap:5px;border:0;border-radius:0;background:transparent!important;padding:4px 0}
+#categoryTreeContainer .sp-color-category-label{color:#003b71!important;font-size:16px;font-weight:700;gap:10px}
+#categoryTreeContainer .sp-color-category-label i{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--sp-heading-color,#486b92);color:#fff;font-size:16px}
+#categoryTreeContainer [data-sp-category-tone="green"] i{background:#efb13d}
+#categoryTreeContainer [data-sp-category-tone="blue"] i{background:#d94b40}
+#categoryTreeContainer .sp-color-category > span:last-child,#categoryTreeContainer [id^="children-"] button span.shrink-0{background:transparent!important;color:#999!important;font-size:12px;font-weight:400;padding:0}
+#categoryTreeContainer .sp-color-category > span:last-child::before,#categoryTreeContainer [id^="children-"] button span.shrink-0::before{content:"("}
+#categoryTreeContainer .sp-color-category > span:last-child::after,#categoryTreeContainer [id^="children-"] button span.shrink-0::after{content:")"}
+#categoryTreeContainer [id^="children-"]{margin-left:40px;padding:0 0 6px;border:0}
+#categoryTreeContainer [id^="children-"] button{font-size:16px;font-weight:400;color:#003b71;padding:3px 0;border-radius:0;background:transparent}
+#categoryTreeContainer [id^="children-"] button > span{justify-content:flex-start;gap:5px;flex-wrap:wrap}
+#categoryTreeContainer button:hover .sp-color-category-label,#categoryTreeContainer [id^="children-"] button:hover{text-decoration:underline}
+#categoryTreeContainer .sp-color-category[data-sp-category-selected="true"],#categoryTreeContainer [id^="children-"] button.bg-amber-100{background:#edf4fc!important}
+#listingsContainer .sp-color-listing-title{color:#003b71!important;font-weight:400}
+@media(min-width:1024px){main:has(#categoryTreeContainer)>div>aside:first-child{width:280px}}
 </style>
 </body>
 </html>
