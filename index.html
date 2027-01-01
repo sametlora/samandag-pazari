@@ -1534,6 +1534,40 @@ body .shb-yellow-btn:disabled{opacity:.55;filter:none}
             showAuthPanel('forgotPasswordForm');
         }
 
+        async function spCaptchaToken(formId) {
+            if (!window.turnstile) {
+                if (!window.spTurnstileLoading) window.spTurnstileLoading = new Promise((resolve,reject)=>{
+                    const script=document.createElement('script');
+                    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+                    script.onload=resolve;
+                    script.onerror=()=>{script.remove();reject(new Error('Güvenlik doğrulaması yüklenemedi.'));};
+                    document.head.appendChild(script);
+                }).catch(err=>{window.spTurnstileLoading=null;throw err;});
+                await window.spTurnstileLoading;
+            }
+            const form=document.getElementById(formId);
+            const container=document.createElement('div');
+            form.querySelector('button[type="submit"]').before(container);
+            let widget;
+            try {
+                return await new Promise((resolve,reject)=>{
+                    const timer=setTimeout(()=>reject(new Error('Doğrulama süresi doldu.')),120000);
+                    const finish=(fn,v)=>{clearTimeout(timer);fn(v);};
+                    try {
+                        widget=window.turnstile.render(container,{
+                            sitekey:'0x4AAAAAAHMW5NFC04H4J8Hr',theme:'auto',size:'flexible',
+                            callback:token=>finish(resolve,token),
+                            'error-callback':()=>finish(reject,new Error('Güvenlik doğrulaması başarısız.')),
+                            'expired-callback':()=>finish(reject,new Error('Doğrulama süresi doldu.'))
+                        });
+                    } catch(err){finish(reject,err);}
+                });
+            } finally {
+                if(widget!==undefined)window.turnstile.remove(widget);
+                container.remove();
+            }
+        }
+
         async function handleForgotPassword(e) {
             e.preventDefault();
             const email = document.getElementById('forgotEmail').value.trim();
@@ -1544,6 +1578,7 @@ body .shb-yellow-btn:disabled{opacity:.55;filter:none}
             submit.textContent = 'Gönderiliyor...';
             try {
                 const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+                    captchaToken: await spCaptchaToken('forgotPasswordForm'),
                     redirectTo: 'https://samandagpazari.com/'
                 });
                 if (error) throw error;
@@ -1601,7 +1636,7 @@ body .shb-yellow-btn:disabled{opacity:.55;filter:none}
             submit.textContent = 'Giriş yapılıyor...';
             try {
                 localStorage.setItem('spRememberLogin',document.getElementById('spRememberLogin').checked?'yes':'no');
-                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password, options: { captchaToken: await spCaptchaToken('loginForm') } });
                 if (error) throw error;
                 const user = data.user;
                 currentUser = { id: user.id, email: user.email, fullName: user.user_metadata?.full_name || user.email.split('@')[0] };
@@ -1643,6 +1678,7 @@ body .shb-yellow-btn:disabled{opacity:.55;filter:none}
                     email,
                     password,
                     options: {
+                        captchaToken: await spCaptchaToken('registerForm'),
                         data: { full_name: fullName, legal_version: "2026-12-draft-1", terms_accepted: true, privacy_acknowledged: true },
                         // E-posta onay bağlantısı yerel bilgisayara (localhost) değil,
                         // yayınlanan Samandağ Pazarı sitesine geri döner.
