@@ -5168,6 +5168,14 @@ async function loadApprovalRows(kind,page=0){
  }
  }
  if(host.spRequestId!==requestId)return;
+ const toolsBar=document.createElement('div');toolsBar.className='sp-console-tools';
+ const search=document.createElement('input');search.type='search';search.placeholder=member?'Bu sayfadaki üyeleri ara…':'Bu sayfadaki ilanları ara…';search.setAttribute('aria-label',search.placeholder);
+ const filter=document.createElement('select');filter.setAttribute('aria-label','Duruma göre filtrele');
+ for(const [v,t] of [['','Tüm durumlar'],['pending','Onay bekliyor'],['approved','Onaylı'],['rejected','Reddedildi'],['suspended','Askıda']]){const o=document.createElement('option');o.value=v;o.textContent=t;filter.append(o);}
+ const count=document.createElement('span');count.setAttribute('role','status');
+ const records=[];const refresh=()=>{let n=0;for(const rec of records){const visible=rec.text.includes(search.value.trim().toLocaleLowerCase('tr-TR'))&&(!filter.value||rec.state===filter.value);rec.node.hidden=!visible;if(visible)n++;}count.textContent=n+' / '+data.length+' kayıt · Sayfa '+(page+1);};
+ search.oninput=refresh;filter.onchange=refresh;toolsBar.append(search,filter,count);host.append(toolsBar);
+ const list=document.createElement('div');list.className=member?'sp-console-member-list':'sp-console-listings';host.append(list);
  for(const r of data){
  const card=document.createElement('div');card.className='border rounded-xl p-3 space-y-2';
  const fields=member?{ 'Ad soyad':r.full_name,'E-posta':r.email,'Telefon':r.phone,'Durum':({pending:'Onay bekliyor',approved:'✓ Onaylı Üye',rejected:'Reddedildi',suspended:'Askıda'}[r.status]||r.status),'E-posta doğrulaması':r.email_verified?'Evet':'Hayır','Kayıt tarihi':r.registered_at,'İlan sayısı':r.listing_count }:{'İlan':r.baslik,'Üye':r.full_name,'E-posta':r.email,'Telefon':r.telefon,'Fiyat':r.fiyat,'Kategori':r.kategori,'Açıklama':r.aciklama,'Yayın durumu':r.durum,'Onay durumu':r.onay_durumu};
@@ -5203,9 +5211,11 @@ async function loadApprovalRows(kind,page=0){
  else if(expiry){const days=Math.max(0,Math.ceil((expiry-Date.now())/86400000));remaining.textContent=days?days+' gün kaldı':'Süresi doldu';remaining.style.color=days>3?'#15803d':days>0?'#b45309':'#b91c1c';const line=document.createElement('div');line.className='text-sm font-semibold';line.textContent='Üyelik bitiş tarihi: '+new Date(expiry).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'});card.prepend(line);}
  if(/bekle|pending/i.test(r.durum||'')||/bekle|pending/i.test(r.onay_durumu||''))remaining.textContent='Onay bekliyor';
  else if(/pasif|silindi|askı|aski|red|expired/i.test((r.durum||'')+' '+(r.onay_durumu||'')))remaining.textContent='Yayında değil';
- summary.append(name,remaining);card.className='p-4 space-y-2 border-t border-slate-200';details.append(summary,card);host.append(details);
- }else host.append(card);
+ summary.append(name,remaining);card.className='p-4 space-y-2 border-t border-slate-200';details.append(summary,card);list.append(details);
+ }else {card.classList.add('sp-console-member-row');list.append(card);}
+ const node=list.lastElementChild;const raw=String(member?r.status:r.onay_durumu||'').toLocaleLowerCase('tr-TR');const state=/bekle|pending/.test(raw)?'pending':/red|reject/.test(raw)?'rejected':/askı|aski|suspend/.test(raw)?'suspended':/onay|approved/.test(raw)?'approved':raw;records.push({node,state,text:node.textContent.toLocaleLowerCase('tr-TR')});
  }
+ refresh();
  const nav=document.createElement('div');nav.className='flex gap-2';for(const [label,next,disabled] of [['Önceki',page-1,page===0],['Sonraki',page+1,data.length<20]]){const b=document.createElement('button');b.type='button';b.className='border rounded p-2';b.textContent=label;b.disabled=disabled;b.onclick=()=>loadApprovalRows(kind,next);nav.append(b);}host.append(nav);
  } catch(err) {
  if(host.spRequestId!==requestId)return;
@@ -6764,6 +6774,27 @@ main:has(#categoryTreeContainer) > div > aside:first-child > div:first-child{bor
 #approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav>button i{font-size:19px!important;flex-shrink:0!important}
 @media(max-width:760px){#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:10px!important}#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav>button{font-size:15px!important;padding:9px 9px 14px!important}}
 @media(max-width:350px){#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav{grid-template-columns:1fr!important}}
+</style>
+<style id="sp-console-professional-v3">
+#approvalDashboard#approvalDashboard .sp-admin-shell{background:#f1f5f9!important;max-width:1600px!important;padding:18px!important;gap:14px!important}
+#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav{background:#fff!important;border:1px solid #dbe2ea!important;box-shadow:none!important;grid-template-columns:repeat(auto-fit,minmax(195px,1fr))!important;gap:8px!important;padding:14px!important}
+#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav::before,#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav>.sp-admin-group{color:#475569!important;font-size:12px!important;letter-spacing:.08em!important;border-color:#e2e8f0!important}
+#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav>button{background:#f8fafc!important;color:#1e293b!important;border:1px solid #dbe2ea!important;border-radius:8px!important;box-shadow:none!important;min-height:52px!important;font-size:14px!important;padding:10px!important;transform:none!important}
+#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav>button::before{display:none!important}
+#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav>button i{color:#475569!important;background:#e2e8f0!important;border:0!important;box-shadow:none!important}
+#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav>button.sp-admin-selected{background:#172b49!important;color:white!important;border-color:#172b49!important}
+#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav>button.sp-admin-selected i{color:white!important;background:#ffffff20!important}
+#approvalDashboard #approvalRows{background:white!important;border:1px solid #dbe2ea!important;border-radius:10px!important;padding:18px!important;color:#172033!important}
+#approvalDashboard .sp-console-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+#approvalDashboard .sp-console-tools input,#approvalDashboard .sp-console-tools select{border:1px solid #cbd5e1;border-radius:7px;padding:10px;background:white;color:#172033;font-size:14px}
+#approvalDashboard .sp-console-tools input{flex:1;min-width:180px}
+#approvalDashboard .sp-console-tools span{font-size:13px;color:#475569}
+#approvalDashboard .sp-console-member-list{display:grid;gap:8px}
+#approvalDashboard .sp-console-member-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;align-items:center;background:#fff!important;border:1px solid #e2e8f0!important;padding:14px!important}
+#approvalDashboard .sp-console-member-row>div{margin:0!important;overflow-wrap:anywhere}
+#approvalDashboard .sp-console-member-row>button{margin:0!important}
+#approvalDashboard .sp-console-member-row[hidden],#approvalDashboard .sp-console-listings>details[hidden]{display:none!important}
+@media(max-width:760px){#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}#approvalDashboard .sp-console-member-row{grid-template-columns:repeat(2,minmax(0,1fr))}#approvalDashboard #approvalRows{padding:10px!important}}
 </style>
 </body>
 </html>
