@@ -6747,5 +6747,15 @@ main:has(#categoryTreeContainer) > div > aside:first-child > div:first-child{bor
 @media(min-width:1024px){main:has(#categoryTreeContainer)>div>aside:first-child{width:280px}}
 </style>
 
+<style id="sp-admin-top-navigation">
+#approvalDashboard .sp-admin-shell{grid-template-columns:minmax(0,1fr)!important;max-width:1800px!important;align-content:start!important}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav{grid-column:1/-1!important;position:static!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(185px,1fr))!important;gap:8px!important;width:100%!important;max-height:none!important;overflow:visible!important}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav::before,#approvalDashboard .sp-admin-shell>.sp-admin-nav>.sp-admin-group,#approvalDashboard #spAdminPhoneStatus{grid-column:1/-1!important}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav>button{width:100%!important;min-width:0!important}
+#approvalDashboard .sp-admin-shell>.sp-admin-nav.sp-admin-collapsed{display:none!important}
+#approvalDashboard #approvalRows{grid-column:1/-1!important;min-width:0!important;width:100%!important}
+@media(max-width:760px){#approvalDashboard .sp-admin-shell>.sp-admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:350px){#approvalDashboard .sp-admin-shell>.sp-admin-nav{grid-template-columns:minmax(0,1fr)!important}}
+</style>
 </body>
 </html>
