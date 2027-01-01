@@ -154,7 +154,7 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon-gold.svg">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#ffffff">
 <style>#postImagePreview .sp-photo-target{outline:3px solid #438aca;outline-offset:-3px}</style>
 <style>
 #authModal{background:#f5f6f8;backdrop-filter:none;overflow:auto;align-items:flex-start;padding:28px 16px;z-index:100}#authModal>div{max-width:620px;border-radius:8px;box-shadow:none;padding:32px clamp(20px,6vw,60px);margin:auto;border:1px solid #ddd}#authModal .sp-auth-brand{display:table;margin:0 auto 28px;background:#ffe600;color:#111827;font-weight:900;font-size:22px;padding:8px 14px}#authModal form{font-size:14px}#authModal form label{font-size:14px}#authModal input:not([type=checkbox]){background:white;min-height:48px;font-size:15px;border-radius:5px}#authModal button[type=submit]{min-height:48px;font-size:15px;border-radius:5px}#authModal .sp-corp-link{display:block;width:100%;background:none;border-top:1px solid #e5e7eb;border-radius:0;padding:22px 0 8px;margin:18px 0 0;font-size:15px;color:#1e293b}#authModal .sp-corp-link strong{color:#936500}#spCorp.spc-register{background:#f5f6f8;padding:24px 16px}#spCorp.spc-register>div{max-width:1100px;background:white;border:1px solid #e2e8f0}#spCorp.spc-register .spc-card{border:0;padding:clamp(12px,3vw,40px);margin:0}#spCorp.spc-register .spc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}#spCorp.spc-register .spc-field{font-size:15px;gap:8px}#spCorp.spc-register .spc-field input:not([type=checkbox]),#spCorp.spc-register .spc-field select{min-height:48px;border-radius:5px;background:white}#spCorp.spc-register .spc-field input[type=checkbox]{width:auto;align-self:flex-start}#spCorp.spc-register .spc-btn{min-height:44px} @media(max-width:640px){#spCorp.spc-register .spc-grid{grid-template-columns:1fr;gap:14px}#authModal{padding:12px}#authModal>div{padding:24px 20px}}
@@ -170,17 +170,22 @@ header > div > div:first-child > div:last-child { margin-left:auto; max-width:10
 #adminDopingModal #adminDopingOrdersList>div,#adminMembershipModal #adminMembershipPaymentsList>div{border-radius:12px}
 </style>
 <style id="sp-luminous-gold-header">
-body>header{--sp-gold:linear-gradient(180deg,#fff8c8 0%,#ffe899 22%,#d99a20 48%,#fff0a0 56%,#b8780b 100%);background:linear-gradient(180deg,#16130d 0%,#030303 45%,#090704 100%)!important;border-bottom:1px solid #e8b94d!important;box-shadow:0 2px 12px #d8a33a55!important}
-body>header [aria-label="Ana sayfayı yenile"]>div:first-child{background:#080705!important;color:#ffe08a!important;border:1px solid #ffdb70;box-shadow:inset 0 0 8px #c88b25,0 0 9px #e9b84588;text-shadow:0 1px #9a5b00,0 0 8px #ffc94e;font-weight:900}
-body>header [aria-label="Ana sayfayı yenile"] .font-extrabold{color:#ffe08a!important;text-shadow:0 1px #a66a09,0 0 9px #eab34299}
-body>header [aria-label="Ana sayfayı yenile"] p{color:#e9c875!important}
-body>header button:not([hidden]){background:linear-gradient(180deg,#211b0e,#050505 52%,#171006)!important;color:#ffe5a0!important;border:1px solid #dcae45!important;box-shadow:inset 0 1px 2px #fff0ad55,0 0 7px #dcae4566;text-shadow:0 0 5px #ffcb5366}
-body>header button:hover{border-color:#fff3b3!important;box-shadow:inset 0 0 9px #eab34255,0 0 12px #ffc84b99}
-body>header button.shb-yellow-btn,body>header button[onclick="executeSearch()"]{background:var(--sp-gold)!important;color:#211300!important;text-shadow:0 1px #fff3b3;box-shadow:inset 0 1px 2px #fff9d8,0 0 10px #ffc34c88}
-body>header input[id^="headerSearchInput"]{background:#080808!important;border:1px solid #e8b94d!important;color:#ffe5a0!important;box-shadow:inset 0 0 8px #a16a1c33,0 0 6px #dcae4544}
-body>header input[id^="headerSearchInput"]::placeholder{color:#cbb47e!important}
-body>header .fa-magnifying-glass,body>header .fa-bell,body>header .fa-user{color:#ffda77!important}
-body>header button:focus-visible,body>header input:focus-visible{outline:2px solid #fff0a0;outline-offset:2px}
+/* Beyaz & altın — S2E tema seçimi */
+body>header{--sp-gold:linear-gradient(180deg,#fff8c8 0%,#ffe899 22%,#e2a01a 48%,#ffdf73 56%,#c68a10 100%);background:radial-gradient(ellipse at 102% -95%,transparent 66%,#e3bb5f45 66.5%,#f9edcf80 69%,transparent 70%),radial-gradient(ellipse at -12% 160%,transparent 68%,#e8c57538 68.5%,transparent 71%),#fff!important;color:#171717!important;border-bottom:1px solid #d9b66c!important;box-shadow:0 2px 10px #6b4e1820!important}
+body>header [aria-label="Ana sayfayı yenile"]>div:first-child{background:linear-gradient(160deg,#201a10,#070707 55%,#100c05)!important;color:#ffe08a!important;border:1px solid #e6b547;box-shadow:inset 0 0 6px #c58a28,0 2px 5px #a8793438;text-shadow:0 1px #986000,0 0 6px #ffc94e;font-weight:900}
+body>header [aria-label="Ana sayfayı yenile"] .font-extrabold{color:#171717!important;text-shadow:none}
+body>header [aria-label="Ana sayfayı yenile"] .font-extrabold>span{background:var(--sp-gold)!important;color:#211300!important;border-color:#bc8a28!important}
+body>header [aria-label="Ana sayfayı yenile"] p{color:#333!important}
+body>header button:not([hidden]){background:#fff!important;color:#171717!important;border:1px solid #c69a42!important;box-shadow:0 1px 3px #61460c1f!important;text-shadow:none}
+body>header button:not([hidden]):hover{background:#fffbef!important;border-color:#a87819!important;box-shadow:0 2px 5px #98691330!important}
+body>header button.shb-yellow-btn,body>header button[onclick="executeSearch()"]{background:var(--sp-gold)!important;color:#211300!important;border-color:#c48c24!important;text-shadow:0 1px #fff3b3;box-shadow:inset 0 1px 2px #fff9d8,0 2px 5px #a577272e!important}
+body>header #adminPanelButton{background:linear-gradient(160deg,#211b0e,#050505 52%,#171006)!important;color:#ffe08a!important;border:1px solid #dcae45!important;box-shadow:0 2px 6px #b58d3c4d!important;text-shadow:0 0 4px #e9b84555}
+body>header #adminPanelButton:hover{background:linear-gradient(160deg,#3a2d16,#12100d)!important;border-color:#ae7e20!important}
+body>header input[id^="headerSearchInput"]{background:#fff!important;border:1px solid #bc8a28!important;color:#171717!important;box-shadow:0 2px 5px #8d68291c!important}
+body>header input[id^="headerSearchInput"]::placeholder{color:#57534e!important}
+body>header .fa-magnifying-glass,body>header .fa-bell,body>header .fa-user,body>header .fa-chevron-down{color:#222!important}
+body>header .fa-heart{color:#dc2626!important}
+body>header button:focus-visible,body>header input:focus-visible{outline:2px solid #9b6816;outline-offset:2px}
 </style>
 <style id="sp-gold-auth-theme">
 #authModal{--auth-gold:linear-gradient(180deg,#fff8c8,#ffe899 23%,#d99a20 48%,#fff0a0 57%,#b8780b);background:#000b!important}
