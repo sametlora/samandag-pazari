@@ -5186,7 +5186,7 @@ async function loadApprovalRows(kind,page=0){
  const b=document.createElement('button');b.className='border rounded p-2 mr-2 text-sm font-bold';b.textContent=label;
  const state=String(member?r.status:r.onay_durumu||'').trim().toLocaleLowerCase('tr-TR');
  const selected=({approve:['approved','onaylandi','onaylandı','onaylı'],reject:['rejected','reddedildi','red'],suspend:['suspended','askida','askıda','askiya_alindi','askıya alındı']}[action]||[]).includes(state);
- if(selected){b.textContent=({approve:'✓ Onaylandı',reject:'✓ Reddedildi',suspend:'✓ Askıda'}[action]);b.style.background='#15803d';b.style.borderColor='#15803d';b.style.color='#fff';}
+ if(selected){b.textContent=({approve:'✓ Onaylandı',reject:'✓ Reddedildi',suspend:'✓ Askıda'}[action]);const color=action==='approve'?'#15803d':action==='reject'?'#b91c1c':'#b45309';b.style.background=color;b.style.borderColor=color;b.style.color='#fff';}
  b.disabled=selected||(member&&action==='approve'&&!r.email_verified);
  b.onclick=async()=>{if(!confirm(label+' işlemini uygulamak istiyor musunuz?'))return;b.disabled=true;
  const {error}=await supabaseClient.rpc(member?'admin_member_action':'admin_listing_action',member?{p_user_id:r.user_id,p_action:action}:{p_listing_id:r.listing_id,p_action:action});
@@ -6814,5 +6814,10 @@ document.addEventListener('click',function(e){
 });
 </script>
 <style>#approvalDashboard #approvalRows{scroll-margin-top:16px;min-height:65vh!important}</style>
+<style id="sp-admin-status-colors">
+#approvalDashboard#approvalDashboard [data-sp-admin-field-tone="amber"]{background:#fef08a!important;color:#854d0e!important;border:1px solid #eab308!important;border-radius:5px;padding:3px 8px!important;font-weight:700!important}
+#approvalDashboard#approvalDashboard [data-sp-admin-field-tone="red"]{background:#fee2e2!important;color:#b91c1c!important;border:1px solid #ef4444!important;border-radius:5px;padding:3px 8px!important;font-weight:700!important}
+#approvalDashboard#approvalDashboard [data-sp-admin-field-tone="green"]{background:#dcfce7!important;color:#166534!important;border:1px solid #22c55e!important;border-radius:5px;padding:3px 8px!important;font-weight:700!important}
+</style>
 </body>
 </html>
