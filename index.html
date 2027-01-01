@@ -1544,7 +1544,7 @@ body .shb-yellow-btn:disabled{opacity:.55;filter:none}
             submit.textContent = 'Gönderiliyor...';
             try {
                 const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-                    redirectTo: 'https://samandag-pazari.vercel.app/'
+                    redirectTo: 'https://samandagpazari.com/'
                 });
                 if (error) throw error;
                 alert('Şifre yenileme bağlantısı talebiniz alındı. E-posta kutunuzu ve Gereksiz/Spam klasörünü kontrol edin.');
@@ -1646,7 +1646,7 @@ body .shb-yellow-btn:disabled{opacity:.55;filter:none}
                         data: { full_name: fullName, legal_version: "2026-12-draft-1", terms_accepted: true, privacy_acknowledged: true },
                         // E-posta onay bağlantısı yerel bilgisayara (localhost) değil,
                         // yayınlanan Samandağ Pazarı sitesine geri döner.
-                        emailRedirectTo: 'https://samandag-pazari.vercel.app/'
+                        emailRedirectTo: 'https://samandagpazari.com/'
                     }
                 });
                 if (error) throw error;
