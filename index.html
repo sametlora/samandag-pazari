@@ -6798,5 +6798,21 @@ main:has(#categoryTreeContainer) > div > aside:first-child > div:first-child{bor
 #approvalDashboard .sp-console-member-row[hidden],#approvalDashboard .sp-console-listings>details[hidden]{display:none!important}
 @media(max-width:760px){#approvalDashboard#approvalDashboard .sp-admin-shell>.sp-admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}#approvalDashboard .sp-console-member-row{grid-template-columns:repeat(2,minmax(0,1fr))}#approvalDashboard #approvalRows{padding:10px!important}}
 </style>
+<script id="sp-admin-scroll-to-results">
+document.addEventListener('click',function(e){
+ const button=e.target.closest('#approvalDashboard .sp-admin-nav > button');
+ if(!button||button.disabled)return;
+ const label=button.textContent.trim();
+ if(/Telefon Bildirimlerini|Deneme Bildirimi/.test(label))return;
+ requestAnimationFrame(function(){
+ const panel=document.getElementById('approvalDashboard'),rows=document.getElementById('approvalRows');
+ if(!panel||!rows||panel.classList.contains('hidden'))return;
+ const modal=Array.from(document.querySelectorAll('[id$="Modal"]')).some(m=>!m.classList.contains('hidden')&&getComputedStyle(m).display!=='none'&&getComputedStyle(m).position==='fixed');
+ if(modal)return;
+ rows.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+ });
+});
+</script>
+<style>#approvalDashboard #approvalRows{scroll-margin-top:16px;min-height:65vh!important}</style>
 </body>
 </html>
